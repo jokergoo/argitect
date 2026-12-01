@@ -13,7 +13,10 @@ argitect(
   explain = FALSE,
   help_style = argitect_options("help_style"),
   help_width = argitect_options("help_width"),
-  value_sep = argitect_options("value_sep")
+  value_sep = argitect_options("value_sep"),
+  validate = list(),
+  transform = list(),
+  deprecated = list()
 )
 }
 \arguments{
@@ -29,8 +32,9 @@ text template. See Details.}
 values are exported. A list is also accepted and coerced to an
 environment.}
 
-\item{argv_str}{A string containing command-line arguments. Only for
-testing purposes.}
+\item{argv_str}{A string containing command-line arguments. It is split on
+whitespace, and single or double quotes group a value that contains spaces
+(\verb{--input 'my file.txt'}). Only for testing purposes.}
 
 \item{explain}{If \code{TRUE}, print an explanation of each argument
 specification (its format and simple examples) and return without
@@ -47,6 +51,22 @@ to \code{argitect_options("help_width")}.}
 single \code{name=value} pair for a vector sub-argument. The default \code{"auto"}
 detects the separator among \code{","}, \code{";"}, \code{":"}, \code{"|"} and \code{"/"} by
 picking the one that satisfies the type and count constraints.}
+
+\item{validate}{A named list of validator functions, one per argument, used
+to check the meaning of a value (allowed values, existing files, mutual
+exclusion, ...). Each function is called as \code{f(name, value, values)} and
+returns \code{NULL} when the value is fine, or a character string with the
+error message. See \code{\link{validate}}.}
+
+\item{transform}{A named list of transform functions, one per argument, that
+rewrite a parsed value before it is validated and exported (for example a
+wildcard expanded to a file list). Each function is called as
+\code{f(name, value)} and returns the new value. See \code{\link{transform}}.}
+
+\item{deprecated}{A named list of deprecated options, in the form
+\code{list(old = "new")}. When \code{old} is given it is replaced by \code{new} and a
+warning is emitted. Both options have to be declared in the specification
+with the same mode and type.}
 }
 \value{
 Invisibly, a list of the parsed argument objects. Parsed values are
@@ -78,33 +98,109 @@ Examples are:
 \item \code{"input=s#"}: one positional argument.
 \item \code{"files=s#{}"}: one or more positional arguments.
 \item \code{"verbose!"}: a logical option, negatable with \code{--no-verbose}.
+\item \code{"vcf=s?"}: an optional character scalar (no default).
 }
 
 If a variable with the first name already exists in \code{envir} (and is not a
 function), it is used as the default value and the option becomes optional.
 Logical options always default to \code{FALSE}.
 
+Everything after the terminating token is left to the script: it is not
+parsed as an option and is not assigned to a positional argument, so that a
+script can forward extra arguments (read them with \code{commandArgs()}). The
+token is \code{"--"} by default and can be changed with
+\code{argitect_options("end_of_options")}; an empty string disables it.
+
+A trailing \verb{?} makes an argument optional without a default value: it may be
+omitted, and when it is omitted the variable is \code{NULL} in \code{envir} (so
+\code{is.null(vcf)} is \code{TRUE}). This is what makes \code{validate_exclude()} and
+\code{validate_pair()} usable for arguments that are not logical switches. A
+variable that exists but is \code{NULL} in the calling environment has the same
+effect.
+\subsection{Environment variables}{
+
+Values are taken from the environment only when the \verb{@env} directive is
+given, e.g. \verb{Rscript foo.R @env} or \verb{Rscript foo.R --threads 8 @env}. When it
+is given, an argument that was not given on the command line is looked up in
+the environment as \verb{<prefix><NAME>}. A bare \verb{@env} uses
+\code{argitect_options("env_prefix")} (default \code{"ARGITECT_"}), and \verb{@env=MYAPP_}
+sets the prefix for that call, so that \code{min_count} is read from
+\code{ARGITECT_MIN_COUNT} or \code{MYAPP_MIN_COUNT}. The lookup ignores the case of the
+variable name, and the command line always wins. An imported configuration
+file (\verb{@import_json}/\verb{@import_yaml}) replaces the environment entirely.
+
+The value is written like a command-line value:
+\itemize{
+\item a scalar (\code{i}, \code{f}, \code{s}) is used as it is, e.g. \code{ARGITECT_NUMBER=4};
+\item a vector (\code{@}) is split on \code{argitect_options("value_sep")}, which by
+default detects \code{","}, \code{";"}, \code{":"}, \code{"|"} or \code{"/"}, e.g.
+\verb{ARGITECT_TAG=a,b,c} (a space does not split);
+\item a named vector (\verb{@\{x,y\}}) or a hash (\verb{\%}) is a list of \code{key=value} pairs
+separated by \code{","}, \code{";"}, \code{"|"} or \code{"/"}, e.g. \verb{ARGITECT_COORD=x=1,y=2}
+or \verb{ARGITECT_ARG=foo=1;bar=1.5};
+\item a logical (\code{l}) accepts \code{true}/\code{yes}/\code{1}/\code{on} and \code{false}/\code{no}/\code{0}/\code{off};
+\item a positional argument (\verb{#}) is also taken from the environment, but only
+through its explicit variable name, e.g. \verb{ARGITECT_FILES=a.txt,b.txt}
+(values of a fixed-key positional argument are given in key order).
+}
+
 For more details, please refer to the vignette.
-\subsection{Configuration file}{
+}
 
-Besides giving every option on the command line, all of them can be put in a
-JSON or YAML file and passed as the single command-line argument
-\verb{@json=conf.json} or \verb{@yaml=conf.yaml}:
+\subsection{\code{@} directives}{
 
-\if{html}{\out{<div class="sourceCode">}}\preformatted{Rscript foo.R @json=conf.json
-Rscript foo.R @yaml=conf.yaml
+Besides giving every option on the command line, argitect understands a few
+\verb{@name=file} directives. \code{file} is a path, or \code{-}/\code{stdin} for standard input
+and \code{-}/\code{stdout} for standard output; an \verb{@import} needs a file, while the
+\verb{@export}, \verb{@template} and \verb{@wrapper} directives print to the terminal when
+no file is given.
+
+A directive without a value (\verb{@export}, \verb{@env}, \verb{@show}) is recognised only
+when it is the last command-line token and its name exactly matches a
+directive (or an alias), so that a value such as \verb{--sample a @export} is
+unambiguous. Escape it as \verb{\\@export} (in a shell, \code{'\\@export'}) to force a
+literal string. A directive with a value (\verb{@import_json=conf.json}) can be
+abbreviated as long as the abbreviation is unique.
+\itemize{
+\item \verb{@import_json=conf.json} (alias \verb{@import=conf.json}) and
+\verb{@import_yaml=conf.yaml} read all parameters from that file, which must
+contain an object whose keys are the argument names. An import must be the
+only command-line argument; it replaces the environment lookup.
+\item \verb{@export_json=params.json} (alias \verb{@export=params.json}) and
+\verb{@export_yaml=params.yaml} write the effective parameters (command line,
+environment or defaults) and stop the script. Use \verb{@export_json=stdout}
+to print them.
+\item \verb{@template_json_schema=schema.json}, \verb{@template_nf_core=schema.json},
+\verb{@template_galaxy=tool.xml}, \verb{@template_snakemake=rule.smk},
+\verb{@template_nextflow=main.nf} and \verb{@template_cwl=tool.cwl} write a starting
+template derived from the specification. Templates only need the
+specification, so they are generated before any parsing.
+\item \verb{@wrapper=step} writes a shell wrapper that calls the script with all its
+arguments, e.g. a \verb{#!/usr/bin/env bash} script on Unix (made executable) or
+an \verb{@echo off} batch file on Windows.
+\item \verb{@show_directives} (alias \verb{@show}) prints the help message of the
+directives. It takes no value.
+}
+
+Directive names may be abbreviated as long as the abbreviation is unique
+(\verb{@import_j=conf.json} is \verb{@import_json=conf.json}).
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{Rscript foo.R @import_json=conf.json
+Rscript foo.R --threads 8 @export=params.json
+Rscript foo.R @template_json_schema=stdout
 }\if{html}{\out{</div>}}
 
-The file must contain an object whose keys are the argument names. \code{-} or
-\code{stdin} instead of a file name reads it from standard input. The
-\code{jsonlite} and \code{yaml} packages are needed, respectively.
+The \code{jsonlite} and \code{yaml} packages are needed for the JSON and YAML
+directives, respectively.
 }
 
 \subsection{help and version}{
 
 \code{--help} and \code{--version} are added automatically. Defining \code{help} or
 \code{version} in the specification replaces the generated one. The version
-string is taken from the \code{version} variable in \code{envir}, then from \code{VERSION}.
+string is taken from the \code{version} variable in \code{envir}, then from \code{VERSION},
+and a second line reports the versions of R and of the packages used by
+argitect (see \code{argitect_options("version_meta")}).
 }
 }
 \examples{

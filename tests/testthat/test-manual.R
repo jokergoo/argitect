@@ -696,3 +696,101 @@ expect_match(output, "foo is 1", fixed = TRUE)
 
 
 })
+
+
+test_that("validations", {
+	if(exists("foo")) rm("foo")
+	expect_no_error(argitect("foo=s", "foo", validate = list(foo = validate_enum(c("a", "b", "c"))), argv_str = "--foo a"))
+	expect_error(argitect("foo=s", "foo", validate = list(foo = validate_enum(c("a", "b", "c"))), argv_str = "--foo d"))
+
+	if(exists("foo")) rm("foo")
+	expect_no_error(argitect("foo=i", "foo", validate = list(foo = validate_range(c(1, 10))), argv_str = "--foo 2"))
+	expect_error(argitect("foo=i", "foo", validate = list(foo = validate_range(c(1, 10))), argv_str = "--foo 20"))
+
+
+	if(exists("foo")) rm("foo")
+	expect_no_error(argitect("foo=s", "foo", validate = list(foo = validate_pattern("^foo")), argv_str = "--foo foobar"))
+	expect_error(argitect("foo=s", "foo", validate = list(foo = validate_pattern("^foo")), argv_str = "--foo barfoo"))
+
+	f = system.file("extdata", "foo.R", package = "argitect")
+	expect_no_error(argitect("foo=s", "foo", validate = list(foo = validate_file()), argv_str = paste0("--foo '", f, "'")))
+	expect_error(argitect("foo=s", "foo", validate = list(foo = validate_file()), argv_str = "--foo foo.R"))
+
+	expect_no_error(argitect("foo=s", "foo", validate = list(foo = validate_dir()), argv_str = paste0("--foo ~")))
+	expect_error(argitect("foo=s", "foo", validate = list(foo = validate_dir()), argv_str = "--foo foo"))
+
+	if(exists("foo")) rm("foo")
+	expect_no_error(argitect("foo=s", "foo", "bar=s", "bar", validate = list(foo = validate_pair("bar")), argv_str = "--foo a --bar b"))
+	if(exists("foo")) rm("foo")
+	bar = "b"
+	expect_no_error(argitect("foo=s", "foo", "bar=s", "bar", validate = list(foo = validate_pair("bar")), argv_str = "--foo a"))
+
+	foo = "a"; bar = "b"
+	expect_no_error(argitect("foo=s", "foo", "bar=s", "bar", validate = list(foo = validate_exclude("bar")), argv_str = "--foo a"))
+	expect_error(argitect("foo=s", "foo", "bar=s", "bar", validate = list(foo = validate_exclude("bar")), argv_str = "--foo a --bar b"))
+
+})
+
+test_that("transform", {
+	if(exists("foo")) rm("foo")
+	d = system.file("extdata", package = "argitect")
+	argitect("foo=s@", "foo", transform = list(foo = transform_glob()), argv_str = paste0("--foo ", d, "/*.R"))
+	expect_equal(dir(d), basename(foo))
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=s@", "foo", transform = list(foo = transform_unique()), argv_str = "--foo a a b b")
+	expect_equal(foo, c("a", "b"))
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=s@", "foo", transform = list(foo = transform_range()), argv_str = "--foo 1-10")
+	expect_equal(foo, as.character(1:10))
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=s@", "foo", transform = list(foo = transform_range()), argv_str = "--foo chr1-chr10")
+	expect_equal(foo, paste0("chr", 1:10))
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=s@", "foo", transform = list(foo = transform_range()), argv_str = "--foo chr1-10")
+	expect_equal(foo, paste0("chr", 1:10))
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=i@", "foo", transform = list(foo = transform_range()), argv_str = "--foo 1-10")
+	expect_equal(foo, 1:10)
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=s", "foo", transform = list(foo = transform_upper()), argv_str = "--foo abcDEF")
+	expect_equal(foo, "ABCDEF")
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=s", "foo", transform = list(foo = transform_lower()), argv_str = "--foo ABCdef")
+	expect_equal(foo, "abcdef")
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=s", "foo", transform = list(foo = transform_replace("^a", "A")), argv_str = "--foo abc")
+	expect_equal(foo, "Abc")
+
+	if(exists("foo")) rm("foo")
+	f = dir()[1]
+	if(length(f) > 0) {
+		argitect("foo=s", "foo", transform = list(foo = transform_normalize_path()), argv_str = paste0("--foo '", f, "'"))
+		expect_equal(normalizePath(f), foo)
+	}
+	
+	if(exists("foo")) rm("foo")
+	argitect("foo=s@", "foo", transform = list(foo = transform_sort()), argv_str = "--foo a c e d b")
+	expect_equal(foo, c("a", "b", "c", "d", "e"))
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=i@", "foo", transform = list(foo = transform_sort()), argv_str = "--foo 1 5 4 3 2")
+	expect_equal(foo, 1:5)
+
+	if(exists("foo")) rm("foo")
+	argitect("foo=s@", "foo", transform = list(foo = transform_chr_sort()), argv_str = "--foo chr1 chrX chr3 chr10 chr2")
+	expect_equal(foo, c("chr1", "chr2", "chr3", "chr10", "chrX"))
+	argitect("foo=s@", "foo", transform = list(foo = transform_compose(transform_range(), transform_chr_sort())), 
+		argv_str = "--foo chr10-chr12 chrX chr3-1 chrM")
+	expect_equal(foo, c("chr1", "chr2", "chr3", "chr10", "chr11", "chr12", "chrX", "chrM"))
+
+})
+
+

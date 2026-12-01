@@ -29,7 +29,10 @@ SingleArgument = setRefClass("SingleArgument",
         "default" = "ANY",
         "is_mandatory" = "logical",
         "value" = "ANY",
-        "sub_opt" = "ANY"            # descriptions for hash sub-arguments
+        "given" = "logical",         # TRUE when the value came from the command line, the environment or a configuration file (not from a default)
+        "sub_opt" = "ANY",           # descriptions for hash sub-arguments
+        "constraint" = "ANY",        # list(type = "exclude", other = "bam") from validate_exclude()
+        "validate_info" = "list"     # metadata of the validate_*() functions (enum, range, ...)
     )
 )
 
@@ -62,6 +65,8 @@ SingleArgument$methods(
         obj$default = NULL
         obj$value = NULL
         obj$sub_opt = NULL
+        obj$constraint = NULL
+        obj$validate_info = list()
 
         obj$validate_default(envir)
 
@@ -74,6 +79,23 @@ SingleArgument$methods(
 # it becomes the default value.
 SingleArgument$methods(
     validate_default = function(envir = parent.frame()) {
+        # a counting option always has an integer value, starting at 0
+        if(isTRUE(.self$spec_value$counting)) {
+            .self$has_default = TRUE
+            .self$default = 0L
+            .self$is_mandatory = FALSE
+            return(invisible(NULL))
+        }
+
+        # an optional argument has no default and is never mandatory; when it
+        # is not given, no variable is created in the calling environment
+        if(isTRUE(.self$spec_value$optional)) {
+            .self$has_default = TRUE
+            .self$default = NULL
+            .self$is_mandatory = FALSE
+            return(invisible(NULL))
+        }
+
         var_nm = .self$arg_name[1]
         v = NULL
         found = FALSE
@@ -83,6 +105,16 @@ SingleArgument$methods(
             if(!is.function(v)) {
                 found = TRUE
             }
+        }
+
+        # a variable that exists but is NULL makes the argument truly optional:
+        # it has no default value, exactly like a trailing "?"
+        if(found && is.null(v)) {
+            .self$has_default = TRUE
+            .self$default = NULL
+            .self$is_mandatory = FALSE
+            .self$spec_value$optional = TRUE
+            return(invisible(NULL))
         }
 
         if(found) {
@@ -116,8 +148,25 @@ SingleArgument$methods(
 
 # convert one or more character values to the typed value according to the mode
 # `name` is optional and is used to make conversion errors point at the argument
-convert_value = function(x, mode, name = NULL) {
+# expand "1-10", "10-1" and "01-10" in a character vector into a sequence of
+# numbers; the elements that are not a range are kept as they are
+expand_numeric_range = function(x) {
+    hit = grepl("^[0-9]+-[0-9]+$", x)
+    if(!any(hit)) return(x)
+    out = as.list(x)
+    for(k in which(hit)) {
+        ab = strsplit(x[k], "-", fixed = TRUE)[[1]]
+        out[[k]] = seq.int(as.integer(ab[1]), as.integer(ab[2]))
+    }
+    unlist(out, use.names = TRUE)
+}
+
+convert_value = function(x, mode, name = NULL, expand_range = FALSE) {
     err_suffix = if(is.null(name)) "" else paste0(" for option '", name, "'")
+    # for a vector of integers (or numbers), "1-10" means 1, 2, ..., 10
+    if(expand_range && mode %in% c("i", "f") && is.character(x)) {
+        x = expand_numeric_range(x)
+    }
     if(mode == "s") {
         return(as.character(x))
     } else if(mode == "i") {
@@ -257,13 +306,37 @@ parse_spec = function(spec) {
     spec = gsub("\\s+", "", spec)
     if(nchar(spec) == 0) stop_wrap("Argument specification should not be empty.")
 
+    # a trailing "?" marks the argument as optional: when it is not given on
+    # the command line it has no value (and no default) and the variable is
+    # simply not created in the calling environment
+    optional = FALSE
+    if(grepl("\\?$", spec)) {
+        optional = TRUE
+        spec = sub("\\?$", "", spec)
+        if(nchar(spec) == 0) stop_wrap("Argument specification should not be empty.")
+    }
+
     negatable = FALSE
     plain_logical = FALSE
+    counting = FALSE
+
+    # a "+" makes a counting option: "-v", "-vv", "-v2" or "--verbose 2" all
+    # set an integer count, and "--no-verbose" resets it to 0; "+" may be
+    # written anywhere in the name part, e.g. "verbose+", "verbose|v+"
+    if(grepl("\\+", spec)) {
+        counting = TRUE
+        negatable = TRUE
+        spec = gsub("\\+", "", spec)
+        if(nchar(spec) == 0) stop_wrap("Argument specification should not be empty.")
+    }
 
     if(grepl("=", spec, fixed = TRUE)) {
         pos = regexpr("=", spec, fixed = TRUE)[1]
         name_part = substr(spec, 1, pos - 1)
         value_part = substr(spec, pos + 1, nchar(spec))
+    } else if(counting) {
+        name_part = spec
+        value_part = "i"
     } else {
         if(grepl("!$", spec)) {
             name_part = sub("!$", "", spec)
@@ -275,6 +348,10 @@ parse_spec = function(spec) {
         value_part = "l"
     }
 
+    if(counting && !identical(value_part, "i")) {
+        stop_wrap("A counting option takes an integer mode, e.g. \"verbose+\".")
+    }
+
     # validate the name before emitting any warning
     arg_name = parse_names(name_part)
 
@@ -284,6 +361,8 @@ parse_spec = function(spec) {
 
     sv = parse_value_part(value_part, spec, allow_hash = TRUE)
     sv$negatable = negatable
+    sv$optional = optional
+    sv$counting = counting
 
     list(spec = spec, arg_name = arg_name, spec_value = sv)
 }

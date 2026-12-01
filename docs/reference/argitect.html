@@ -11,7 +11,7 @@ additionally supports positional arguments."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">argitect</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,14 +19,17 @@ additionally supports positional arguments."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Get started</a></li>
-<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Introduction</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/help.html">Customizing help messages</a></li>
+    <li><a class="dropdown-item" href="../articles/validate.html">Validate and transform option values</a></li>
+    <li><a class="dropdown-item" href="../articles/directive.html">Import and export directives</a></li>
     <li><a class="dropdown-item" href="../articles/pipe.html">Reading from standard input</a></li>
     <li><a class="dropdown-item" href="../articles/sub_commands.html">Dispatching to sub-commands</a></li>
   </ul></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/jokergoo/argitect/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -60,7 +63,10 @@ additionally supports positional arguments.</p>
 <span>  explain <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  help_style <span class="op">=</span> <span class="fu"><a href="argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"help_style"</span><span class="op">)</span>,</span>
 <span>  help_width <span class="op">=</span> <span class="fu"><a href="argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"help_width"</span><span class="op">)</span>,</span>
-<span>  value_sep <span class="op">=</span> <span class="fu"><a href="argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"value_sep"</span><span class="op">)</span></span>
+<span>  value_sep <span class="op">=</span> <span class="fu"><a href="argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"value_sep"</span><span class="op">)</span>,</span>
+<span>  validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  deprecated <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -89,8 +95,9 @@ environment.</p></dd>
 
 
 <dt id="arg-argv-str">argv_str<a class="anchor" aria-label="anchor" href="#arg-argv-str"></a></dt>
-<dd><p>A string containing command-line arguments. Only for
-testing purposes.</p></dd>
+<dd><p>A string containing command-line arguments. It is split on
+whitespace, and single or double quotes group a value that contains spaces
+(<code>--input 'my file.txt'</code>). Only for testing purposes.</p></dd>
 
 
 <dt id="arg-explain">explain<a class="anchor" aria-label="anchor" href="#arg-explain"></a></dt>
@@ -115,6 +122,28 @@ to <code>argitect_options("help_width")</code>.</p></dd>
 single <code>name=value</code> pair for a vector sub-argument. The default <code>"auto"</code>
 detects the separator among <code>","</code>, <code>";"</code>, <code>":"</code>, <code>"|"</code> and <code>"/"</code> by
 picking the one that satisfies the type and count constraints.</p></dd>
+
+
+<dt id="arg-validate">validate<a class="anchor" aria-label="anchor" href="#arg-validate"></a></dt>
+<dd><p>A named list of validator functions, one per argument, used
+to check the meaning of a value (allowed values, existing files, mutual
+exclusion, ...). Each function is called as <code>f(name, value, values)</code> and
+returns <code>NULL</code> when the value is fine, or a character string with the
+error message. See <code><a href="validate.html">validate</a></code>.</p></dd>
+
+
+<dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
+<dd><p>A named list of transform functions, one per argument, that
+rewrite a parsed value before it is validated and exported (for example a
+wildcard expanded to a file list). Each function is called as
+<code>f(name, value)</code> and returns the new value. See <code><a href="transform.html">transform</a></code>.</p></dd>
+
+
+<dt id="arg-deprecated">deprecated<a class="anchor" aria-label="anchor" href="#arg-deprecated"></a></dt>
+<dd><p>A named list of deprecated options, in the form
+<code>list(old = "new")</code>. When <code>old</code> is given it is replaced by <code>new</code> and a
+warning is emitted. Both options have to be declared in the specification
+with the same mode and type.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -141,21 +170,86 @@ octal (e.g. <code>0123</code>), and decimal.</p>
 <li><p><code>"input=s#"</code>: one positional argument.</p></li>
 <li><p><code>"files=s#{}"</code>: one or more positional arguments.</p></li>
 <li><p><code>"verbose!"</code>: a logical option, negatable with <code>--no-verbose</code>.</p></li>
+<li><p><code>"vcf=s?"</code>: an optional character scalar (no default).</p></li>
 </ul><p>If a variable with the first name already exists in <code>envir</code> (and is not a
 function), it is used as the default value and the option becomes optional.
 Logical options always default to <code>FALSE</code>.</p>
-<p>For more details, please refer to the vignette.</p><div class="section">
-<h3 id="configuration-file">Configuration file<a class="anchor" aria-label="anchor" href="#configuration-file"></a></h3>
+<p>Everything after the terminating token is left to the script: it is not
+parsed as an option and is not assigned to a positional argument, so that a
+script can forward extra arguments (read them with <code><a href="https://rdrr.io/r/base/commandArgs.html" class="external-link">commandArgs()</a></code>). The
+token is <code>"--"</code> by default and can be changed with
+<code>argitect_options("end_of_options")</code>; an empty string disables it.</p>
+<p>A trailing <code>?</code> makes an argument optional without a default value: it may be
+omitted, and when it is omitted the variable is <code>NULL</code> in <code>envir</code> (so
+<code>is.null(vcf)</code> is <code>TRUE</code>). This is what makes <code><a href="validate.html">validate_exclude()</a></code> and
+<code><a href="validate.html">validate_pair()</a></code> usable for arguments that are not logical switches. A
+variable that exists but is <code>NULL</code> in the calling environment has the same
+effect.</p><div class="section">
+<h3 id="environment-variables">Environment variables<a class="anchor" aria-label="anchor" href="#environment-variables"></a></h3>
 
 
-<p>Besides giving every option on the command line, all of them can be put in a
-JSON or YAML file and passed as the single command-line argument
-<code>@json=conf.json</code> or <code>@yaml=conf.yaml</code>:</p>
-<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>Rscript foo.R <span class="sc">@</span>json<span class="ot">=</span>conf.json</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>Rscript foo.R <span class="sc">@</span>yaml<span class="ot">=</span>conf.yaml</span></code></pre><p></p></div>
-<p>The file must contain an object whose keys are the argument names. <code>-</code> or
-<code>stdin</code> instead of a file name reads it from standard input. The
-<code>jsonlite</code> and <code>yaml</code> packages are needed, respectively.</p>
+<p>Values are taken from the environment only when the <code>@env</code> directive is
+given, e.g. <code>Rscript foo.R @env</code> or <code>Rscript foo.R --threads 8 @env</code>. When it
+is given, an argument that was not given on the command line is looked up in
+the environment as <code>&lt;prefix&gt;&lt;NAME&gt;</code>. A bare <code>@env</code> uses
+<code>argitect_options("env_prefix")</code> (default <code>"ARGITECT_"</code>), and <code>@env=MYAPP_</code>
+sets the prefix for that call, so that <code>min_count</code> is read from
+<code>ARGITECT_MIN_COUNT</code> or <code>MYAPP_MIN_COUNT</code>. The lookup ignores the case of the
+variable name, and the command line always wins. An imported configuration
+file (<code>@import_json</code>/<code>@import_yaml</code>) replaces the environment entirely.</p>
+<p>The value is written like a command-line value:</p><ul><li><p>a scalar (<code>i</code>, <code>f</code>, <code>s</code>) is used as it is, e.g. <code>ARGITECT_NUMBER=4</code>;</p></li>
+<li><p>a vector (<code>@</code>) is split on <code>argitect_options("value_sep")</code>, which by
+default detects <code>","</code>, <code>";"</code>, <code>":"</code>, <code>"|"</code> or <code>"/"</code>, e.g.
+<code>ARGITECT_TAG=a,b,c</code> (a space does not split);</p></li>
+<li><p>a named vector (<code>@{x,y}</code>) or a hash (<code>%</code>) is a list of <code>key=value</code> pairs
+separated by <code>","</code>, <code>";"</code>, <code>"|"</code> or <code>"/"</code>, e.g. <code>ARGITECT_COORD=x=1,y=2</code>
+or <code>ARGITECT_ARG=foo=1;bar=1.5</code>;</p></li>
+<li><p>a logical (<code>l</code>) accepts <code>true</code>/<code>yes</code>/<code>1</code>/<code>on</code> and <code>false</code>/<code>no</code>/<code>0</code>/<code>off</code>;</p></li>
+<li><p>a positional argument (<code>#</code>) is also taken from the environment, but only
+through its explicit variable name, e.g. <code>ARGITECT_FILES=a.txt,b.txt</code>
+(values of a fixed-key positional argument are given in key order).</p></li>
+</ul><p>For more details, please refer to the vignette.</p>
+</div>
+
+<div class="section">
+<h3 id="-directives"><code>@</code> directives<a class="anchor" aria-label="anchor" href="#-directives"></a></h3>
+
+
+<p>Besides giving every option on the command line, argitect understands a few
+<code>@name=file</code> directives. <code>file</code> is a path, or <code>-</code>/<code>stdin</code> for standard input
+and <code>-</code>/<code>stdout</code> for standard output; an <code>@import</code> needs a file, while the
+<code>@export</code>, <code>@template</code> and <code>@wrapper</code> directives print to the terminal when
+no file is given.</p>
+<p>A directive without a value (<code>@export</code>, <code>@env</code>, <code>@show</code>) is recognised only
+when it is the last command-line token and its name exactly matches a
+directive (or an alias), so that a value such as <code>--sample a @export</code> is
+unambiguous. Escape it as <code>\@export</code> (in a shell, <code>'\@export'</code>) to force a
+literal string. A directive with a value (<code>@import_json=conf.json</code>) can be
+abbreviated as long as the abbreviation is unique.</p><ul><li><p><code>@import_json=conf.json</code> (alias <code>@import=conf.json</code>) and
+<code>@import_yaml=conf.yaml</code> read all parameters from that file, which must
+contain an object whose keys are the argument names. An import must be the
+only command-line argument; it replaces the environment lookup.</p></li>
+<li><p><code>@export_json=params.json</code> (alias <code>@export=params.json</code>) and
+<code>@export_yaml=params.yaml</code> write the effective parameters (command line,
+environment or defaults) and stop the script. Use <code>@export_json=stdout</code>
+to print them.</p></li>
+<li><p><code>@template_json_schema=schema.json</code>, <code>@template_nf_core=schema.json</code>,
+<code>@template_galaxy=tool.xml</code>, <code>@template_snakemake=rule.smk</code>,
+<code>@template_nextflow=main.nf</code> and <code>@template_cwl=tool.cwl</code> write a starting
+template derived from the specification. Templates only need the
+specification, so they are generated before any parsing.</p></li>
+<li><p><code>@wrapper=step</code> writes a shell wrapper that calls the script with all its
+arguments, e.g. a <code>#!/usr/bin/env bash</code> script on Unix (made executable) or
+an <code>@echo off</code> batch file on Windows.</p></li>
+<li><p><code>@show_directives</code> (alias <code>@show</code>) prints the help message of the
+directives. It takes no value.</p></li>
+</ul><p>Directive names may be abbreviated as long as the abbreviation is unique
+(<code>@import_j=conf.json</code> is <code>@import_json=conf.json</code>).</p>
+<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>Rscript foo.R <span class="sc">@</span>import_json<span class="ot">=</span>conf.json</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>Rscript foo.R <span class="sc">--</span>threads <span class="dv">8</span> <span class="sc">@</span>export<span class="ot">=</span>params.json</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>Rscript foo.R <span class="sc">@</span>template_json_schema<span class="ot">=</span>stdout</span></code></pre><p></p></div>
+<p>The <code>jsonlite</code> and <code>yaml</code> packages are needed for the JSON and YAML
+directives, respectively.</p>
 </div>
 
 <div class="section">
@@ -164,7 +258,9 @@ JSON or YAML file and passed as the single command-line argument
 
 <p><code>--help</code> and <code>--version</code> are added automatically. Defining <code>help</code> or
 <code>version</code> in the specification replaces the generated one. The version
-string is taken from the <code>version</code> variable in <code>envir</code>, then from <code>VERSION</code>.</p>
+string is taken from the <code>version</code> variable in <code>envir</code>, then from <code>VERSION</code>,
+and a second line reports the versions of R and of the packages used by
+argitect (see <code>argitect_options("version_meta")</code>).</p>
 </div>
 
     </div>

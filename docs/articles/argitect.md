@@ -1,7 +1,5 @@
 # Parsing command-line arguments with argitect
 
-    ## Warning: package 'knitr' was built under R version 4.6.1
-
 ------------------------------------------------------------------------
 
 **argitect** (a phonetic approximation of “architect”) is a pure-R
@@ -62,6 +60,9 @@ specifications.
         Print help message and exit. 
       --version
         Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 ## Specification
 
@@ -212,6 +213,9 @@ argitect(
       --version
         Print version information and exit. 
 
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
 `"verbose!"` and `"verbose=l"` are identical. A default value can also
 be set for logical option.
 
@@ -233,6 +237,9 @@ argitect(
         Print help message and exit. 
       --version
         Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 The negation of a logical option can be specified as one of:
 
@@ -268,6 +275,9 @@ argitect(
       --version, -v
         Print version information and exit. 
 
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
     ~\> Rscript foo.R -cde
     ~\> Rscript foo.R -cd -e
 
@@ -298,6 +308,9 @@ argitect(
         Print help message and exit. 
       --version, -v
         Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
     ~\> Rscript foo.R -abc
 
@@ -650,15 +663,21 @@ argitect(
 
     ~\> Rscript foo.R input.txt --size 10 --cutoff 0.01 
 
-## Specify a configuration file
+## Other ways to receive arguments
+
+Vignette [“Import and export directives”](directive.md) provides more
+details on this topic.
+
+### From a configutation file
 
 All command-line arguments can be put into a configuration file and set
 it as the only argument for the script. Two configuration formats are
 supported: the json format and the yaml format. The configuration is
-specified in the following ways:
+specified in the following ways. `@import` is identical to
+`@import_json`.
 
-    Rscript foo.R @json=conf.json
-    Rscript foo.R @yaml=conf.yaml
+    Rscript foo.R @import_json=conf.json
+    Rscript foo.R @import_yaml=conf.yaml
 
 For the following example:
 
@@ -678,6 +697,16 @@ The json configuration file:
 { "number": 5, "cutoff": 0.01, "verbose": true, "tag": ["a", "b"] }
 ```
 
+The json formats for various data type are:
+
+    arg=i          {"arg": 1}
+    arg=i@         {"arg": [1, 2, 3]}
+    arg=i@{x, y}   {"arg": {"x": 1, "y": 2}}
+    arg=i%         {"arg": {"x": 1, "y": 2}}
+    arg={x=i@}     {"arg": {"x": "1,2"}} or {"arg": {"x": [1, 2]}}
+    arg=i#{}       {"arg": [1, 2, 3]}
+    verbose!       {"verbose", true}
+
 And the yaml configuration file looks like:
 
 ``` yaml
@@ -687,8 +716,49 @@ verbose: false
 tag: [x, yy, z]
 ```
 
-`-` and `stdin` can be used for configuration file, meaning
-configurations are read from standard input.
+The yaml formats are:
+
+    arg=i          arg: 1
+    arg=i@         arg: [1, 2]
+    arg=i@{x, y}   arg: {"x": 1, "y": 2}
+    arg=i%         arg: {"x": 1, "y": 2}
+    arg={x=i@}     arg: {"x": [1, 2]}
+    arg=i#{}       arg: [1, 2, 3]
+    verbose!       verbose: true
+
+For vector and hash, they can also be written in the block style:
+
+``` yaml
+arg:
+  - 1
+  - 2
+```
+
+``` yaml
+arg:
+  x: 1
+  y: 2
+```
+
+``` yaml
+arg:
+  x: [1, 2]
+```
+
+`-` and `stdin` in `@import_*` directives can be used for configuration
+file, meaning configurations are read from standard input.
+
+### From environmental variables
+
+For some workflow development, command-line arguments are preferred to
+be provided as environmental variables. The `@env` directive can be
+turned on and options can be specified by using `ARGITECT_` (by default)
+as the prefix.
+
+    ~\> export ARGITECT_NUMBER=1 ARGITECT_CUTOFF=0.01 ARGITECT_VERBOSE=true ARGITECT_TAG=a,b,c
+    ~\> Rscript foo.R @env
+
+Then arguments will be looked up in the environmental tables.
 
 ## Session info
 
@@ -715,7 +785,7 @@ sessionInfo()
     [1] stats     graphics  grDevices utils     datasets  methods   base     
 
     other attached packages:
-    [1] argitect_0.1.0 knitr_1.52    
+    [1] argitect_0.2.0 knitr_1.52    
 
     loaded via a namespace (and not attached):
      [1] digest_0.6.39       desc_1.4.3          R6_2.6.1           

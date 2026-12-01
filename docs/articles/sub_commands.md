@@ -1,7 +1,5 @@
 # Dispatching to sub-commands
 
-    ## Warning: package 'knitr' was built under R version 4.6.1
-
 ------------------------------------------------------------------------
 
 ## A quick example
@@ -62,6 +60,11 @@ supports.
       sub1    Description of sub command 1.
       sub2    Description of sub command 2.
 
+    Directives:
+      @wrapper[=file]      Write a shell wrapper script.
+
+    Type `Rscript main.R @wrapper=step` to write a shell wrapper script.
+
 When a sub-command is called, the corresponding R script is invoked. All
 command-line arguments after the sub-command `sub1` go to the correspond
 R script `sub1.R`. Internally, it executes `Rscript sub1.R --help`.
@@ -77,6 +80,9 @@ R script `sub1.R`. Internally, it executes `Rscript sub1.R --help`.
         Print help message and exit. 
       --version, -v
         Print version information and exit. 
+
+    Type `Rscript main.R sub1 @show` to show a list of directives for reading,
+    exporting parameters and integrating into workflow frameworks.
 
 Command-line arguments for `sub1.R` can be directly put after the
 sub-command `sub1`, which is internally equivalent to
@@ -144,6 +150,11 @@ sub_commands(
       one    This is sub-command 1.
       two    This is sub-command 2.
 
+    Directives:
+      @wrapper[=file]      Write a shell wrapper script.
+
+    Type `Rscript main.R @wrapper=step` to write a shell wrapper script.
+
 As all parameters are specified as a long vector in
 [`sub_commands()`](../reference/sub_commands.md), whether it is a
 3-tuple format or a 2-tuple format is automatically determined.
@@ -174,6 +185,11 @@ sub_commands(
     Section two
       sub2    This is sub-command 2.
 
+    Directives:
+      @wrapper[=file]      Write a shell wrapper script.
+
+    Type `Rscript main.R @wrapper=step` to write a shell wrapper script.
+
 In the line of the section name, it does not matter whether the section
 name is in the third position or the second position.
 
@@ -197,6 +213,11 @@ sub_commands(
 
     Section two
       sub2    This is sub-command 2.
+
+    Directives:
+      @wrapper[=file]      Write a shell wrapper script.
+
+    Type `Rscript main.R @wrapper=step` to write a shell wrapper script.
 
 ## Setting help head and foot
 
@@ -222,6 +243,11 @@ sub_commands(
     Commands:
       sub1    This is sub-command 1.
       sub2    This is sub-command 2.
+
+    Directives:
+      @wrapper[=file]      Write a shell wrapper script.
+
+    Type `Rscript main.R @wrapper=step` to write a shell wrapper script.
 
     This is the foot of the help message.
 
@@ -351,7 +377,7 @@ sessionInfo()
     [1] stats     graphics  grDevices utils     datasets  methods   base     
 
     other attached packages:
-    [1] argitect_0.1.0 knitr_1.52    
+    [1] argitect_0.2.0 knitr_1.52    
 
     loaded via a namespace (and not attached):
      [1] vctrs_0.7.3         cli_3.6.6           rlang_1.3.0        

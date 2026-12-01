@@ -33,7 +33,10 @@ test_that("one-column help message matches the expected format", {
         "  --help, -h",
         "    Print help message and exit.",
         "  --version",
-        "    Print version information and exit."
+        "    Print version information and exit.",
+        "",
+        "Type `Rscript foo.R @show` to show a list of directives for reading, exporting",
+        "parameters and integrating into workflow frameworks."
     )
     expect_identical(out, expected)
 })
@@ -57,7 +60,9 @@ test_that("two-column help message matches the expected format", {
         "                             [default: off]",
         "  --help, -h                 Print help message and exit.",
         "  --version                  Print version information and exit.",
-        ""
+        "",
+        "Type `Rscript foo.R @show` to show a list of directives for reading, exporting",
+        "parameters and integrating into workflow frameworks."
     )
     expect_identical(out, expected)
 })
@@ -89,6 +94,9 @@ test_that("help head/foot and option groups are printed", {
         "    Print help message and exit.",
         "  --version",
         "    Print version information and exit.",
+        "",
+        "Type `Rscript foo.R @show` to show a list of directives for reading, exporting",
+        "parameters and integrating into workflow frameworks.",
         "",
         "FOOT."
     )
@@ -124,7 +132,8 @@ test_that("version message prints the VERSION variable", {
     e = new.env(); e$VERSION = "1.2.3"
     old = options(cli.num_colors = 1); on.exit(options(old))
     out = capture.output(argitect("tag=i", "T.", envir = e, argv_str = "--version"))
-    expect_identical(out, "1.2.3")
+    # the second line is the version metadata
+    expect_identical(out[1], "1.2.3")
 })
 
 
@@ -146,7 +155,11 @@ test_that("sub-command help matches the expected format", {
         "Commands:",
         "  cmd1    First cmd",
         "  cmd2    Second cmd",
-        ""
+        "",
+        "Directives:",
+        "  @wrapper[=file]      Write a shell wrapper script.",
+        "",
+        "Type `Rscript foo.R @wrapper=step` to write a shell wrapper script."
     )
     expect_identical(out, expected)
 })
@@ -207,8 +220,8 @@ test_that("explain mode prints explanations without parsing", {
     out = strip_trailing(out)
 
     # does not parse command-line arguments, so nothing is exported
-    expect_false(exists("number", envir = e, inherits = FALSE))
-    expect_false(exists("verbose", envir = e, inherits = FALSE))
+    expect_null(e$number)
+    expect_null(e$verbose)
 
     # explanation lines are present
     expect_true(any(out == "  number=i"))

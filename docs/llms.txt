@@ -100,11 +100,36 @@ The package was developed with assistance from DeepSeek
 
 - [`sub_commands()`](sub_commands.md) : Setting sub commands
 
+- [`transform_compose()`](transform.md)
+  [`transform_glob()`](transform.md) [`transform_range()`](transform.md)
+  [`transform_upper()`](transform.md)
+  [`transform_lower()`](transform.md) [`transform_trim()`](transform.md)
+  [`transform_replace()`](transform.md)
+  [`transform_normalize_path()`](transform.md)
+  [`transform_sort()`](transform.md)
+  [`transform_unique()`](transform.md)
+  [`transform_chr_sort()`](transform.md) : Transforms for parsed
+  argument values
+
+- [`validate_enum()`](validate.md) [`validate_range()`](validate.md)
+  [`validate_pattern()`](validate.md) [`validate_file()`](validate.md)
+  [`validate_dir()`](validate.md) [`validate_pair()`](validate.md)
+  [`validate_exclude()`](validate.md)
+  [`validate_genomic_regions()`](validate.md)
+  [`validate_dependencies()`](validate.md)
+  [`validate_le()`](validate.md) [`validate_ge()`](validate.md)
+  [`validate_one_of()`](validate.md) [`validate_compose()`](validate.md)
+  [`validate_table()`](validate.md) [`validate_bed()`](validate.md) :
+  Validators for parsed argument values
+
 # Articles
 
 ### All vignettes
 
 - [Parsing command-line arguments with argitect](argitect.md):
+- [Cheatsheet](cheatsheet.md):
+- [Import and export directives](directive.md):
 - [Customizing help messages](help.md):
 - [Reading from standard input](pipe.md):
 - [Dispatching to sub-commands](sub_commands.md):
+- [Validate and transform option values](validate.md):

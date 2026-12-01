@@ -1,7 +1,7 @@
 Package: argitect
 Type: Package
 Title: Native Command-Line Argument Parsing with Rich Help Messages
-Version: 0.1.0
+Version: 0.2.0
 Date: 2026-11-24
 Authors@R: person("Zuguang", "Gu", email = "guzuguang@suat-sz.edu.cn", role = c("aut", "cre"),
                   comment = c('ORCID'="0000-0002-7395-8709"))
@@ -27,6 +27,9 @@ Collate:
     'opt_utils.R'
     'SingleArgument-class.R'
     'argitect.R'
+    'validate.R'
+    'transform.R'
+    'export.R'
     'print.R'
     'sub_commands.R'
 Config/roxygen2/version: 8.1.1

@@ -23,7 +23,13 @@
 #'    `(command, script path, description, ...)`.
 #' 3. A single string template where commands are marked by the template tag
 #'    (default `<CODE>`).
-#' 
+#'
+#' The parent script understands one directive, `@wrapper[=file]`, which writes
+#' a shell wrapper that calls the parent script with all its arguments (it is
+#' listed in the help message, after the commands). The other directives
+#' (`@import*`, `@export*`, `@template*`, `@env`) belong to the sub-scripts,
+#' where they are supported exactly as in `argitect()`.
+#'
 #' For more details, please refer to the vignette.
 #'
 #' @return Invisible `NULL`.
@@ -72,6 +78,45 @@ sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL
     } else {
         ARGV = strsplit(argv_str, "\\s+")[[1]]
         if(length(ARGV) == 1 && ARGV[1] == "") ARGV = character(0)
+    }
+
+    # the only directive of the parent script is "@wrapper[=file]": the other
+    # directives belong to the sub-scripts, which support all of them
+    wrapper_target = NULL
+    keep = rep(TRUE, length(ARGV))
+    for(i in seq_along(ARGV)) {
+        tok = ARGV[i]
+        if(!grepl("^@[A-Za-z_]", tok)) next
+        m = regmatches(tok, regexec("^@([A-Za-z_]+)(=(.*))?$", tok))[[1]]
+        if(length(m) == 0) next
+        if(!identical(resolve_directive(m[2]), "wrapper")) {
+            msg = paste0("Only '@wrapper' is supported for the parent script; ",
+                "the other directives are given to the sub-script.")
+            if(IS_UNDER_COMMAND_LINE) {
+                cat(bold(red(paste0("Error: ", msg, "\n"))), file = OUT)
+                print_help_msg_sub_commands(spec_info, file = OUT, script_name = script_name,
+                    head = help_head, foot = help_foot)
+                q(save = "no", status = 127)
+            } else {
+                stop_wrap(msg)
+            }
+        }
+        keep[i] = FALSE
+        wrapper_target = if(grepl("=", tok, fixed = TRUE)) m[4] else "stdout"
+    }
+    ARGV = ARGV[keep]
+
+    if(!is.null(wrapper_target)) {
+        if(!nzchar(wrapper_target)) wrapper_target = "stdout"
+        write_target(template_wrapper(NULL), wrapper_target)
+        if(.Platform$OS.type != "windows" && !wrapper_target %in% STDOUT_TARGETS) {
+            Sys.chmod(wrapper_target, "0755")
+        }
+        if(IS_UNDER_COMMAND_LINE) {
+            q(save = "no", status = 0)
+        } else {
+            return(invisible(NULL))
+        }
     }
 
     # --help (same as giving no argument) and --version are supported on the
@@ -357,7 +402,18 @@ print_help_msg_sub_commands = function(spec_info, file = stdout(), script_name =
             cat("\n", file = file)
         }
 
+        # the parent script understands only "@wrapper", so it is listed here
+        # instead of pointing at "@show_directives"
+        cat(bold("Directives:"), "\n", file = file, sep = "")
+        cat("  @wrapper[=file]      Write a shell wrapper script.\n", file = file)
+        cat("\n", file = file)
+        cat(format_text(paste0("Type `Rscript ", script_name,
+            " @wrapper=step` to write a shell wrapper script."), prefix = NULL),
+            file = file)
+        cat("\n", file = file)
+
         if(!is.null(foot)) {
+            cat("\n", file = file)
             cat(format_text(foot, prefix = NULL), file = file)
             cat("\n", file = file)
         }

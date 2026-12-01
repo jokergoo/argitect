@@ -123,6 +123,20 @@ SingleArgument$methods(
 
 # the type suffix: "integer", "[integer, ...]", "{name=integer, ...}"
 SingleArgument$methods(
+    # "{a|b}" for enums and "[lo-hi]" for ranges, from validate_*()
+    meta_suffix = function() {
+        en = NULL
+        rg = NULL
+        for(m in .self$validate_info) {
+            if(identical(m$type, "enum")) en = m$allowed
+            if(identical(m$type, "range")) rg = m$range
+        }
+        s = ""
+        if(length(en)) s = paste0(s, " {", paste(en, collapse = "|"), "}")
+        if(length(rg) == 2) s = paste0(s, " [", rg[1], "-", rg[2], "]")
+        s
+    },
+
     type_suffix = function(base = "", width = Inf) {
         sv = .self$spec_value
         type = sv$arg_type
@@ -137,7 +151,7 @@ SingleArgument$methods(
                 return(render_fixed_suffix(parts, isTRUE(attr(rng, "open")), base, width, "[", "]"))
             }
             if(is.numeric(rng) && (rng[1] == 1 && rng[2] == 1)) {
-                return(paste0(" ", mode_label(mode)))
+                return(paste0(" ", mode_label(mode), .self$meta_suffix()))
             }
             return(paste0(" [", mode_label(mode), ", ", count_spec(rng), "]"))
         }
@@ -148,7 +162,12 @@ SingleArgument$methods(
                 }
                 return("")
             }
-            return(paste0(" ", mode_label(mode)))
+            if(isTRUE(sv$counting)) {
+                return(paste0(" ", mode_label(mode), " [count]",
+                    if(isTRUE(sv$negatable)) paste0(", --no-", gsub("_", "-", .self$arg_name[1])) else "",
+                    .self$meta_suffix()))
+            }
+            return(paste0(" ", mode_label(mode), .self$meta_suffix()))
         }
         if(type == "@" && is.character(sv$arg_range)) {
             keys = sv$arg_range
@@ -156,7 +175,7 @@ SingleArgument$methods(
             return(render_fixed_suffix(parts, isTRUE(attr(keys, "open")), base, width, "[", "]"))
         }
         if(type == "@") {
-            return(paste0(" [", mode_label(mode), ", ", count_spec(sv$arg_range), "]"))
+            return(paste0(" [", mode_label(mode), ", ", count_spec(sv$arg_range), "]", .self$meta_suffix()))
         }
         if(type == "%") {
             if(length(sv$arg_sub)) {
@@ -185,11 +204,28 @@ SingleArgument$methods(
             }
             return(NULL)
         }
-        if(is.null(.self$default)) return("NULL")
+        # a NULL default means "no default": the argument is optional
+        if(is.null(.self$default)) return(NULL)
         if(type == "$") return(as.character(.self$default))
         if(type == "@" || type == "#") return(paste(.self$default, collapse = ", "))
         if(type == "%") return(paste(names(.self$default), .self$default, sep = "=", collapse = ", "))
         NULL
+    }
+)
+
+
+# "  [cannot be used with --bam]" (from validate_exclude())
+SingleArgument$methods(
+    constraint_line = function(prefix = "  ") {
+        con = .self$constraint
+        if(is.null(con)) return("")
+        if(identical(con$type, "exclude")) {
+            return(paste0(prefix, "  [cannot be used with --", gsub("_", "-", con$other), "]\n"))
+        }
+        if(identical(con$type, "require")) {
+            return(paste0(prefix, "  [requires --", gsub("_", "-", con$other), "]\n"))
+        }
+        ""
     }
 )
 
@@ -219,7 +255,10 @@ SingleArgument$methods(
             default_str = .self$default_as_string()
             if(!is.null(default_str)) {
                 msg = paste0(msg, prefix, "  [default: ", default_str, "]\n")
+            } else if(isTRUE(.self$spec_value$optional)) {
+                msg = paste0(msg, prefix, "  [optional]\n")
             }
+            msg = paste0(msg, .self$constraint_line(prefix))
 
             if(.self$spec_value$arg_type == "%") {
                 if(length(.self$spec_value$arg_sub)) {
@@ -299,7 +338,11 @@ SingleArgument$methods(
         default_str = .self$default_as_string()
         if(!is.null(default_str)) {
             desc_line = paste0(desc_line, prefix2, "\n", prefix2, "  [default: ", default_str, "]")
+        } else if(isTRUE(.self$spec_value$optional)) {
+            desc_line = paste0(desc_line, prefix2, "\n", prefix2, "  [optional]")
         }
+        con = .self$constraint_line(prefix2)
+        if(nzchar(con)) desc_line = paste0(desc_line, sub("\n$", "", con))
 
         # collect sub-argument entries (declared sub-args, or free-form "name$sub" descriptions)
         sub_entries = list()
@@ -470,9 +513,17 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
             }
         }
 
+        # a hint about the "@" directives, using the same command as the usage
+        # line; it is wrapped to the help width like the other text
+        cmd = if(is.null(prefix)) paste0("Rscript ", script_name) else prefix
+        if(style == "one-column") cat("\n", file = file)
+        cat(format_text(paste0("Type `", cmd, " @show` to show a list of directives",
+            " for reading, exporting parameters and integrating into workflow frameworks."), prefix = NULL), file = file)
+        cat("\n", file = file)
+
         if(!is.null(foot)) {
             # the two-column style already ends a group with a blank line
-            if(style == "one-column") cat("\n", file = file)
+            cat("\n", file = file)
             cat(format_text(foot, prefix = NULL), file = file)
             cat("\n", file = file)
         }

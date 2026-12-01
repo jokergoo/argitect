@@ -72,6 +72,15 @@ option name.
 \code{name=value} pair for a vector sub-argument. The default \code{"auto"}
 automatically detects the separator among \code{","}, \code{";"}, \code{":"}, \code{"|"} and
 \code{"/"} by picking the one that satisfies the type and count constraints.
+\item \code{env_prefix} The prefix of the environment variable of an argument
+(default \code{"ARGITECT_"}); an argument \code{min_count} is read from
+\code{ARGITECT_MIN_COUNT}. The lookup is case-insensitive.
+\item \code{version_meta} Whether \code{--version} also prints the versions of R and of the
+packages used by argitect (default \code{TRUE}).
+\item \code{end_of_options} The token that terminates the parsing (default \code{"--"});
+everything after it is left to the script. Set it to \code{""} to disable the
+terminator, or to another string (e.g. \code{"END"}) to use a different one;
+the conventional \verb{--} then becomes an ordinary (invalid) option name.
 }
 
 \code{argitect_options(...)} should be put before calling \code{\link[=argitect]{argitect()}} or \code{\link[=sub_commands]{sub_commands()}}.

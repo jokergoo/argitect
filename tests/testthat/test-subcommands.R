@@ -90,13 +90,13 @@ test_that("sub_commands supports --help and --version", {
     # --version prints VERSION from the calling environment
     VERSION = "9.8.7"
     outv = capture.output(sub_commands(spec, argv_str = "--version"))
-    expect_identical(outv, "9.8.7")
+    expect_identical(outv[1], "9.8.7")
 
     # -h and -v aliases work too
     outh2 = strip(capture.output(sub_commands(spec, argv_str = "-h")))
     expect_identical(out0, outh2)
     outv2 = capture.output(sub_commands(spec, argv_str = "-v"))
-    expect_identical(outv2, "9.8.7")
+    expect_identical(outv2[1], "9.8.7")
 })
 
 
@@ -120,7 +120,11 @@ test_that("sub_commands supports triple-form section markers", {
         "",
         "Section two",
         "  cmd2    Second command",
-        ""
+        "",
+        "Directives:",
+        "  @wrapper[=file]      Write a shell wrapper script.",
+        "",
+        "Type `Rscript foo.R @wrapper=step` to write a shell wrapper script."
     )
     expect_identical(out, expected)
 })
@@ -146,7 +150,11 @@ test_that("sub_commands supports pair-form section markers", {
         "",
         "Section two",
         "  cmd2    Second command",
-        ""
+        "",
+        "Directives:",
+        "  @wrapper[=file]      Write a shell wrapper script.",
+        "",
+        "Type `Rscript foo.R @wrapper=step` to write a shell wrapper script."
     )
     expect_identical(out, expected)
 })

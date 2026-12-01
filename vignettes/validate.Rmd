@@ -1,0 +1,445 @@
+---
+title: "Validate and transform option values"
+author: "Zuguang Gu (guzuguang@suat-sz.edu.cn)"
+date: '`r Sys.Date()`'
+output:
+  html_document:
+    fig_caption: true
+    toc: true
+    toc_depth: 3
+    toc_float: true
+vignette: >
+  %\VignetteIndexEntry{Validate and transform option values}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, echo = FALSE, message = FALSE}
+library(knitr)
+knitr::opts_chunk$set(
+    error = FALSE,
+    tidy  = FALSE,
+    warning = FALSE,
+    message = FALSE,
+    comment = NA,
+    fig.align = "center")
+library(argitect)
+
+options(cli.num_colors = 1)
+
+run_code = function(code_block, argv_str) {
+    chunks = knitr:::knit_code$get()
+    argitect_options("__argv_str__" = argv_str)
+    on.exit(argitect_options("__argv_str__" = NULL), add = TRUE)
+    local({ 
+        for(cb in code_block)
+            eval(parse(text = chunks[[cb]])) 
+    })
+    argitect_options(RESET = TRUE)
+}
+```
+
+
+------------------------------------------------------------------------
+
+**argitect** parses command-line values, and it can also *check* and *rewrite*
+them before they are exported to the working environment. Two optional
+arguments of `argitect()` are used for this:
+
+- `validate` takes a named list of validator functions that check the meaning of
+  a value, and
+- `transform` takes a named list of transform functions that rewrite a value.
+
+Both are named by the argument they act on:
+
+```{r intro, eval = FALSE}
+argitect(
+    "genome=s", "Reference genome.",
+    "input=s", "Input file.",
+    validate  = list(genome = validate_enum(c("hg19", "hg38", "mm10"))),
+    transform = list(input = transform_normalize_path())
+)
+```
+
+A transform runs first, then the built-in checks (mandatory arguments and
+counts), then the validators, and only then are the values exported. Because an
+argument declared with `?` has no value when it is not given, the examples
+below print a variable only when it exists.
+
+This vignette introduces the built-in validators and transforms, and shows how
+to write your own. Importing and exporting the values is described in
+`vignette("directive", package = "argitect")`.
+
+## Validate option values
+
+A validator is a function attached to one argument. When the check fails, it
+returns a message and `argitect()` stops with that message; when the value is
+fine it returns nothing (see [Writing your own
+validator](#writing-your-own-validator)).
+
+### Allowed values
+
+`validate_enum()` restricts a value to a set, and the help message lists the
+allowed values:
+
+```{r enum, eval = FALSE}
+library(argitect)
+
+argitect(
+    "genome=s", "Reference genome.",
+    validate = list(genome = validate_enum(c("hg19", "hg38", "mm10")))
+)
+if(!is.null(get0("genome"))) print(genome)
+```
+
+```{r, echo = FALSE}
+run_code("enum", "--help")
+```
+
+A valid value is accepted:
+
+```{r, echo = FALSE}
+run_code("enum", "--genome hg19")
+```
+
+An invalid value is rejected, and a close one is suggested:
+
+```{r, echo = FALSE, error = TRUE}
+run_code("enum", "--genome hg83")
+```
+
+### Numeric ranges
+
+`validate_range()` checks that a numeric value lies inside `c(lower, upper)`.
+The range is also shown in the help message.
+
+```{r range, eval = FALSE}
+argitect(
+    "threads=i", "Number of threads.",
+    validate = list(threads = validate_range(c(1, 64)))
+)
+if(!is.null(get0("threads"))) print(threads)
+```
+
+```{r, echo = FALSE}
+run_code("range", "--help")
+```
+
+```{r, echo = FALSE}
+run_code("range", "--threads 8")
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("range", "--threads 128")
+```
+
+### Patterns
+
+`validate_pattern()` checks a regular expression.
+
+```{r pattern, eval = FALSE}
+argitect(
+    "sample=s", "Sample name.",
+    validate = list(sample = validate_pattern("^[A-Za-z0-9_]+$"))
+)
+if(!is.null(get0("sample"))) print(sample)
+```
+
+```{r, echo = FALSE}
+run_code("pattern", "--sample tumor_01")
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("pattern", "--sample tumor-01")
+```
+
+### Files and directories
+
+`validate_file()` checks that a file exists, is readable, and has one of the
+allowed extensions. `validate_dir()` does the same for a directory and can
+create a missing output directory.
+
+```{r files, eval = FALSE}
+argitect(
+    "input=s?", "Input file.",
+    "outdir=s?", "Output directory.",
+    validate = list(
+        input  = validate_file(extensions = c(".tsv", ".txt")),
+        outdir = validate_dir(must_exist = FALSE, create = TRUE)
+    )
+)
+if(!is.null(get0("input"))) print(input)
+if(!is.null(get0("outdir"))) print(outdir)
+```
+
+A trailing `?` makes an option optional, so a missing `--input` does not leave
+a variable behind, and the output directory is created when it is missing:
+
+```{r, echo = FALSE}
+run_code("files", "--outdir result")
+unlink("result", recursive = TRUE)
+```
+
+A missing input file is reported:
+
+```{r, echo = FALSE, error = TRUE}
+run_code("files", "--input no_such_file.tsv")
+```
+
+### Genomic regions
+
+`validate_genomic_regions()` checks the syntax of region strings such as
+`chr1:1000-2000`, `chr1`, `chr1:1000-` or `chr1,chr2:1-100`. It only validates
+the value; the string is not converted.
+
+```{r region, eval = FALSE}
+argitect(
+    "region=s@", "Genomic regions.",
+    validate = list(region = validate_genomic_regions())
+)
+if(!is.null(get0("region"))) print(region)
+```
+
+```{r, echo = FALSE}
+run_code("region", "--region chr1:1-100 chr2:200-300")
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("region", "--region chr1:200-100")
+```
+
+### Mutually exclusive options
+
+`validate_exclude()` forbids two options to be used together, and
+`validate_pair()` requires them to be given together. Both options are declared
+with `?`, otherwise an unspecified option would already have a default value
+and would always look as if it was given.
+
+```{r exclude, eval = FALSE}
+argitect(
+    "vcf=s?", "VCF file.",
+    "bam=s?", "BAM file.",
+    validate = list(vcf = validate_exclude("bam"))
+)
+if(!is.null(get0("vcf"))) print(vcf)
+if(!is.null(get0("bam"))) print(bam)
+```
+
+The relationship is also shown in the help message:
+
+```{r, echo = FALSE}
+run_code("exclude", "--help")
+```
+
+```{r, echo = FALSE}
+run_code("exclude", "--vcf a.vcf")
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("exclude", "--vcf a.vcf --bam b.bam")
+```
+
+### Dependencies and cross-argument checks
+
+Some validators read the values of the other arguments:
+
+- `validate_dependencies()` requires the other options whenever this one is
+  given, but not the other way around;
+- `validate_le()` and `validate_ge()` compare this value with another one;
+- `validate_one_of()` requires at least one of the listed options.
+
+```{r dependencies, eval = FALSE}
+argitect(
+    "min=i?", "Minimum value.",
+    "max=i?", "Maximum value.",
+    "index=s?", "Index file.",
+    "vcf=s?", "VCF file.",
+    "bam=s?", "BAM file.",
+    validate = list(
+        min   = validate_le("max"),
+        max   = validate_ge("min"),
+        index = validate_dependencies("vcf"),
+        vcf   = validate_one_of(c("vcf", "bam"))
+    )
+)
+if(!is.null(get0("min"))) print(min)
+if(!is.null(get0("max"))) print(max)
+```
+
+```{r, echo = FALSE}
+run_code("dependencies", "--min 1 --max 10 --vcf a.vcf")
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("dependencies", "--min 10 --max 1")
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("dependencies", "--index i.txt")
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("dependencies", "--min 1 --max 10")
+```
+
+### Writing your own validator
+
+A validator is a plain function called as `f(name, value)`, where `name` is the
+argument name and `value` is the parsed value (or its default). A
+cross-argument validator declares a third parameter `values`, the named list of
+the values of all arguments. The function returns `NULL`, `TRUE` or a
+length-zero vector when the value is acceptable, and any other value is used as
+the error message.
+
+```{r custom, eval = FALSE}
+argitect(
+    "size=i", "Number of items.",
+    validate = list(size = function(name, value) {
+        if(value <= 10) return(NULL)
+        paste0("Option '--", name, "' should be <= 10 (got ", value, ").")
+    })
+)
+if(!is.null(get0("size"))) print(size)
+```
+
+```{r, echo = FALSE}
+run_code("custom", "--size 5")
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("custom", "--size 50")
+```
+
+A validator that looks at another argument declares `values`:
+
+```{r custom2, eval = FALSE}
+argitect(
+    "min=i?", "Minimum value.",
+    "max=i?", "Maximum value.",
+    validate = list(min = function(name, value, values) {
+        if(value <= values$max) return(NULL)
+        paste0("Option '--", name, "' should be <= '--max'.")
+    })
+)
+if(!is.null(get0("min"))) print(min)
+```
+
+```{r, echo = FALSE, error = TRUE}
+run_code("custom2", "--min 10 --max 1")
+```
+
+## Transform option values
+
+A transform rewrites a value before it is validated and exported. This is
+useful when the shorthand that is convenient on the command line is not the
+form that the analysis code needs.
+
+### Wildcards
+
+`transform_glob()` expands shell wildcards into the matching file names. A
+value without a wildcard is kept as it is, an extension filter can be applied,
+and a pattern that matches no file is an error.
+
+```{r glob, eval = FALSE}
+argitect(
+    "input=s@", "Input files.",
+    transform = list(input = transform_glob(extensions = ".txt"))
+)
+if(!is.null(get0("input"))) print(input)
+```
+
+```{r, echo = FALSE}
+data_dir = file.path(tempdir(), "argitect_glob")
+dir.create(data_dir, showWarnings = FALSE)
+invisible(file.create(file.path(data_dir, c("a.txt", "b.txt", "c.csv"))))
+```
+
+```{r, echo = FALSE}
+run_code("glob", paste0("--input ", data_dir, "/*"))
+```
+
+### Ranges and chromosomes
+
+`transform_range()` expands `1-3` into `1, 2, 3`, and `chr1-chr3` into `chr1,
+chr2, chr3`. Names that are not a numeric range, such as `chrX` or `chrM`, are
+kept as they are.
+
+```{r range2, eval = FALSE}
+argitect(
+    "chr=s@", "Chromosomes.",
+    transform = list(chr = transform_range()),
+    validate  = list(chr = validate_genomic_regions())
+)
+if(!is.null(get0("chr"))) print(chr)
+```
+
+```{r, echo = FALSE}
+run_code("range2", "--chr 1-3 chrX chrM")
+```
+
+### Genomic order
+
+`transform_chr_sort()` sorts chromosomes in the conventional genomic order, so
+that chromosome 10 comes after chromosome 2, and the sex and mitochondrial
+chromosomes come last.
+
+```{r chr_sort, eval = FALSE}
+argitect(
+    "chr=s@", "Chromosomes.",
+    transform = list(chr = transform_chr_sort())
+)
+if(!is.null(get0("chr"))) print(chr)
+```
+
+```{r, echo = FALSE}
+run_code("chr_sort", "--chr 10 2 1 X Y MT")
+```
+
+### Text normalisation
+
+The remaining transforms work on the text of the values. `transform_lower()`
+and `transform_upper()` change the case, `transform_trim()` removes surrounding
+whitespace, `transform_replace()` substitutes a regular expression,
+`transform_sort()` and `transform_unique()` sort and deduplicate, and
+`transform_normalize_path()` turns a path into an absolute one.
+
+```{r text, eval = FALSE}
+argitect(
+    "name=s@", "Sample names.",
+    "out=s?", "Output prefix.",
+    transform = list(
+        name = transform_lower(),
+        out  = transform_normalize_path()
+    )
+)
+if(!is.null(get0("name"))) print(name)
+if(!is.null(get0("out"))) print(out)
+```
+
+```{r, echo = FALSE}
+run_code("text", "--name TumorA TumorB")
+```
+
+### Writing your own transform
+
+A transform is called as `f(name, value)` and returns the new value.
+
+```{r custom3, eval = FALSE}
+argitect(
+    "tag=s@", "Tags.",
+    transform = list(tag = function(name, value) {
+        paste0("#", value)
+    })
+)
+if(!is.null(get0("tag"))) print(tag)
+```
+
+```{r, echo = FALSE}
+run_code("custom3", "--tag a b")
+```
+
+## See also
+
+- `vignette("directive", package = "argitect")` for importing and exporting the
+  values, and for generating templates for workflow frameworks.
+- `vignette("help", package = "argitect")` for customising the help message.

@@ -1,0 +1,261 @@
+---
+title: "Import and export directives"
+author: "Zuguang Gu (guzuguang@suat-sz.edu.cn)"
+date: '`r Sys.Date()`'
+output:
+  html_document:
+    fig_caption: true
+    toc: true
+    toc_depth: 3
+    toc_float: true
+vignette: >
+  %\VignetteIndexEntry{Import and export directives}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, echo = FALSE, message = FALSE}
+library(knitr)
+knitr::opts_chunk$set(
+    error = FALSE,
+    tidy  = FALSE,
+    warning = FALSE,
+    message = FALSE,
+    comment = NA,
+    fig.align = "center")
+library(argitect)
+
+options(cli.num_colors = 1)
+
+run_code = function(code_block, argv_str) {
+    chunks = knitr:::knit_code$get()
+    argitect_options("__argv_str__" = argv_str)
+    on.exit(argitect_options("__argv_str__" = NULL), add = TRUE)
+    local({ 
+        for(cb in code_block)
+            eval(parse(text = chunks[[cb]])) 
+    })
+    argitect_options(RESET = TRUE)
+}
+```
+
+
+------------------------------------------------------------------------
+
+The command line of a script can become long when many parameters are used, and
+the exact set of values that produced a result is easy to lose. Besides the
+ordinary options, **argitect** understands a small set of `@` *directives* that
+read the values from a file, write them out, or describe the script for other
+tools.
+
+Every directive has the form `@name=file`, where `file` is a file name, or `-`
+and `stdin` for standard input, or `-` and `stdout` for standard output. An
+import needs a file, while the export, template and wrapper directives print to
+the terminal when no file is given (`@export_json`, `@template_galaxy`,
+`@wrapper`). The directives are stripped from the command line before the
+options are parsed, so they do not appear in the specification.
+
+A directive without a value (`@export`, `@env`, `@show`) is only taken when it
+is the last token and its name exactly matches a directive, so a value such as
+`--sample a @export` is unambiguous. Escape it (`'\@export'` in a shell) when
+the literal string is needed. Their names may be abbreviated as long
+as the abbreviation is unique (`@import_j=conf.json` is
+`@import_json=conf.json`), and `@show_directives` lists all of them:
+
+```{r show, eval = FALSE}
+argitect(
+    "counts=s#", "Count matrix.",
+    "threads=i?", "Number of threads."
+)
+```
+
+```{r, echo = FALSE}
+run_code("show", "@show_directives")
+```
+
+## Import parameters
+
+`@import_json=` and `@import_yaml=` read *all* parameters from one file, so that
+the script is called with a single argument. `@import=` is an alias of
+`@import_json=`.
+
+```{r import_conf, eval = FALSE}
+library(argitect)
+
+argitect(
+    "counts=s#", "Count matrix.",
+    "threads=i?", "Number of threads.",
+    "genome=s?", "Reference genome."
+)
+if(!is.null(get0("counts"))) print(counts)
+if(!is.null(get0("threads"))) print(threads)
+if(!is.null(get0("genome"))) print(genome)
+```
+
+The file is a JSON object whose keys are the argument names:
+
+```{r, echo = FALSE}
+conf_json = tempfile(fileext = ".json")
+writeLines(c('{',
+             '  "counts": "counts.tsv",',
+             '  "threads": 8,',
+             '  "genome": "hg19"',
+             '}'), conf_json)
+cat(readLines(conf_json), sep = "\n")
+```
+
+```
+~\> Rscript foo.R @import_json=conf.json
+```
+
+```{r, echo = FALSE}
+run_code("import_conf", paste0("@import_json=", conf_json))
+```
+
+A YAML file works in the same way:
+
+```{r, echo = FALSE}
+conf_yaml = tempfile(fileext = ".yaml")
+writeLines(c('counts: counts.tsv',
+             'threads: 8',
+             'genome: hg19'), conf_yaml)
+cat(readLines(conf_yaml), sep = "\n")
+```
+
+```{r, echo = FALSE}
+run_code("import_conf", paste0("@import_yaml=", conf_yaml))
+```
+
+The values can also be piped into the script, which is convenient inside a
+workflow:
+
+```
+~\> cat conf.json | Rscript foo.R @import_json=stdin
+```
+
+Note that an import replaces the whole command line: it must be the only
+argument besides other directives, and it also replaces the environment
+variables that `argitect()` would otherwise consult.
+
+## Export parameters
+
+`@export_json=` and `@export_yaml=` write the *effective* values (from the
+command line, from the environment, or from the defaults) and stop the script.
+`@export=` is an alias of `@export_json=`.
+
+```{r export_conf, eval = FALSE}
+argitect(
+    "counts=s#", "Count matrix.",
+    "threads=i?", "Number of threads.",
+    "genome=s?", "Reference genome."
+)
+```
+
+```{r, echo = FALSE}
+export_json = tempfile(fileext = ".json")
+```
+
+```
+~\> Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export=params.json
+```
+
+```{r, echo = FALSE}
+run_code("export_conf", paste0("--counts counts.tsv --threads 8 --genome hg19 @export_json=", export_json))
+cat(readLines(export_json), sep = "\n")
+```
+
+The two directives are complementary: a run can be recorded and replayed
+verbatim, without editing the script:
+
+```{r, echo = FALSE}
+run_code("import_conf", paste0("@import_json=", export_json))
+```
+
+Because the export is a snapshot of the effective values, an optional argument
+that was not given appears as `null`, and it stays unset when the file is
+imported again.
+
+When no file is given, the values are printed to the terminal, which is the
+same as writing `@export=stdout`.
+
+## Templates for workflow frameworks
+
+The same specification can also describe the script to other tools. These
+directives need only the specification, so they are handled before any parsing
+and no option has to be given.
+
+```{r template_spec, eval = FALSE}
+argitect(
+    "counts=s#", "Count matrix.",
+    "outdir=s?", "Output directory.",
+    "threads=i?", "Number of threads.",
+    "genome=s?", "Reference genome.",
+    validate = list(
+        counts  = validate_file(must_exist = FALSE, extensions = ".tsv"),
+        outdir  = validate_dir(must_exist = FALSE),
+        threads = validate_range(c(1, 64)),
+        genome  = validate_enum(c("hg19", "hg38", "mm10"))
+    )
+)
+```
+
+### JSON Schema
+
+`@template_json_schema=` writes a JSON Schema of the parameters, which editors
+and continuous integration can use to validate the files read by
+`@import_json=`:
+
+```{r, echo = FALSE}
+run_code("template_spec", "@template_json_schema=stdout")
+```
+
+### nf-core schema
+
+`@template_nf_core=` writes the same information in the layout of an nf-core
+`nextflow_schema.json`, where the arguments are grouped into `$defs` sections:
+
+```{r, echo = FALSE}
+run_code("template_spec", "@template_nf_core=stdout")
+```
+
+### Galaxy
+
+`@template_galaxy=` writes a skeleton of a Galaxy tool wrapper. Input files
+become `data` parameters, an enumeration becomes a `select` parameter, and a
+range becomes the bounds of an `integer` parameter:
+
+```{r, echo = FALSE}
+run_code("template_spec", "@template_galaxy=stdout")
+```
+
+The `<outputs>` and `<tests>` sections are not part of the command-line
+declaration, so they are left as a comment to be filled in by hand.
+
+### Snakemake
+
+`@template_snakemake=` writes a rule skeleton with a `params` block that already
+contains the argument names, defaults and the `--name` calls:
+
+```{r, echo = FALSE}
+run_code("template_spec", "@template_snakemake=stdout")
+```
+
+### Nextflow
+
+`@template_nextflow=` writes a process skeleton, together with a `params` block:
+
+```{r, echo = FALSE}
+run_code("template_spec", "@template_nextflow=stdout")
+```
+
+As with Galaxy, the `input`, `output` and container sections describe the
+workflow rather than the command line, so they are left for the user to
+complete. What the templates do provide is a starting point whose argument
+names, types, defaults and constraints always agree with the parser, because
+both are generated from the same specification.
+
+## See also
+
+- `vignette("validate", package = "argitect")` for validating and transforming
+  the values before they are exported.
+- `vignette("argitect", package = "argitect")` for the specification language.

@@ -50,6 +50,15 @@
 #'   `name=value` pair for a vector sub-argument. The default `"auto"`
 #'   automatically detects the separator among `","`, `";"`, `":"`, `"|"` and
 #'   `"/"` by picking the one that satisfies the type and count constraints.
+#' - `env_prefix` The prefix of the environment variable of an argument
+#'   (default `"ARGITECT_"`); an argument `min_count` is read from
+#'   `ARGITECT_MIN_COUNT`. The lookup is case-insensitive.
+#' - `version_meta` Whether `--version` also prints the versions of R and of the
+#'   packages used by argitect (default `TRUE`).
+#' - `end_of_options` The token that terminates the parsing (default `"--"`);
+#'   everything after it is left to the script. Set it to `""` to disable the
+#'   terminator, or to another string (e.g. `"END"`) to use a different one;
+#'   the conventional `--` then becomes an ordinary (invalid) option name.
 #'
 #' `argitect_options(...)` should be put before calling [`argitect()`] or [`sub_commands()`].
 #'
@@ -104,6 +113,15 @@ argitect_options = setGlobalOptions(
     value_sep = list(.value = "auto",
                      .length = 1,
                      .class = "character"),
+    "env_prefix" = list(.value = "ARGITECT_",
+                        .length = 1,
+                        .class = "character"),
+    "version_meta" = list(.value = TRUE,
+                          .length = 1,
+                          .class = "logical"),
+    "end_of_options" = list(.value = "--",
+                            .length = 1,
+                            .class = "character"),
     "__argv_str__" = list(.value = NULL,
                           .length = c(0, 1),
                           .visible = FALSE),

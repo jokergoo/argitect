@@ -98,6 +98,19 @@ Supported options:
   `":"`, `"|"` and `"/"` by picking the one that satisfies the type and
   count constraints.
 
+- `env_prefix` The prefix of the environment variable of an argument
+  (default `"ARGITECT_"`); an argument `min_count` is read from
+  `ARGITECT_MIN_COUNT`. The lookup is case-insensitive.
+
+- `version_meta` Whether `--version` also prints the versions of R and
+  of the packages used by argitect (default `TRUE`).
+
+- `end_of_options` The token that terminates the parsing (default
+  `"--"`); everything after it is left to the script. Set it to `""` to
+  disable the terminator, or to another string (e.g. `"END"`) to use a
+  different one; the conventional `--` then becomes an ordinary
+  (invalid) option name.
+
 `argitect_options(...)` should be put before calling
 [`argitect()`](argitect.md) or [`sub_commands()`](sub_commands.md).
 
@@ -112,11 +125,14 @@ argitect_options("help_width")
 #> [1] 100  44
 argitect_options(RESET = TRUE)
 argitect_options
-#>  Option       Value                   
-#>  ------------:--------------------------
-#>  config       bundling, no_ignore_case
-#>  template_tag <CODE>                  
-#>  help_style   one-column              
-#>  help_width   90, 40                  
-#>  value_sep    auto                    
+#>  Option         Value                   
+#>  --------------:--------------------------
+#>  config         bundling, no_ignore_case
+#>  template_tag   <CODE>                  
+#>  help_style     one-column              
+#>  help_width     90, 40                  
+#>  value_sep      auto                    
+#>  env_prefix     ARGITECT_               
+#>  version_meta   TRUE                    
+#>  end_of_options --                      
 ```

@@ -34,6 +34,12 @@ The specification can be one of the following:
 (default \verb{<CODE>}).
 }
 
+The parent script understands one directive, \verb{@wrapper[=file]}, which writes
+a shell wrapper that calls the parent script with all its arguments (it is
+listed in the help message, after the commands). The other directives
+(\verb{@import*}, \verb{@export*}, \verb{@template*}, \verb{@env}) belong to the sub-scripts,
+where they are supported exactly as in \code{argitect()}.
+
 For more details, please refer to the vignette.
 }
 \examples{

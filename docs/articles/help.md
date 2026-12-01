@@ -1,7 +1,5 @@
 # Customizing help messages
 
-    ## Warning: package 'knitr' was built under R version 4.6.1
-
 ------------------------------------------------------------------------
 
 ## Automatically generat help message
@@ -46,6 +44,9 @@ Two additional arguments `help` and `verbose` are inserted to the end.
       --version
         Print version information and exit. 
 
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
 For the vector or hash arguments, the data mode text is adjusted
 accordingly.
 
@@ -71,6 +72,9 @@ argitect(
         Print help message and exit. 
       --version, -v
         Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 When there are constraints on the vector arguments, the range is added
 to the data mode text.
@@ -101,6 +105,9 @@ argitect(
       --version, -v
         Print version information and exit. 
 
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
 For `@` and `#`, a pre-defined set of names can be added.
 
 ``` r
@@ -125,6 +132,9 @@ argitect(
         Print help message and exit. 
       --version, -v
         Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 For `%` with pre-defined names, see [Documenting
 sub-arguments](#Documenting_sub-arguments) section.
@@ -165,6 +175,9 @@ argitect(
       --version
         Print version information and exit. 
 
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
 ## One-column and two-column styles
 
 The default style is one-column. `help_style` can be set to `two-column`
@@ -190,6 +203,9 @@ argitect(
                                      [default: off] 
       --help, -h                     Print help message and exit. 
       --version                      Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 The style can also be set globally:
 
@@ -223,6 +239,9 @@ argitect(
                                                    [default: off] 
       --help                                       Print help message and exit. 
       --version                                    Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 ## Sections
 
@@ -267,6 +286,9 @@ argitect(
       --version
         Print version information and exit. 
 
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
 ## Documenting sub-arguments
 
 For a hash, the description of each sub-argument can be supplied with an
@@ -297,6 +319,9 @@ argitect(
       --version, -v
         Print version information and exit. 
 
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
 If sub-argument is a vector, the corresponding mode description is
 adjusted.
 
@@ -324,6 +349,9 @@ argitect(
         Print help message and exit. 
       --version, -v
         Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 ## Template
 
@@ -434,6 +462,9 @@ argitect(
       --version, -v
         Print version information and exit. 
 
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
     This is the foot of the help message.
 
 ## –-help and –-version
@@ -452,6 +483,7 @@ argitect(
     ~\> Rscript foo.R --version
 
     0.0.1
+    R 4.6.0; argitect 0.2.0; GlobalOptions 0.1.4; cli 3.6.6; glue 1.8.1
 
 Their help message can be self-defined.
 
@@ -475,6 +507,9 @@ argitect(
       --version, -v, --no-version
         Print version number.
         [default: off] 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 ## Session info
 
@@ -501,7 +536,7 @@ sessionInfo()
     [1] stats     graphics  grDevices utils     datasets  methods   base     
 
     other attached packages:
-    [1] argitect_0.1.0 knitr_1.52    
+    [1] argitect_0.2.0 knitr_1.52    
 
     loaded via a namespace (and not attached):
      [1] digest_0.6.39       desc_1.4.3          R6_2.6.1           

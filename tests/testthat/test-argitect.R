@@ -397,7 +397,7 @@ test_that("a single '-' is a normal value, not an option name", {
     expect_equal(e$a, c("-", "x"))
 
     e = new.env()
-    argitect("input=s#{}", "I.", envir = e, argv_str = "-- - x")
+    argitect("input=s#{}", "I.", envir = e, argv_str = "- x")
     expect_equal(e$input, c("-", "x"))
 })
 
@@ -518,7 +518,7 @@ test_that("options can be read from a JSON or YAML config file", {
     json = file.path(d, "conf.json")
     writeLines('{"number": 5, "verbose": true, "tag": ["a", "b"]}', json)
     e = new.env()
-    spec(envir = e, argv_str = paste0("@json=", json))
+    spec(envir = e, argv_str = paste0("@import_json=", json))
     expect_equal(e$number, 5L)
     expect_true(e$verbose)
     expect_equal(e$tag, c("a", "b"))
@@ -526,19 +526,137 @@ test_that("options can be read from a JSON or YAML config file", {
     yaml_file = file.path(d, "conf.yaml")
     writeLines(c("number: 7", "verbose: false", "tag: [x, yy, z]"), yaml_file)
     e = new.env()
-    spec(envir = e, argv_str = paste0("@yaml=", yaml_file))
+    spec(envir = e, argv_str = paste0("@import_yaml=", yaml_file))
     expect_equal(e$number, 7L)
     expect_false(e$verbose)
     expect_equal(e$tag, c("x", "yy", "z"))
 
     # the config mode is a single command-line argument
     e = new.env()
-    expect_error(spec(envir = e, argv_str = paste(paste0("@json=", json), "--verbose")),
-        "only\\s+command-line argument")
+    expect_error(spec(envir = e, argv_str = paste(paste0("@import_json=", json), "--verbose")),
+        "only command-line\\s+argument")
 
     # unknown keys are reported
     bad = file.path(d, "bad.json")
     writeLines('{"nope": 1}', bad)
     e = new.env()
-    expect_error(spec(envir = e, argv_str = paste0("@json=", bad)), "Unknown key")
+    expect_error(spec(envir = e, argv_str = paste0("@import_json=", bad)), "Unknown key")
+})
+
+test_that("fixed-key vectors and hashes can be read from a config file", {
+    skip_if_not_installed("jsonlite")
+    skip_if_not_installed("yaml")
+
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = function(argv) {
+        e = new.env()
+        argitect("coord=i@{x,y}", "Coord.", "param=i%?", "Param.",
+            envir = e, argv_str = argv)
+        e
+    }
+
+    # an object of name=value pairs
+    f = tempfile(fileext = ".json")
+    writeLines('{"coord": {"x": 1, "y": 2}, "param": {"a": 1, "b": 2}}', f)
+    e = spec(paste0("@import_json=", f))
+    expect_equal(e$coord, c(x = 1L, y = 2L))
+    expect_equal(e$param, list(a = 1L, b = 2L))
+
+    # a list of "name=value" strings
+    f = tempfile(fileext = ".json")
+    writeLines('{"coord": ["x=1", "y=2"]}', f)
+    e = spec(paste0("@import_json=", f))
+    expect_equal(e$coord, c(x = 1L, y = 2L))
+
+    # a YAML mapping (note the quoted key, because an unquoted y is a boolean)
+    f = tempfile(fileext = ".yaml")
+    writeLines(c("coord:", "  x: 1", "  \"y\": 2"), f)
+    e = spec(paste0("@import_yaml=", f))
+    expect_equal(e$coord, c(x = 1L, y = 2L))
+})
+
+test_that("deprecated options warn and forward their value", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = function(argv) {
+        e = new.env()
+        w = character(0)
+        r = withCallingHandlers(
+            tryCatch(argitect("input=s?", "Input.", "inp=s?", "Old.",
+                    envir = e, argv_str = argv, deprecated = list(inp = "input")),
+                error = function(err) conditionMessage(err)),
+            warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") })
+        list(e = e, warn = w, err = r)
+    }
+
+    r = spec("--inp a.txt")
+    expect_equal(r$e$input, "a.txt")
+    expect_match(paste(r$warn, collapse = " "), "deprecated")
+
+    # the new option wins, and no warning is emitted when only it is used
+    r = spec("--inp a.txt --input b.txt")
+    expect_equal(r$e$input, "b.txt")
+    r = spec("--input b.txt")
+    expect_length(r$warn, 0)
+
+    expect_error(argitect("a=s?", "A.", envir = new.env(), argv_str = "",
+        deprecated = list(nope = "a")), "not an argument")
+})
+
+test_that("--version also prints the environment", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    e = new.env(); e$version = "1.2.3"
+    out = capture.output(argitect("version!", "V.", envir = e, argv_str = "--version"))
+    expect_equal(out[1], "1.2.3")
+    expect_match(paste(out, collapse = "\n"), "R [0-9]", fixed = FALSE)
+    expect_match(paste(out, collapse = "\n"), "argitect", fixed = TRUE)
+
+    # the metadata can be turned off
+    old_opt = argitect_options("version_meta")
+    on.exit(argitect_options("version_meta" = old_opt), add = TRUE)
+    argitect_options("version_meta" = FALSE)
+    out = capture.output(argitect("version!", "V.", envir = e, argv_str = "--version"))
+    expect_equal(length(out), 1)
+})
+
+test_that("everything after -- is left to the script", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    # options after "--" are not parsed
+    e = new.env()
+    argitect("n=i?", "N.", envir = e, argv_str = "--n 3 -- --a --b")
+    expect_equal(e$n, 3L)
+    expect_null(e$a)
+
+    # and they are not assigned to positional arguments either
+    e = new.env()
+    argitect("files=s#?", "Files.", envir = e, argv_str = "a -- b")
+    expect_equal(e$files, "a")
+
+    # "--" as the last token is a no-op
+    e = new.env()
+    argitect("n=i?", "N.", envir = e, argv_str = "--n 3 --")
+    expect_equal(e$n, 3L)
+})
+
+test_that("the terminating token can be configured", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+    old_opt = argitect_options("end_of_options")
+    on.exit(argitect_options("end_of_options" = old_opt), add = TRUE)
+
+    expect_equal(argitect_options("end_of_options"), "--")
+
+    argitect_options("end_of_options" = "END")
+    e = new.env()
+    argitect("n=i?", "N.", envir = e, argv_str = "--n 3 END --a")
+    expect_equal(e$n, 3L)
+    # "--" is no longer special
+    expect_error(argitect("n=i?", "N.", envir = new.env(),
+        argv_str = "--n 3 -- --a"), "terminating token is 'END'")
+
+    argitect_options("end_of_options" = "")
+    expect_error(argitect("n=i?", "N.", envir = new.env(),
+        argv_str = "--n 3 -- --a"), "terminator is disabled")
 })
