@@ -2,7 +2,7 @@
 
 ------------------------------------------------------------------------
 
-Reading from standard input fromm upstream command is basically to deal
+Reading from standard input from upstream command is basically to deal
 with special flags. In the following example, the argument `input`
 expects a file or a flag representing standard input.
 
@@ -22,14 +22,14 @@ if(input %in% c("-", "stdin")) {
 
 Then from command-line, standard input can be set via `-` or `stdin`:
 
-    ~\> echo hello | Rscript pipe.R --input -
-    ~\> echo hello | Rscript pipe.R --input stdin
+    ~\> echo hello-world | Rscript pipe.R --input -
+    ~\> echo hello-world | Rscript pipe.R --input stdin
 
-    hello
+    hello-world
 
 Which characters to be regarded as flags for standard input is
-determined by users. In the previous example, we use `-` and `stdin`. It
-is also OK to use something else such as `STDIN`, or `<>`.
+determined by the script developer. In the previous example, we use `-`
+and `stdin`. It is also OK to use something else such as `STDIN`.
 
 `input` can also be set as a positional argument, then no argument name
 is needed to specify in the command-line.
@@ -48,28 +48,73 @@ if(input %in% c("-", "stdin")) {
 }
 ```
 
-`main.R` is the script we used in vignette [Dispatching to
-sub-commands](sub_commands.md).
+The file
+[`conf.yaml`](https://github.com/jokergoo/argitect/tree/main/vignettes)
+is in the same folder as this document.
 
-    ~\> cat main.R | Rscript pipe.R -
-    ~\> cat main.R | Rscript pipe.R stdin
+    ~\> cat conf.yaml | Rscript pipe.R -
+    ~\> cat conf.yaml | Rscript pipe.R stdin
 
-    library(argitect)
-
-    sub_commands(
-        system.file("extdata", "sub1.R", package = "argitect"), "This is the description of sub command 1, which will be a long long long text.",
-        system.file("extdata", "sub2.R", package = "argitect"), "This is the description of sub command 2, which will be a long long long text."
-    )
+    number: 7
+    cutoff: 0.5
+    verbose: false
+    tag: [x, yy, z]
 
 If the input stream is in binary mode, simply add an open mode in
-[`file()`](https://rdrr.io/r/base/connections.html):
+[`file()`](https://rdrr.io/r/base/connections.html), then it will create
+a connection receiving binary data from standard input.
 
 ``` r
 
 file("stdin", "rb")
 ```
 
-This will create a connection receiving binary data from standard input.
+The next is an example. `step1.R` writes the first four rows of the
+`iris` data frame in binary mode to the standard output.
+
+``` r
+
+# step1.R
+library(argitect)
+
+argitect("output=s", "Data") # accepts both path or stdin flag
+
+raw = serialize(iris[1:4, ], connection = NULL)
+if(output == "-") {
+    writeBin(raw, pipe("cat", "wb"))
+    # or writeBin(raw, file("/dev/stdout", "wb"))
+} else {
+    saveRDS(raw, output)
+}
+```
+
+`step2.R` reads from standard input in binary mode.
+
+``` r
+
+# step2.R
+library(argitect)
+
+argitect("input=s", "Data") # accepts both path or stdin flag
+
+if(input == "-") {
+    raw = readBin(file("stdin", "rb"), what = "raw", n = 1e9)
+} else {
+    raw = readRDS(input)
+}
+df = unserialize(raw_data)
+print(df)
+```
+
+And pipe these two steps:
+
+    ~\> Rscript step1.R --output - | Rscript step2.R --input -
+
+      Sepal.Length Sepal.Width Petal.Length Petal.Width Species
+    1          5.1         3.5          1.4         0.2  setosa
+    2          4.9         3.0          1.4         0.2  setosa
+    3          4.7         3.2          1.3         0.2  setosa
+    4          4.6         3.1          1.5         0.2  setosa
 
 \
 \

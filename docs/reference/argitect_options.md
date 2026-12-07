@@ -40,16 +40,19 @@ argitect.options(
 
   Passed to
   [`GlobalOptions::setGlobalOptions()`](https://rdrr.io/pkg/GlobalOptions/man/set_opt.html).
+  Please ignore.
 
 - LOCAL:
 
   Passed to
   [`GlobalOptions::setGlobalOptions()`](https://rdrr.io/pkg/GlobalOptions/man/set_opt.html).
+  Please ignore.
 
 - ADD:
 
   Passed to
   [`GlobalOptions::setGlobalOptions()`](https://rdrr.io/pkg/GlobalOptions/man/set_opt.html).
+  Please ignore.
 
 ## Value
 
@@ -86,8 +89,8 @@ Supported options:
   `"two-column"`.
 
 - `help_width` The width of the help message, as a vector of one or two
-  numbers (default `c(90, 40)`). The first number is the total width;
-  the one-column style uses only it. The second number is the width of
+  numbers (default `c(90, 40)`). The first number is the total width
+  that the one-column style uses only. The second number is the width of
   the first (option) column used by the two-column style. Option names
   that are too long are wrapped, and continuation lines are aligned with
   the second option name.
@@ -95,20 +98,19 @@ Supported options:
 - `value_sep` The separator used to split multiple values inside a
   single `name=value` pair for a vector sub-argument. The default
   `"auto"` automatically detects the separator among `","`, `";"`,
-  `":"`, `"|"` and `"/"` by picking the one that satisfies the type and
-  count constraints.
+  `":"`, `"|"` and `"/"` (whitespace last) by picking the one that
+  satisfies the type and count constraints. In a shell, `;`, `|`, and
+  whitespace are metacharacters, so a value using one of them as the
+  separator must be quoted.
 
 - `env_prefix` The prefix of the environment variable of an argument
-  (default `"ARGITECT_"`); an argument `min_count` is read from
+  (default `"ARGITECT_"`), e.g. an argument `min_count` is read from
   `ARGITECT_MIN_COUNT`. The lookup is case-insensitive.
 
-- `version_meta` Whether `--version` also prints the versions of R and
-  of the packages used by argitect (default `TRUE`).
-
 - `end_of_options` The token that terminates the parsing (default
-  `"--"`); everything after it is left to the script. Set it to `""` to
+  `"--"`). Everything after it is left to the script. Set it to `""` to
   disable the terminator, or to another string (e.g. `"END"`) to use a
-  different one; the conventional `--` then becomes an ordinary
+  different one, then the conventional `--` then becomes an ordinary
   (invalid) option name.
 
 `argitect_options(...)` should be put before calling
@@ -133,6 +135,5 @@ argitect_options
 #>  help_width     90, 40                  
 #>  value_sep      auto                    
 #>  env_prefix     ARGITECT_               
-#>  version_meta   TRUE                    
 #>  end_of_options --                      
 ```

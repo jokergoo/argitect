@@ -72,7 +72,7 @@ test_that("templates can be generated with @template_*=stdout", {
         paste(out, collapse = "\n")
     }
 
-    sch = spec("@template_json_schema=stdout")
+    sch = spec("@template_nf_core=stdout")
     expect_match(sch, "\"$schema\"", fixed = TRUE)
     expect_match(sch, "\"minimum\": 1", fixed = TRUE)
     expect_match(sch, "\"hg19\"", fixed = TRUE)
@@ -233,7 +233,7 @@ test_that("export, template and wrapper directives default to stdout", {
 
     expect_match(spec("--num 3 @export_json"), "\"num\": 3", fixed = TRUE)
     expect_match(spec("--num 3 @export_yaml"), "num: 3", fixed = TRUE)
-    expect_match(spec("@template_json_schema"), "\"$schema\"", fixed = TRUE)
+    expect_match(spec("@template_nf_core"), "\"$schema\"", fixed = TRUE)
     expect_match(spec("@template_galaxy"), "<tool ", fixed = TRUE)
     expect_match(spec("@wrapper"), "Rscript", fixed = TRUE)
 
@@ -265,4 +265,41 @@ test_that("a bare directive is only taken when it is the last token", {
 
     # a prefix is not a directive, so it is a value
     expect_equal(spec("--foo a @exp")$foo, c("a", "@exp"))
+})
+
+test_that("@export writes every parameter, including defaults", {
+    skip_if_not_installed("jsonlite")
+
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    # a default from the calling environment, a logical default, an optional
+    # argument that was not given and a counting default
+    e = list2env(list(cutoff = 0.05))
+    out = capture.output(argitect(
+        "cutoff=f", "Cutoff.",
+        "verbose!", "Verbose.",
+        "vcf?=s", "VCF.",
+        "count+", "Count.",
+        envir = e, argv_str = "@export_json"))
+    js = jsonlite::fromJSON(paste(out, collapse = "\n"))
+    expect_equal(js$cutoff, 0.05)
+    expect_false(js$verbose)
+    expect_true(is.null(js$vcf))
+    expect_equal(js$count, 0L)
+
+    # the default of a logical sub-argument is filled in
+    e = new.env()
+    out = capture.output(argitect("arg=%{foo=i, bar!}", "A.",
+        envir = e, argv_str = "--arg foo=1 @export_json"))
+    js = jsonlite::fromJSON(paste(out, collapse = "\n"))
+    expect_equal(js$arg$foo, 1L)
+    expect_false(js$arg$bar)
+
+    # a hash default is merged with what the command line gives
+    e = list2env(list(arg = list(foo = 9L, bar = 7L)))
+    out = capture.output(argitect("arg?=%{foo=i, bar=i}", "A.",
+        envir = e, argv_str = "--arg foo=1 @export_json"))
+    js = jsonlite::fromJSON(paste(out, collapse = "\n"))
+    expect_equal(js$arg$foo, 1L)
+    expect_equal(js$arg$bar, 7L)
 })

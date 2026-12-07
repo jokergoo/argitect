@@ -6,6 +6,7 @@
 \alias{transform_glob}
 \alias{transform_range}
 \alias{transform_upper}
+\alias{transform_add_prefix}
 \alias{transform_lower}
 \alias{transform_trim}
 \alias{transform_replace}
@@ -22,6 +23,8 @@ transform_glob(extensions = NULL, must_match = TRUE, unique = TRUE)
 transform_range(unique = TRUE, prefix = "chr")
 
 transform_upper()
+
+transform_add_prefix(prefix, ignore.case = FALSE)
 
 transform_lower()
 
@@ -48,10 +51,15 @@ returned by the other \verb{transform_*()} functions, or functions of
 
 \item{unique}{Whether to remove duplicated values.}
 
-\item{prefix}{For \code{transform_range()} and \code{transform_chr_sort()}, the prefix
-of a chromosome name (default \code{"chr"}). It is matched case-insensitively
+\item{prefix}{For \code{transform_add_prefix()}, \code{transform_range()} and
+\code{transform_chr_sort()}, the prefix
+of a chromosome name (or more general, the sequence name, default \code{"chr"}). It is matched case-insensitively
 in \code{transform_range()} and can be set to another value (e.g. \code{"chrom"}) or
 to \code{""} for a genome whose chromosomes have no prefix.}
+
+\item{ignore.case}{For \code{transform_add_prefix()}, whether the prefix is
+matched case-insensitively; the values that already start with it are then
+rewritten with the prefix as it is given here (\code{"CHR1"} becomes \code{"chr1"}).}
 
 \item{pattern, replacement}{A regular expression and its replacement, passed
 to \code{\link[=gsub]{gsub()}}.}
@@ -62,54 +70,65 @@ A function to be used in the \code{transform} list of \code{\link[=argitect]{arg
 \description{
 \code{argitect(transform = ...)} takes a named list of transform functions, one
 for each argument, that are called after parsing and before validation.
-They are meant for rewriting a value that is more convenient to type on the
-command line into the value that the analysis needs, such as a wildcard
-that stands for a set of files or an abbreviated range that stands for a
-list of chromosomes.
-
-A transform is called as \code{f(name, value)} and returns the new value of that
-argument. The functions below create such transforms.
 }
 \details{
-\code{transform_glob()} expands shell wildcards (\code{"*"}, \code{"?"}, \code{"[...]"}) into
+\subsection{Range transform}{
+\itemize{
+\item \code{transform_glob()} expands shell wildcards (\code{"*"}, \code{"?"}, \code{"[...]"}) into
 the matching file names with \code{\link[=Sys.glob]{Sys.glob()}}; values without a wildcard are
 kept as they are (whether they exist is checked by \code{\link[=validate_file]{validate_file()}}).
-\code{transform_range()} expands \code{"1-7"} into \verb{1, 2, ..., 7} and \code{"chr1-chr7"}
-into \verb{chr1, ..., chr7}; anything else is kept as it is, so names such as
-\code{"X"}, \code{"chrM"} or \code{"HLA-A"} are never touched. A reversed range (\code{"7-1"})
+\item \code{transform_range()} expands \code{"1-7"} into \verb{1, 2, ..., 7} and \code{"chr1-chr7"}
+into \verb{chr1, ..., chr7}. A reversed range (\code{"7-1"})
 and leading zeros (\code{"01-07"}) are accepted. For an integer or numeric vector
 (\verb{foo=i@}), the range is expanded during parsing, so \verb{--foo 1-10} gives
 \code{1:10} with or without \code{transform_range()}.
+}
+}
 
-An argument can have more than one transform: \code{transform_compose()} chains
-them in the order given, e.g.
-\code{transform = list(name = transform_compose(transform_trim(), transform_upper()))}
-applies \code{transform_trim()} first and \code{transform_upper()} second. Several
-entries with the same name in the list (\code{list(name = f1, name = f2)}) are
-also applied in order, but \code{transform_compose()} is clearer.
-
-The remaining transforms work on the text of the values:
-\code{transform_upper()} and \code{transform_lower()} change the case,
-\code{transform_trim()} removes surrounding whitespace,
-\code{transform_replace()} substitutes a regular expression,
-\code{transform_normalize_path()} turns paths into absolute ones (paths that
+\subsection{Text transform}{
+\itemize{
+\item \code{transform_add_prefix()} prepends \code{prefix} to the values that do not
+start with it already (\code{ignore.case} makes the check case-insensitive),
+\item \code{transform_upper()} and \code{transform_lower()} change the case,
+\item \code{transform_trim()} removes surrounding whitespace,
+\item \code{transform_replace()} substitutes a regular expression,
+\item \code{transform_normalize_path()} turns paths into absolute ones (paths that
 do not exist are returned unchanged); \code{transform_sort()} and
-\code{transform_unique()} sort and deduplicate; \code{transform_chr_sort()} sorts
+\item \code{transform_unique()} sort and deduplicate;
+\item \code{transform_chr_sort()} sorts
 chromosomes in the conventional genomic order (\verb{1, 2, ..., 10, X, Y, M},
 with the \code{prefix} allowed and stripped case-insensitively, and the remaining
 names afterwards), where \code{prefix} is \code{"chr"} by default.
 }
+
+An argument can have more than one transform: \code{transform_compose()} chains
+them in the order given, e.g.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{transform = list(
+    name = transform_compose(
+        transform_trim(), 
+        transform_upper()
+    )
+)
+}\if{html}{\out{</div>}}
+
+applies \code{transform_trim()} first and \code{transform_upper()} second. Several
+entries with the same name in the list (\code{list(name = f1, name = f2)}) are
+also applied in order, but \code{transform_compose()} is clearer.
+}
+}
 \examples{
 # range expansion
 e = new.env()
-argitect("chr=s@", "Chromosomes.", envir = e, argv_str = "--chr 1-3 X",
+argitect("chr=s@", "Chromosomes.", 
+    envir = e, argv_str = "--chr 1-3 X",
     transform = list(chr = transform_range()))
 e$chr
 
-# wildcard expansion (here against the current directory)
+# wildcard expansion (here against the current directory, no R script)
 e = new.env()
-argitect("input=s@", "Input files.", envir = e,
-    argv_str = "--input *.R",
+argitect("input=s@", "Input files.", 
+    envir = e, argv_str = "--input *.R",
     transform = list(input = transform_glob(must_match = FALSE)))
 e$input
 

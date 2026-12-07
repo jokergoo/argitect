@@ -26,11 +26,11 @@ argitect.options(
 
 \item{RESET}{Whether to reset all options to their default values.}
 
-\item{READ.ONLY}{Passed to \code{\link[GlobalOptions:setGlobalOptions]{GlobalOptions::setGlobalOptions()}}.}
+\item{READ.ONLY}{Passed to \code{\link[GlobalOptions:setGlobalOptions]{GlobalOptions::setGlobalOptions()}}. Please ignore.}
 
-\item{LOCAL}{Passed to \code{\link[GlobalOptions:setGlobalOptions]{GlobalOptions::setGlobalOptions()}}.}
+\item{LOCAL}{Passed to \code{\link[GlobalOptions:setGlobalOptions]{GlobalOptions::setGlobalOptions()}}. Please ignore.}
 
-\item{ADD}{Passed to \code{\link[GlobalOptions:setGlobalOptions]{GlobalOptions::setGlobalOptions()}}.}
+\item{ADD}{Passed to \code{\link[GlobalOptions:setGlobalOptions]{GlobalOptions::setGlobalOptions()}}. Please ignore.}
 }
 \value{
 The current option value (when getting) or, invisibly, the full
@@ -63,24 +63,25 @@ format "\verb{left_tag CODE right_tag}" (default \code{"<CODE>"}).
 \item \code{help_style} The style of the help message: \code{"one-column"} or
 \code{"two-column"}.
 \item \code{help_width} The width of the help message, as a vector of one or two
-numbers (default \code{c(90, 40)}). The first number is the total width; the
-one-column style uses only it. The second number is the width of the
+numbers (default \code{c(90, 40)}). The first number is the total width that the
+one-column style uses only. The second number is the width of the
 first (option) column used by the two-column style. Option names that are
 too long are wrapped, and continuation lines are aligned with the second
 option name.
 \item \code{value_sep} The separator used to split multiple values inside a single
 \code{name=value} pair for a vector sub-argument. The default \code{"auto"}
 automatically detects the separator among \code{","}, \code{";"}, \code{":"}, \code{"|"} and
-\code{"/"} by picking the one that satisfies the type and count constraints.
+\code{"/"} (whitespace last) by picking the one that satisfies the type and
+count constraints. In a shell, \verb{;}, \code{|}, and whitespace are
+metacharacters, so a value using one of them as the separator must be
+quoted.
 \item \code{env_prefix} The prefix of the environment variable of an argument
-(default \code{"ARGITECT_"}); an argument \code{min_count} is read from
+(default \code{"ARGITECT_"}), e.g. an argument \code{min_count} is read from
 \code{ARGITECT_MIN_COUNT}. The lookup is case-insensitive.
-\item \code{version_meta} Whether \code{--version} also prints the versions of R and of the
-packages used by argitect (default \code{TRUE}).
-\item \code{end_of_options} The token that terminates the parsing (default \code{"--"});
-everything after it is left to the script. Set it to \code{""} to disable the
-terminator, or to another string (e.g. \code{"END"}) to use a different one;
-the conventional \verb{--} then becomes an ordinary (invalid) option name.
+\item \code{end_of_options} The token that terminates the parsing (default \code{"--"}).
+Everything after it is left to the script. Set it to \code{""} to disable the
+terminator, or to another string (e.g. \code{"END"}) to use a different one,
+then the conventional \verb{--} then becomes an ordinary (invalid) option name.
 }
 
 \code{argitect_options(...)} should be put before calling \code{\link[=argitect]{argitect()}} or \code{\link[=sub_commands]{sub_commands()}}.

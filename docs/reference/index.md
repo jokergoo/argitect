@@ -21,6 +21,7 @@
 - [`transform_compose()`](transform.md)
   [`transform_glob()`](transform.md) [`transform_range()`](transform.md)
   [`transform_upper()`](transform.md)
+  [`transform_add_prefix()`](transform.md)
   [`transform_lower()`](transform.md) [`transform_trim()`](transform.md)
   [`transform_replace()`](transform.md)
   [`transform_normalize_path()`](transform.md)
@@ -31,8 +32,8 @@
 
 - [`validate_enum()`](validate.md) [`validate_range()`](validate.md)
   [`validate_pattern()`](validate.md) [`validate_file()`](validate.md)
-  [`validate_dir()`](validate.md) [`validate_pair()`](validate.md)
-  [`validate_exclude()`](validate.md)
+  [`validate_dir()`](validate.md) [`validate_group()`](validate.md)
+  [`validate_pair()`](validate.md) [`validate_exclude()`](validate.md)
   [`validate_genomic_regions()`](validate.md)
   [`validate_dependencies()`](validate.md)
   [`validate_le()`](validate.md) [`validate_ge()`](validate.md)

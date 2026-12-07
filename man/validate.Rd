@@ -7,6 +7,7 @@
 \alias{validate_pattern}
 \alias{validate_file}
 \alias{validate_dir}
+\alias{validate_group}
 \alias{validate_pair}
 \alias{validate_exclude}
 \alias{validate_genomic_regions}
@@ -29,7 +30,9 @@ validate_file(must_exist = TRUE, extensions = NULL, readable = TRUE)
 
 validate_dir(must_exist = TRUE, create = FALSE)
 
-validate_pair(other)
+validate_group(names)
+
+validate_pair(names)
 
 validate_exclude(other)
 
@@ -77,15 +80,16 @@ validate_bed(
 
 \item{create}{Whether to create the directory when it is missing.}
 
-\item{other}{The name of the other argument (for \code{validate_pair()},
-\code{validate_exclude()}, \code{validate_dependencies()}, \code{validate_le()} and
-\code{validate_ge()}).}
+\item{names}{The argument names for \code{validate_group()} (the option the
+validator is attached to may be included, e.g.
+\code{a = validate_group(c("a", "b", "c"))}) and for \code{validate_one_of()}.}
+
+\item{other}{The name of the other argument (for \code{validate_exclude()},
+\code{validate_dependencies()}, \code{validate_le()} and \code{validate_ge()}).}
 
 \item{sep}{For \code{validate_genomic_regions()}, the separator between multiple
 regions. For \code{validate_table()}, the column separator passed to
 \code{\link[=read.table]{read.table()}} (default \code{"\\t"}).}
-
-\item{names}{The argument names for \code{validate_one_of()}.}
 
 \item{...}{For \code{validate_table()}, further arguments passed to \code{\link[=read.table]{read.table()}}.
 For \code{validate_compose()}, two or more validators (as returned by the other
@@ -120,62 +124,60 @@ checks (mandatory arguments, ranges, defaults). They are meant for checks
 that depend on the meaning of a value (is it an allowed genome build? does
 the file exist? are two options mutually exclusive?) rather than on its
 type.
-
-Several validators can be combined for one argument with
-\code{validate_compose()}: they are checked in the order given, and the first
-failure is reported, e.g.
-\code{list(input = validate_compose(validate_file(extensions = ".bam"), validate_exclude("sam")))}.
-
-An entry named after an argument is called with that argument's value. An
-entry without a name (or with the name \code{""}) is a cross-argument check that
-is not tied to a single option: \code{validate_one_of()}, \code{validate_exclude()} and
-the other validators that look at several options belong there, e.g.
-\code{list(validate_one_of(c("vcf", "bam")))}.
-
-A validator that only looks at its own argument has the signature
-\verb{function(name, value)}, where \code{name} is the argument name and \code{value} is
-the value of that argument (the parsed value, or its default). A
-cross-argument validator adds a third parameter, \code{values}, a named list of
-the values of all arguments. \code{values} holds the effective values (a
-default is used when an argument was not given), and it carries a \code{"given"}
-attribute with the names of the arguments that were given explicitly on the
-command line, in the environment, or in a configuration file.
-\code{validate_exclude()} decides presence from that attribute, so that a value
-that only comes from a default does not count: \verb{--foo a} is fine when \code{bar}
-has a default and \code{--foo} and \code{--bar} exclude each other, and only an
-explicitly given \code{--bar} conflicts.
-
-The other validators use the effective value instead. A variable in the
-calling environment gives the argument a default: a concrete value (a
-scalar, a vector or a list) counts as present, while a variable that is
-\code{NULL} makes the argument truly optional and counts as absent, exactly like
-a trailing \verb{?}. So \verb{--bar b} satisfies \code{validate_pair("foo")} when \code{foo} has
-a concrete default, but not when \code{foo} is \code{NULL}.
-
-A validator returns \code{NULL}, \code{TRUE} or a length-zero vector when the value
-is acceptable. Any other return value is used as the error message, so a
-validator has complete freedom over the wording. The \verb{validate_*()}
-functions below create such validators.
 }
 \details{
-\code{validate_enum()} checks that all values are in \code{all};
-\code{validate_range()} checks that they lie inside \code{range};
-\code{validate_pattern()} checks a regular expression; \code{validate_file()} and
-\code{validate_dir()} check paths (existence, readability, extension) and can
-create the directory; \code{validate_pair()} requires two options to be given
-together; \code{validate_exclude()} forbids giving them together;
-\code{validate_dependencies()} requires \code{other} to be given whenever this one
-is (but not the other way around); \code{validate_le()} and \code{validate_ge()}
-compare this value with another argument; \code{validate_one_of()} requires at
-least one of the named arguments to be set;
-\code{validate_genomic_regions()} checks that the value looks like a genomic
+\subsection{Addressing a key of a hash}{
+
+A validator named \code{"arg$key"} is applied to one key of a hash, using the same
+syntax as the \code{"arg$key"} specifications that describe the keys:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{argitect(
+    "arg=i\%\{a=i, b=i\}", "Hash.",
+    validate = list(
+        "arg$a" = validate_range(c(1, 10)),
+        "arg$b" = validate_enum(c(1, 2, 3))
+    )
+)
+}\if{html}{\out{</div>}}
+
+The message names the key, e.g. \verb{Option '--arg$a' should be between 1 and 10}. This works for a declared key set and for a free hash (\verb{arg=i\%}), and for
+scalar, positional and vector sub-arguments; a key that is not given is
+skipped, like an argument that is not given. The name without \code{$}
+(\code{list(arg = ...)}) still addresses the whole hash, whose value is a list.
+}
+
+\subsection{Single option validator}{
+\itemize{
+\item \code{validate_enum()} checks that all values are in \code{all};
+\item \code{validate_range()} checks that they lie inside \code{range};
+\item \code{validate_pattern()} checks a regular expression; \code{validate_file()} and
+\item \code{validate_dir()} check paths (existence, readability, extension) and can
+create the directory;
+\item \code{validate_genomic_regions()} checks that the value looks like a genomic
 region (\code{"chr1"}, \code{"chr1:1000"}, \code{"chr1:1000-2000"}, \code{"chr1:1000-"},
 \code{"chr1:-2000"}), without changing its storage (it stays a character).
-\code{validate_table()} checks that a table has the required columns with the
+\item \code{validate_table()} checks that a table has the required columns with the
 expected types (it reads the table with \code{\link[=read.table]{read.table()}}, the arguments of
-which can be given, e.g. \code{quote} or \code{comment.char}), and \code{validate_bed()}
-checks the first records of a BED file
+which can be given, e.g. \code{quote} or \code{comment.char}),;
+\item \code{validate_bed()} checks the first records of a BED file
 (at least three columns, numeric coordinates in order, and a valid strand).
+}
+}
+
+\subsection{Cross-argument validator}{
+\itemize{
+\item \code{validate_group()} requires a group of options to be
+given together (the group is the argument the validator is attached to plus
+\code{names}, so \code{a = validate_group(c("a", "b", "c"))} and
+\code{a = validate_group(c("b", "c"))} both make \code{a}, \code{b} and \code{c} go together);
+\item \code{validate_exclude()} forbids giving them together;
+\item \code{validate_dependencies()} requires \code{other} to be given whenever this one
+is (but not the other way around);
+\item \code{validate_le()} and \code{validate_ge()}
+compare this value with another argument; \code{validate_one_of()} requires at
+least one of the named arguments to be set;
+}
+}
 }
 \examples{
 e = new.env()
@@ -189,11 +191,12 @@ argitect(
     )
 )
 
-# a hand-written validator returns a message, or NULL
-e = new.env()
-try(argitect("size=i", "Size.", envir = e, argv_str = "--size 100",
-    validate = list(size = function(name, value) {
-        if(value > 10) paste0("--", name, " must be <= 10 (got ", value, ").")
-    })))
+# an invalid value is reported (here wrapped in try() so that the example
+# does not stop with an error)
+try(argitect(
+    "genome=s", "Reference genome.",
+    envir = new.env(), argv_str = "--genome hg100",
+    validate = list(genome = validate_enum(c("hg19", "hg38")))
+))
 
 }

@@ -38,6 +38,24 @@ template_opt_line = function(a) {
     gsub("\n$", "", a$help_line(prefix = "", which = "opt_line"))
 }
 
+# wrap an option string such as "--number, --size, -n integer" into lines that
+# fit in `width`, splitting after the commas
+wrap_opt_str = function(opt_str, width) {
+    parts = strsplit(opt_str, ", ", fixed = TRUE)[[1]]
+    if(length(parts) == 1) return(opt_str)
+    lines = character(0)
+    cur = parts[1]
+    for(p in parts[-1]) {
+        if(nchar(cur) + 2 + nchar(p) <= width) {
+            cur = paste0(cur, ", ", p)
+        } else {
+            lines = c(lines, cur)
+            cur = p
+        }
+    }
+    c(lines, cur)
+}
+
 
 # a compact "number of values" description used in type suffixes:
 # "..." (unbounded), "3" (exactly), "2-3" (range), "3+" (at least)
@@ -191,6 +209,70 @@ SingleArgument$methods(
 )
 
 
+# a default value as it appears in the help message: a named vector and a hash
+# are written as "name=value" pairs, a multi-valued element of a hash is
+# bracketed (so that "tag=[a, b], n=1" cannot be read as two pairs), and a long
+# value is shortened to its first two and last two elements, e.g.
+# "1, 2, ..., 99, 100"
+DEFAULT_SHORT_HEAD = 2L
+DEFAULT_SHORT_TAIL = 2L
+
+# the indices to show, with NA for the ellipsis
+default_show_idx = function(n) {
+    if(n > DEFAULT_SHORT_HEAD + DEFAULT_SHORT_TAIL + 2) {
+        c(seq_len(DEFAULT_SHORT_HEAD), NA_integer_,
+          seq(n - DEFAULT_SHORT_TAIL + 1, n))
+    } else {
+        seq_len(n)
+    }
+}
+
+# one element of a default value, with "name=value" and brackets where needed
+format_default_element = function(value, name = NULL) {
+    v = value
+    if(length(v) > DEFAULT_SHORT_HEAD + DEFAULT_SHORT_TAIL + 2) {
+        v = v[default_show_idx(length(v))]
+        s = paste(ifelse(is.na(v), "...", as.character(v)), collapse = ", ")
+    } else if(length(v) > 1) {
+        s = paste(as.character(v), collapse = ", ")
+    } else {
+        return(if(!is.null(name) && nzchar(name)) {
+            paste0(name, "=", as.character(v))
+        } else {
+            as.character(v)
+        })
+    }
+    s = paste0("[", s, "]")
+    if(!is.null(name) && nzchar(name)) paste0(name, "=", s) else s
+}
+
+format_default = function(x) {
+    if(is.list(x)) {
+        idx = default_show_idx(length(x))
+        nms = names(x)
+        parts = vapply(idx, function(i) {
+            if(is.na(i)) return("...")
+            nm = if(!is.null(nms)) nms[i] else NULL
+            format_default_element(x[[i]], nm)
+        }, character(1))
+        return(paste(parts, collapse = ", "))
+    }
+    if(length(x) <= DEFAULT_SHORT_HEAD + DEFAULT_SHORT_TAIL + 2) {
+        return(format_value(x))
+    }
+    idx = default_show_idx(length(x))
+    nms = names(x)
+    parts = vapply(idx, function(i) {
+        if(is.na(i)) return("...")
+        if(!is.null(nms) && nzchar(nms[i])) {
+            paste0(nms[i], "=", as.character(x[i]))
+        } else {
+            as.character(x[i])
+        }
+    }, character(1))
+    paste(parts, collapse = ", ")
+}
+
 SingleArgument$methods(
     default_as_string = function() {
         if(!.self$has_default) return(NULL)
@@ -206,9 +288,9 @@ SingleArgument$methods(
         }
         # a NULL default means "no default": the argument is optional
         if(is.null(.self$default)) return(NULL)
+        # a named vector and a hash are shown as "name=value" pairs
+        if(type %in% c("@", "#", "%")) return(format_default(.self$default))
         if(type == "$") return(as.character(.self$default))
-        if(type == "@" || type == "#") return(paste(.self$default, collapse = ", "))
-        if(type == "%") return(paste(names(.self$default), .self$default, sep = "=", collapse = ", "))
         NULL
     }
 )
@@ -223,7 +305,8 @@ SingleArgument$methods(
             return(paste0(prefix, "  [cannot be used with --", gsub("_", "-", con$other), "]\n"))
         }
         if(identical(con$type, "require")) {
-            return(paste0(prefix, "  [requires --", gsub("_", "-", con$other), "]\n"))
+            return(paste0(prefix, "  [requires ",
+                paste(paste0("--", gsub("_", "-", con$other)), collapse = ", "), "]\n"))
         }
         ""
     }
@@ -312,7 +395,7 @@ SingleArgument$methods(
 # two-column help line: returns opt_line only or the full aligned block
 SingleArgument$methods(
     help_line_two_columns = function(prefix = "  ", only_opt = FALSE, opt_width = NULL,
-        width = max(help_widths()$total, opt_width + 60), wrap_width = NULL) {
+        width = help_widths()$total, wrap_width = NULL) {
 
         if(.self$spec_value$arg_type == "#") {
             opt_line = paste0(prefix, "<", .self$arg_name[1], ">")
@@ -594,7 +677,9 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
                 own = if(length(k)) {
                     nchar(template_opt_line(arguments[[k[1]]]))
                 } else 0L
-                opt_width = max(section_w, own)
+                hw = help_widths()
+                limit = if(!is.null(hw$opt)) hw$opt else 0.6 * hw$total
+                opt_width = min(max(min(section_w, limit), own), limit)
 
                 desc = gsub(find_code(tag, lines[[i]])$template[1], "", lines[[i]], fixed = TRUE)
                 desc = gsub("^\\s+", "", desc)
@@ -627,6 +712,12 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
             }
 
             section_w = if(!is.na(sec_width[s])) sec_width[s] else line_width[i]
+            hw = help_widths()
+            # the first column is capped by help_width[2], like the
+            # specification-based two-column style, and long option names are
+            # wrapped onto continuation lines
+            limit = if(!is.null(hw$opt)) hw$opt else 0.6 * hw$total
+            section_w = min(section_w, limit)
 
             lt = find_code(tag, lines[i])
             for(j in seq_along(lt$template)) {
@@ -635,22 +726,32 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
                 a = arguments[[k[1]]]
 
                 opt_str = template_opt_line(a)
-                opt_width = max(section_w, nchar(opt_str))
-                prefix = strrep(" ", opt_width + 6)
+                opt_lines = if(max(section_w, nchar(opt_str)) > limit) {
+                    wrap_opt_str(opt_str, limit)
+                } else {
+                    opt_str
+                }
+                opt_width = max(section_w, nchar(opt_lines))
 
                 desc = gsub(lt$template[j], "", lines[[i]], fixed = TRUE)
                 desc = gsub("^\\s+", "", desc)
                 desc = render_desc(desc)
+                desc = strwrap(desc, width = max(10, 0.9 * hw$total - opt_width - 6))
 
-                opt_str2 = paste0("  ", opt_str, strrep(" ", max(0, opt_width - nchar(opt_str))))
-                cat(opt_str2, "    ", file = file, sep = "")
-
-                desc = strwrap(desc, width = max(10, 0.9 * help_widths()$total - opt_width - 6))
-                if(length(desc) > 1) {
-                    desc[-1] = paste0(prefix, desc[-1])
+                n_opt = length(opt_lines)
+                n = max(n_opt, length(desc))
+                out_lines = character(n)
+                for(k2 in seq_len(n)) {
+                    left = if(k2 <= n_opt) {
+                        paste0("  ", opt_lines[k2],
+                               strrep(" ", max(0, opt_width - nchar(opt_lines[k2]))))
+                    } else {
+                        strrep(" ", opt_width + 2)
+                    }
+                    right = if(k2 <= length(desc)) desc[k2] else ""
+                    out_lines[k2] = sub("\\s+$", "", paste0(left, "    ", right))
                 }
-                cat(paste(desc, collapse = "\n"), file = file)
-                cat("\n", file = file)
+                cat(paste(out_lines, collapse = "\n"), "\n", sep = "", file = file)
             }
         }
     }

@@ -22,7 +22,7 @@ argitect(
 \arguments{
 \item{...}{Argument specifications. They can be given as
 specification-description pairs, or a single
-text template. See Details.}
+text template. See Details and vignettes.}
 
 \item{help_head}{Head of the help message shown by \code{--help}.}
 
@@ -44,29 +44,32 @@ parsing any command-line arguments.}
 \code{"two-column"}.}
 
 \item{help_width}{The width of the help message. A vector of one or two
-numbers; the second number is only used by the two-column style. Defaults
+numbers. The second number is only used by the two-column style. Defaults
 to \code{argitect_options("help_width")}.}
 
 \item{value_sep}{The separator used to split multiple values inside a
 single \code{name=value} pair for a vector sub-argument. The default \code{"auto"}
-detects the separator among \code{","}, \code{";"}, \code{":"}, \code{"|"} and \code{"/"} by
-picking the one that satisfies the type and count constraints.}
+detects the separator among \code{","}, \code{";"}, \code{":"}, \code{"|"} and \code{"/"}
+(whitespace last) by picking the one that satisfies the type and count
+constraints. In a shell, \verb{;}, \code{|}, and whitespace are
+metacharacters, so a value that uses one of them as the separator has to be
+quoted, e.g. \verb{--arg tag=a,b 'count=1;2;3'}.}
 
 \item{validate}{A named list of validator functions, one per argument, used
-to check the meaning of a value (allowed values, existing files, mutual
-exclusion, ...). Each function is called as \code{f(name, value, values)} and
-returns \code{NULL} when the value is fine, or a character string with the
-error message. See \code{\link{validate}}.}
+to check the validity of a value (allowed values, existing files, mutual
+exclusion, ...). See the vignette \strong{"Validate and transform option values"}
+for details.}
 
 \item{transform}{A named list of transform functions, one per argument, that
-rewrite a parsed value before it is validated and exported (for example a
-wildcard expanded to a file list). Each function is called as
-\code{f(name, value)} and returns the new value. See \code{\link{transform}}.}
+reformat a parsed value before it is validated and exported (for example a
+wildcard expanded to a file list). See the vignette \strong{"Validate and transform
+option values"} for details.}
 
-\item{deprecated}{A named list of deprecated options, in the form
-\code{list(old = "new")}. When \code{old} is given it is replaced by \code{new} and a
-warning is emitted. Both options have to be declared in the specification
-with the same mode and type.}
+\item{deprecated}{A named list of deprecated option names, in the form
+\code{list(old = "new")}. Only the new option is declared in the specification;
+the old name shares it. When \code{old} is given on the command line, a warning
+is emitted and the value is taken as \code{new}. The old name is not shown in
+the help message and never exported as a variable.}
 }
 \value{
 Invisibly, a list of the parsed argument objects. Parsed values are
@@ -76,16 +79,29 @@ name.
 \description{
 A pure-R command-line argument parser that reimplements the functionality
 of the Perl module \code{Getopt::Long} without any external dependency, and
-additionally supports positional arguments.
+additionally supports many new features.
 }
 \details{
-Each argument specification is \verb{name[|alias...]=spec}. The value part
-\code{spec} consists of an optional \emph{mode} (\code{i} integer, \code{f} numeric, \code{s}
-character, \code{l} logical) and an optional \emph{type} (\code{$}
-scalar, \verb{#} positional, \code{@} vector, \verb{\%} hash), optionally followed by a
-bracketed range or sub-argument list. The \code{i} mode also accepts extended
+There are two kinds of arguments. A \emph{switch} takes no value and is declared by
+its names followed by a marker: \code{!} makes it a logical switch (negatable with
+\code{--no-verbose}), \verb{?} is the same as \code{!}, and \code{+} makes it a counting switch
+(\code{-vvv} gives 3, \code{--no-verbose} resets it to 0). An option that takes a value
+is declared as \code{names?mode[type]}: the markers \code{!}, \verb{?} and \code{+} are written
+with the names, on the left of the value part, so \verb{?} makes the option
+optional and \code{+} makes it counting. The value part consists of an optional
+\emph{mode} (\code{i} integer, \code{f} numeric, \code{s} character, \code{l} logical) and an optional
+\emph{type} (\code{$} scalar, \verb{#} positional, \code{@} vector, \verb{\%} hash), optionally followed
+by a bracketed range or sub-argument list. The \code{i} mode also accepts extended
 integer notation: \verb{0x}/\verb{0X} hexadecimal, \verb{0b}/\verb{0B} binary, \code{0}/\verb{0o}/\verb{0O}
-octal (e.g. \code{0123}), and decimal.
+octal (e.g. \code{0123}), and decimal. Both numeric modes (\code{i} and \code{f}) accept
+\code{Inf} and \code{-Inf} (in any case) as an unbounded limit; such a value is stored
+as a double, so e.g. a maximum count can be set to \code{Inf} while other values
+stay integers. A token such as \code{-Inf} is read as a value where a value is
+expected, i.e. after an option that takes a value or for a positional
+argument with a numeric mode, so \code{--x -Inf} and \verb{--tag a -Inf} give the
+value \code{-Inf}; at the position of a new option it is an option name, or a
+bundle of one-letter names such as \code{-I -n -f}, so a bare \code{-Inf} is reported
+as an unknown option.
 
 Examples are:
 \itemize{
@@ -98,109 +114,25 @@ Examples are:
 \item \code{"input=s#"}: one positional argument.
 \item \code{"files=s#{}"}: one or more positional arguments.
 \item \code{"verbose!"}: a logical option, negatable with \code{--no-verbose}.
-\item \code{"vcf=s?"}: an optional character scalar (no default).
+\item \code{"verbose|v+"}: a counting option, \code{-vvv} gives 3.
+\item \code{"vcf?=s"}: an optional character scalar.
 }
 
 If a variable with the first name already exists in \code{envir} (and is not a
-function), it is used as the default value and the option becomes optional.
-Logical options always default to \code{FALSE}.
-
-Everything after the terminating token is left to the script: it is not
-parsed as an option and is not assigned to a positional argument, so that a
-script can forward extra arguments (read them with \code{commandArgs()}). The
-token is \code{"--"} by default and can be changed with
-\code{argitect_options("end_of_options")}; an empty string disables it.
-
-A trailing \verb{?} makes an argument optional without a default value: it may be
-omitted, and when it is omitted the variable is \code{NULL} in \code{envir} (so
-\code{is.null(vcf)} is \code{TRUE}). This is what makes \code{validate_exclude()} and
-\code{validate_pair()} usable for arguments that are not logical switches. A
-variable that exists but is \code{NULL} in the calling environment has the same
-effect.
-\subsection{Environment variables}{
-
-Values are taken from the environment only when the \verb{@env} directive is
-given, e.g. \verb{Rscript foo.R @env} or \verb{Rscript foo.R --threads 8 @env}. When it
-is given, an argument that was not given on the command line is looked up in
-the environment as \verb{<prefix><NAME>}. A bare \verb{@env} uses
-\code{argitect_options("env_prefix")} (default \code{"ARGITECT_"}), and \verb{@env=MYAPP_}
-sets the prefix for that call, so that \code{min_count} is read from
-\code{ARGITECT_MIN_COUNT} or \code{MYAPP_MIN_COUNT}. The lookup ignores the case of the
-variable name, and the command line always wins. An imported configuration
-file (\verb{@import_json}/\verb{@import_yaml}) replaces the environment entirely.
-
-The value is written like a command-line value:
-\itemize{
-\item a scalar (\code{i}, \code{f}, \code{s}) is used as it is, e.g. \code{ARGITECT_NUMBER=4};
-\item a vector (\code{@}) is split on \code{argitect_options("value_sep")}, which by
-default detects \code{","}, \code{";"}, \code{":"}, \code{"|"} or \code{"/"}, e.g.
-\verb{ARGITECT_TAG=a,b,c} (a space does not split);
-\item a named vector (\verb{@\{x,y\}}) or a hash (\verb{\%}) is a list of \code{key=value} pairs
-separated by \code{","}, \code{";"}, \code{"|"} or \code{"/"}, e.g. \verb{ARGITECT_COORD=x=1,y=2}
-or \verb{ARGITECT_ARG=foo=1;bar=1.5};
-\item a logical (\code{l}) accepts \code{true}/\code{yes}/\code{1}/\code{on} and \code{false}/\code{no}/\code{0}/\code{off};
-\item a positional argument (\verb{#}) is also taken from the environment, but only
-through its explicit variable name, e.g. \verb{ARGITECT_FILES=a.txt,b.txt}
-(values of a fixed-key positional argument are given in key order).
-}
-
-For more details, please refer to the vignette.
-}
-
-\subsection{\code{@} directives}{
-
-Besides giving every option on the command line, argitect understands a few
-\verb{@name=file} directives. \code{file} is a path, or \code{-}/\code{stdin} for standard input
-and \code{-}/\code{stdout} for standard output; an \verb{@import} needs a file, while the
-\verb{@export}, \verb{@template} and \verb{@wrapper} directives print to the terminal when
-no file is given.
-
-A directive without a value (\verb{@export}, \verb{@env}, \verb{@show}) is recognised only
-when it is the last command-line token and its name exactly matches a
-directive (or an alias), so that a value such as \verb{--sample a @export} is
-unambiguous. Escape it as \verb{\\@export} (in a shell, \code{'\\@export'}) to force a
-literal string. A directive with a value (\verb{@import_json=conf.json}) can be
-abbreviated as long as the abbreviation is unique.
-\itemize{
-\item \verb{@import_json=conf.json} (alias \verb{@import=conf.json}) and
-\verb{@import_yaml=conf.yaml} read all parameters from that file, which must
-contain an object whose keys are the argument names. An import must be the
-only command-line argument; it replaces the environment lookup.
-\item \verb{@export_json=params.json} (alias \verb{@export=params.json}) and
-\verb{@export_yaml=params.yaml} write the effective parameters (command line,
-environment or defaults) and stop the script. Use \verb{@export_json=stdout}
-to print them.
-\item \verb{@template_json_schema=schema.json}, \verb{@template_nf_core=schema.json},
-\verb{@template_galaxy=tool.xml}, \verb{@template_snakemake=rule.smk},
-\verb{@template_nextflow=main.nf} and \verb{@template_cwl=tool.cwl} write a starting
-template derived from the specification. Templates only need the
-specification, so they are generated before any parsing.
-\item \verb{@wrapper=step} writes a shell wrapper that calls the script with all its
-arguments, e.g. a \verb{#!/usr/bin/env bash} script on Unix (made executable) or
-an \verb{@echo off} batch file on Windows.
-\item \verb{@show_directives} (alias \verb{@show}) prints the help message of the
-directives. It takes no value.
-}
-
-Directive names may be abbreviated as long as the abbreviation is unique
-(\verb{@import_j=conf.json} is \verb{@import_json=conf.json}).
-
-\if{html}{\out{<div class="sourceCode">}}\preformatted{Rscript foo.R @import_json=conf.json
-Rscript foo.R --threads 8 @export=params.json
-Rscript foo.R @template_json_schema=stdout
-}\if{html}{\out{</div>}}
-
-The \code{jsonlite} and \code{yaml} packages are needed for the JSON and YAML
-directives, respectively.
-}
-
+function), it is used as the default value and the option becomes optional;
+the value is type checked against the specification. This looks at the R
+calling environment (the \code{envir} argument), not at the operating-system
+environment variables, which are only read when the \verb{@env} directive is given.
+The \verb{?} marker only says that the option does not have to be given: an existing variable is
+still used as the default, and when there is neither a variable nor a value
+on the command line the variable is \code{NULL}.
+Logical options always default to \code{FALSE} if it is not pre-set.
 \subsection{help and version}{
 
 \code{--help} and \code{--version} are added automatically. Defining \code{help} or
-\code{version} in the specification replaces the generated one. The version
-string is taken from the \code{version} variable in \code{envir}, then from \code{VERSION},
-and a second line reports the versions of R and of the packages used by
-argitect (see \code{argitect_options("version_meta")}).
+\code{version} in the specification replaces the generated one. \code{--version}
+prints the version of the script (the \code{version} variable in \code{envir}, then
+\code{VERSION}) followed by the version of R it runs on.
 }
 }
 \examples{

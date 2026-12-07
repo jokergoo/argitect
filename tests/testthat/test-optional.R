@@ -22,15 +22,31 @@ test_that("a trailing ? makes an argument optional", {
 
     e = new.env()
     argitect("flag!?", "Flag.", envir = e, argv_str = "")
-    expect_null(e$flag)
+    # a logical option always defaults to FALSE, even when it is optional
+    expect_false(e$flag)
 
     e = new.env()
     argitect("flag!?", "Flag.", envir = e, argv_str = "--flag")
     expect_true(e$flag)
 
-    # "?" wins over a variable of the same name in envir
+    # "?" only makes the option non-mandatory: a variable of the same name is
+    # still used as its default, like for any other option
     e = new.env(); e$vcf = "from_env"
-    argitect("vcf=s?", "VCF.", envir = e, argv_str = "")
+    argitect("vcf?=s", "VCF.", envir = e, argv_str = "")
+    expect_equal(e$vcf, "from_env")
+
+    # and the command line still wins
+    argitect("vcf?=s", "VCF.", envir = e, argv_str = "--vcf a.vcf")
+    expect_equal(e$vcf, "a.vcf")
+
+    # the default is type checked against the specification
+    e = new.env(); e$min = "not a number"
+    expect_error(argitect("min?=i", "Min.", envir = e, argv_str = ""),
+        "should be integer")
+
+    # a variable that is NULL leaves the argument truly optional
+    e = new.env(); e$vcf = NULL
+    argitect("vcf?=s", "VCF.", envir = e, argv_str = "")
     expect_null(e$vcf)
 })
 

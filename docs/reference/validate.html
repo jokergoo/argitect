@@ -4,74 +4,12 @@ for each argument, that are called after parsing and after the built-in
 checks (mandatory arguments, ranges, defaults). They are meant for checks
 that depend on the meaning of a value (is it an allowed genome build? does
 the file exist? are two options mutually exclusive?) rather than on its
-type.
-Several validators can be combined for one argument with
-validate_compose(): they are checked in the order given, and the first
-failure is reported, e.g.
-list(input = validate_compose(validate_file(extensions = &quot;.bam&quot;), validate_exclude(&quot;sam&quot;))).
-An entry named after an argument is called with that argument's value. An
-entry without a name (or with the name &quot;&quot;) is a cross-argument check that
-is not tied to a single option: validate_one_of(), validate_exclude() and
-the other validators that look at several options belong there, e.g.
-list(validate_one_of(c(&quot;vcf&quot;, &quot;bam&quot;))).
-A validator that only looks at its own argument has the signature
-function(name, value), where name is the argument name and value is
-the value of that argument (the parsed value, or its default). A
-cross-argument validator adds a third parameter, values, a named list of
-the values of all arguments. values holds the effective values (a
-default is used when an argument was not given), and it carries a &quot;given&quot;
-attribute with the names of the arguments that were given explicitly on the
-command line, in the environment, or in a configuration file.
-validate_exclude() decides presence from that attribute, so that a value
-that only comes from a default does not count: --foo a is fine when bar
-has a default and --foo and --bar exclude each other, and only an
-explicitly given --bar conflicts.
-The other validators use the effective value instead. A variable in the
-calling environment gives the argument a default: a concrete value (a
-scalar, a vector or a list) counts as present, while a variable that is
-NULL makes the argument truly optional and counts as absent, exactly like
-a trailing ?. So --bar b satisfies validate_pair(&quot;foo&quot;) when foo has
-a concrete default, but not when foo is NULL.
-A validator returns NULL, TRUE or a length-zero vector when the value
-is acceptable. Any other return value is used as the error message, so a
-validator has complete freedom over the wording. The validate_*()
-functions below create such validators."><meta property="og:description" content="argitect(validate = ...) takes a named list of validator functions, one
+type."><meta property="og:description" content="argitect(validate = ...) takes a named list of validator functions, one
 for each argument, that are called after parsing and after the built-in
 checks (mandatory arguments, ranges, defaults). They are meant for checks
 that depend on the meaning of a value (is it an allowed genome build? does
 the file exist? are two options mutually exclusive?) rather than on its
-type.
-Several validators can be combined for one argument with
-validate_compose(): they are checked in the order given, and the first
-failure is reported, e.g.
-list(input = validate_compose(validate_file(extensions = &quot;.bam&quot;), validate_exclude(&quot;sam&quot;))).
-An entry named after an argument is called with that argument's value. An
-entry without a name (or with the name &quot;&quot;) is a cross-argument check that
-is not tied to a single option: validate_one_of(), validate_exclude() and
-the other validators that look at several options belong there, e.g.
-list(validate_one_of(c(&quot;vcf&quot;, &quot;bam&quot;))).
-A validator that only looks at its own argument has the signature
-function(name, value), where name is the argument name and value is
-the value of that argument (the parsed value, or its default). A
-cross-argument validator adds a third parameter, values, a named list of
-the values of all arguments. values holds the effective values (a
-default is used when an argument was not given), and it carries a &quot;given&quot;
-attribute with the names of the arguments that were given explicitly on the
-command line, in the environment, or in a configuration file.
-validate_exclude() decides presence from that attribute, so that a value
-that only comes from a default does not count: --foo a is fine when bar
-has a default and --foo and --bar exclude each other, and only an
-explicitly given --bar conflicts.
-The other validators use the effective value instead. A variable in the
-calling environment gives the argument a default: a concrete value (a
-scalar, a vector or a list) counts as present, while a variable that is
-NULL makes the argument truly optional and counts as absent, exactly like
-a trailing ?. So --bar b satisfies validate_pair(&quot;foo&quot;) when foo has
-a concrete default, but not when foo is NULL.
-A validator returns NULL, TRUE or a length-zero vector when the value
-is acceptable. Any other return value is used as the error message, so a
-validator has complete freedom over the wording. The validate_*()
-functions below create such validators."></head><body>
+type."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -91,11 +29,11 @@ functions below create such validators."></head><body>
 <li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/help.html">Customizing help messages</a></li>
-    <li><a class="dropdown-item" href="../articles/validate.html">Validate and transform option values</a></li>
-    <li><a class="dropdown-item" href="../articles/directive.html">Import and export directives</a></li>
-    <li><a class="dropdown-item" href="../articles/pipe.html">Reading from standard input</a></li>
-    <li><a class="dropdown-item" href="../articles/sub_commands.html">Dispatching to sub-commands</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
+    <li><a class="dropdown-item" href="../articles/validate.html">2. Validate and transform option values</a></li>
+    <li><a class="dropdown-item" href="../articles/directive.html">3. Import, export and template directives</a></li>
+    <li><a class="dropdown-item" href="../articles/sub_commands.html">4. Dispatching to sub-commands</a></li>
+    <li><a class="dropdown-item" href="../articles/pipe.html">5. Reading from standard input</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -121,37 +59,6 @@ checks (mandatory arguments, ranges, defaults). They are meant for checks
 that depend on the meaning of a value (is it an allowed genome build? does
 the file exist? are two options mutually exclusive?) rather than on its
 type.</p>
-<p>Several validators can be combined for one argument with
-<code>validate_compose()</code>: they are checked in the order given, and the first
-failure is reported, e.g.
-<code>list(input = validate_compose(validate_file(extensions = ".bam"), validate_exclude("sam")))</code>.</p>
-<p>An entry named after an argument is called with that argument's value. An
-entry without a name (or with the name <code>""</code>) is a cross-argument check that
-is not tied to a single option: <code>validate_one_of()</code>, <code>validate_exclude()</code> and
-the other validators that look at several options belong there, e.g.
-<code>list(validate_one_of(c("vcf", "bam")))</code>.</p>
-<p>A validator that only looks at its own argument has the signature
-<code>function(name, value)</code>, where <code>name</code> is the argument name and <code>value</code> is
-the value of that argument (the parsed value, or its default). A
-cross-argument validator adds a third parameter, <code>values</code>, a named list of
-the values of all arguments. <code>values</code> holds the effective values (a
-default is used when an argument was not given), and it carries a <code>"given"</code>
-attribute with the names of the arguments that were given explicitly on the
-command line, in the environment, or in a configuration file.
-<code>validate_exclude()</code> decides presence from that attribute, so that a value
-that only comes from a default does not count: <code>--foo a</code> is fine when <code>bar</code>
-has a default and <code>--foo</code> and <code>--bar</code> exclude each other, and only an
-explicitly given <code>--bar</code> conflicts.</p>
-<p>The other validators use the effective value instead. A variable in the
-calling environment gives the argument a default: a concrete value (a
-scalar, a vector or a list) counts as present, while a variable that is
-<code>NULL</code> makes the argument truly optional and counts as absent, exactly like
-a trailing <code>?</code>. So <code>--bar b</code> satisfies <code>validate_pair("foo")</code> when <code>foo</code> has
-a concrete default, but not when <code>foo</code> is <code>NULL</code>.</p>
-<p>A validator returns <code>NULL</code>, <code>TRUE</code> or a length-zero vector when the value
-is acceptable. Any other return value is used as the error message, so a
-validator has complete freedom over the wording. The <code>validate_*()</code>
-functions below create such validators.</p>
     </div>
 
     <div class="section level2">
@@ -166,7 +73,9 @@ functions below create such validators.</p>
 <span></span>
 <span><span class="fu">validate_dir</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span>, create <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">validate_pair</span><span class="op">(</span><span class="va">other</span><span class="op">)</span></span>
+<span><span class="fu">validate_group</span><span class="op">(</span><span class="va">names</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_pair</span><span class="op">(</span><span class="va">names</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">validate_exclude</span><span class="op">(</span><span class="va">other</span><span class="op">)</span></span>
 <span></span>
@@ -232,20 +141,21 @@ functions below create such validators.</p>
 <dd><p>Whether to create the directory when it is missing.</p></dd>
 
 
+<dt id="arg-names">names<a class="anchor" aria-label="anchor" href="#arg-names"></a></dt>
+<dd><p>The argument names for <code>validate_group()</code> (the option the
+validator is attached to may be included, e.g.
+<code>a = validate_group(c("a", "b", "c"))</code>) and for <code>validate_one_of()</code>.</p></dd>
+
+
 <dt id="arg-other">other<a class="anchor" aria-label="anchor" href="#arg-other"></a></dt>
-<dd><p>The name of the other argument (for <code>validate_pair()</code>,
-<code>validate_exclude()</code>, <code>validate_dependencies()</code>, <code>validate_le()</code> and
-<code>validate_ge()</code>).</p></dd>
+<dd><p>The name of the other argument (for <code>validate_exclude()</code>,
+<code>validate_dependencies()</code>, <code>validate_le()</code> and <code>validate_ge()</code>).</p></dd>
 
 
 <dt id="arg-sep">sep<a class="anchor" aria-label="anchor" href="#arg-sep"></a></dt>
 <dd><p>For <code>validate_genomic_regions()</code>, the separator between multiple
 regions. For <code>validate_table()</code>, the column separator passed to
 <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table()</a></code> (default <code>"\t"</code>).</p></dd>
-
-
-<dt id="arg-names">names<a class="anchor" aria-label="anchor" href="#arg-names"></a></dt>
-<dd><p>The argument names for <code>validate_one_of()</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -289,24 +199,59 @@ should be <code>+</code>, <code>-</code>, <code>.</code> or <code>*</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>validate_enum()</code> checks that all values are in <code>all</code>;
-<code>validate_range()</code> checks that they lie inside <code>range</code>;
-<code>validate_pattern()</code> checks a regular expression; <code>validate_file()</code> and
-<code>validate_dir()</code> check paths (existence, readability, extension) and can
-create the directory; <code>validate_pair()</code> requires two options to be given
-together; <code>validate_exclude()</code> forbids giving them together;
-<code>validate_dependencies()</code> requires <code>other</code> to be given whenever this one
-is (but not the other way around); <code>validate_le()</code> and <code>validate_ge()</code>
-compare this value with another argument; <code>validate_one_of()</code> requires at
-least one of the named arguments to be set;
-<code>validate_genomic_regions()</code> checks that the value looks like a genomic
+
+<div class="section">
+<h3 id="addressing-a-key-of-a-hash">Addressing a key of a hash<a class="anchor" aria-label="anchor" href="#addressing-a-key-of-a-hash"></a></h3>
+
+
+<p>A validator named <code>"arg$key"</code> is applied to one key of a hash, using the same
+syntax as the <code>"arg$key"</code> specifications that describe the keys:</p>
+<p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg=i%{a=i, b=i}"</span>, <span class="st">"Hash."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        <span class="st">"arg$a"</span> <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        <span class="st">"arg$b"</span> <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre><p></p></div>
+<p>The message names the key, e.g. <code>Option '--arg$a' should be between 1 and 10</code>. This works for a declared key set and for a free hash (<code>arg=i%</code>), and for
+scalar, positional and vector sub-arguments; a key that is not given is
+skipped, like an argument that is not given. The name without <code>$</code>
+(<code>list(arg = ...)</code>) still addresses the whole hash, whose value is a list.</p>
+</div>
+
+<div class="section">
+<h3 id="single-option-validator">Single option validator<a class="anchor" aria-label="anchor" href="#single-option-validator"></a></h3>
+
+<ul><li><p><code>validate_enum()</code> checks that all values are in <code>all</code>;</p></li>
+<li><p><code>validate_range()</code> checks that they lie inside <code>range</code>;</p></li>
+<li><p><code>validate_pattern()</code> checks a regular expression; <code>validate_file()</code> and</p></li>
+<li><p><code>validate_dir()</code> check paths (existence, readability, extension) and can
+create the directory;</p></li>
+<li><p><code>validate_genomic_regions()</code> checks that the value looks like a genomic
 region (<code>"chr1"</code>, <code>"chr1:1000"</code>, <code>"chr1:1000-2000"</code>, <code>"chr1:1000-"</code>,
-<code>"chr1:-2000"</code>), without changing its storage (it stays a character).
-<code>validate_table()</code> checks that a table has the required columns with the
+<code>"chr1:-2000"</code>), without changing its storage (it stays a character).</p></li>
+<li><p><code>validate_table()</code> checks that a table has the required columns with the
 expected types (it reads the table with <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table()</a></code>, the arguments of
-which can be given, e.g. <code>quote</code> or <code>comment.char</code>), and <code>validate_bed()</code>
-checks the first records of a BED file
-(at least three columns, numeric coordinates in order, and a valid strand).</p>
+which can be given, e.g. <code>quote</code> or <code>comment.char</code>),;</p></li>
+<li><p><code>validate_bed()</code> checks the first records of a BED file
+(at least three columns, numeric coordinates in order, and a valid strand).</p></li>
+</ul></div>
+
+<div class="section">
+<h3 id="cross-argument-validator">Cross-argument validator<a class="anchor" aria-label="anchor" href="#cross-argument-validator"></a></h3>
+
+<ul><li><p><code>validate_group()</code> requires a group of options to be
+given together (the group is the argument the validator is attached to plus
+<code>names</code>, so <code>a = validate_group(c("a", "b", "c"))</code> and
+<code>a = validate_group(c("b", "c"))</code> both make <code>a</code>, <code>b</code> and <code>c</code> go together);</p></li>
+<li><p><code>validate_exclude()</code> forbids giving them together;</p></li>
+<li><p><code>validate_dependencies()</code> requires <code>other</code> to be given whenever this one
+is (but not the other way around);</p></li>
+<li><p><code>validate_le()</code> and <code>validate_ge()</code>
+compare this value with another argument; <code>validate_one_of()</code> requires at
+least one of the named arguments to be set;</p></li>
+</ul></div>
+
     </div>
 
     <div class="section level2">
@@ -322,13 +267,15 @@ checks the first records of a BED file
 <span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># a hand-written validator returns a message, or NULL</span></span></span>
-<span class="r-in"><span><span class="va">e</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span><span class="st">"size=i"</span>, <span class="st">"Size."</span>, envir <span class="op">=</span> <span class="va">e</span>, argv_str <span class="op">=</span> <span class="st">"--size 100"</span>,</span></span>
-<span class="r-in"><span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>size <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>        <span class="kw">if</span><span class="op">(</span><span class="va">value</span> <span class="op">&gt;</span> <span class="fl">10</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"--"</span>, <span class="va">name</span>, <span class="st">" must be &lt;= 10 (got "</span>, <span class="va">value</span>, <span class="st">")."</span><span class="op">)</span></span></span>
-<span class="r-in"><span>    <span class="op">}</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Error : --size must be &lt;= 10 (got 100).</span>
+<span class="r-in"><span><span class="co"># an invalid value is reported (here wrapped in try() so that the example</span></span></span>
+<span class="r-in"><span><span class="co"># does not stop with an error)</span></span></span>
+<span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="st">"genome=s"</span>, <span class="st">"Reference genome."</span>,</span></span>
+<span class="r-in"><span>    envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span>, argv_str <span class="op">=</span> <span class="st">"--genome hg100"</span>,</span></span>
+<span class="r-in"><span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>genome <span class="op">=</span> <span class="fu">validate_enum</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hg19"</span>, <span class="st">"hg38"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Error : Option '--genome' should be one of: hg19, hg38 (got 'hg100'). Did you</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> mean 'hg19'?</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

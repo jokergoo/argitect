@@ -34,11 +34,11 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/help.html">Customizing help messages</a></li>
-    <li><a class="dropdown-item" href="../articles/validate.html">Validate and transform option values</a></li>
-    <li><a class="dropdown-item" href="../articles/directive.html">Import and export directives</a></li>
-    <li><a class="dropdown-item" href="../articles/pipe.html">Reading from standard input</a></li>
-    <li><a class="dropdown-item" href="../articles/sub_commands.html">Dispatching to sub-commands</a></li>
+<li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
+    <li><a class="dropdown-item" href="../articles/validate.html">2. Validate and transform option values</a></li>
+    <li><a class="dropdown-item" href="../articles/directive.html">3. Import, export and template directives</a></li>
+    <li><a class="dropdown-item" href="../articles/sub_commands.html">4. Dispatching to sub-commands</a></li>
+    <li><a class="dropdown-item" href="../articles/pipe.html">5. Reading from standard input</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -64,7 +64,7 @@
       <h1>Validate and transform option values</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-07</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/validate.Rmd" class="external-link"><code>vignettes/validate.Rmd</code></a></small>
       <div class="d-none name"><code>validate.Rmd</code></div>
@@ -73,40 +73,34 @@
     
     
 <hr>
-<p><strong>argitect</strong> parses command-line values, and it can also
-<em>check</em> and <em>rewrite</em> them before they are exported to the
-working environment. Two optional arguments of <code><a href="../reference/argitect.html">argitect()</a></code>
-are used for this:</p>
+<p><strong>argitect</strong> can check and reformat command-line values
+before they are exported to the working environment. Two optional
+arguments of <code><a href="../reference/argitect.html">argitect()</a></code> are used for this:</p>
 <ul>
 <li>
 <code>validate</code> takes a named list of validator functions that
-check the meaning of a value, and</li>
+check the validity of a value,</li>
 <li>
 <code>transform</code> takes a named list of transform functions
-that rewrite a value.</li>
+that rewrite a new value.</li>
 </ul>
-<p>Both are named by the argument they act on:</p>
+<p>Both are named by the argument (the first option name if there are
+multiple) they act on:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"genome=s"</span>, <span class="st">"Reference genome."</span>,</span>
 <span>    <span class="st">"input=s"</span>, <span class="st">"Input file."</span>,</span>
-<span>    validate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>genome <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hg19"</span>, <span class="st">"hg38"</span>, <span class="st">"mm10"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>input <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_normalize_path</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>    validate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        genome <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hg19"</span>, <span class="st">"hg38"</span>, <span class="st">"mm10"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        input <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_normalize_path</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>A transform runs first, then the built-in checks (mandatory arguments
-and counts), then the validators, and only then are the values exported.
-Because an argument declared with <code>?</code> has no value when it is
-not given, the examples below print a variable only when it exists.</p>
-<p>This vignette introduces the built-in validators and transforms, and
-shows how to write your own. Importing and exporting the values is
-described in
-<code><a href="../articles/directive.html">vignette("directive", package = "argitect")</a></code>.</p>
 <div class="section level2">
 <h2 id="validate-option-values">Validate option values<a class="anchor" aria-label="anchor" href="#validate-option-values"></a>
 </h2>
-<p>A validator is a function attached to one argument. When the check
-fails, it returns a message and <code><a href="../reference/argitect.html">argitect()</a></code> stops with that
-message; when the value is fine it returns nothing (see <a href="#writing-your-own-validator">Writing your own validator</a>).</p>
+<p>There are the following built-in validation functions.</p>
 <div class="section level3">
 <h3 id="allowed-values">Allowed values<a class="anchor" aria-label="anchor" href="#allowed-values"></a>
 </h3>
@@ -117,9 +111,12 @@ message lists the allowed values:</p>
 <span></span>
 <span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"genome=s"</span>, <span class="st">"Reference genome."</span>,</span>
-<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>genome <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hg19"</span>, <span class="st">"hg38"</span>, <span class="st">"mm10"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        genome <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hg19"</span>, <span class="st">"hg38"</span>, <span class="st">"mm10"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"genome"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">genome</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"genome ="</span>, <span class="va">genome</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --help</code></pre>
 <pre><code>Usage: Rscript foo.R [options]
 
 Options:
@@ -133,8 +130,10 @@ Options:
 Type `Rscript foo.R @show` to show a list of directives for reading, exporting
 parameters and integrating into workflow frameworks.</code></pre>
 <p>A valid value is accepted:</p>
-<pre><code>[1] "hg19"</code></pre>
+<pre><code>~\&gt; Rscript foo.R --genome hg19</code></pre>
+<pre><code><span><span class="va">genome</span> <span class="op">=</span> <span class="va">hg19</span> </span></code></pre>
 <p>An invalid value is rejected, and a close one is suggested:</p>
+<pre><code>~\&gt; Rscript foo.R --genome hg83</code></pre>
 <pre><code>Error:
 ! Option '--genome' should be one of: hg19, hg38, mm10 (got 'hg83'). Did
 you mean 'hg38'?</code></pre>
@@ -145,12 +144,15 @@ you mean 'hg38'?</code></pre>
 <p><code><a href="../reference/validate.html">validate_range()</a></code> checks that a numeric value lies inside
 <code>c(lower, upper)</code>. The range is also shown in the help
 message.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"threads=i"</span>, <span class="st">"Number of threads."</span>,</span>
-<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>threads <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">64</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        threads <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">64</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"threads"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">threads</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"thread ="</span>, <span class="va">threads</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --help</code></pre>
 <pre><code>Usage: Rscript foo.R [options]
 
 Options:
@@ -163,7 +165,9 @@ Options:
 
 Type `Rscript foo.R @show` to show a list of directives for reading, exporting
 parameters and integrating into workflow frameworks.</code></pre>
-<pre><code>[1] 8</code></pre>
+<pre><code>~\&gt; Rscript foo.R --threads 8</code></pre>
+<pre><code><span><span class="va">thread</span> <span class="op">=</span> <span class="fl">8</span> </span></code></pre>
+<pre><code>~\&gt; Rscript foo.R -threads 128</code></pre>
 <pre><code>Error:
 ! Option '--threads' should be between 1 and 64 (got 128).</code></pre>
 </div>
@@ -171,15 +175,22 @@ parameters and integrating into workflow frameworks.</code></pre>
 <h3 id="patterns">Patterns<a class="anchor" aria-label="anchor" href="#patterns"></a>
 </h3>
 <p><code><a href="../reference/validate.html">validate_pattern()</a></code> checks a regular expression.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"sample=s"</span>, <span class="st">"Sample name."</span>,</span>
-<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sample <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_pattern</a></span><span class="op">(</span><span class="st">"^[A-Za-z0-9_]+$"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        sample <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_pattern</a></span><span class="op">(</span><span class="st">"^[A-Za-z0-9_]+$"</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"sample"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">sample</span><span class="op">)</span></span></code></pre></div>
-<pre><code>[1] "tumor_01"</code></pre>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"sample ="</span>, <span class="va">sample</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --sample tumor_01</code></pre>
+<pre><code><span><span class="va">sample</span> <span class="op">=</span> <span class="va">tumor_01</span> </span></code></pre>
+<pre><code>~\&gt; Rscript foo.R --sample tumor-01</code></pre>
 <pre><code>Error:
 ! Option '--sample' should match '^[A-Za-z0-9_]+$' (got 'tumor-01').</code></pre>
+<p><code><a href="../reference/validate.html">validate_pattern()</a></code> also works for <code>s@</code>. The
+check fails if one element in the specified vector did not pass the
+validation.</p>
 </div>
 <div class="section level3">
 <h3 id="files-and-directories">Files and directories<a class="anchor" aria-label="anchor" href="#files-and-directories"></a>
@@ -187,22 +198,26 @@ parameters and integrating into workflow frameworks.</code></pre>
 <p><code><a href="../reference/validate.html">validate_file()</a></code> checks that a file exists, is readable,
 and has one of the allowed extensions. <code><a href="../reference/validate.html">validate_dir()</a></code> does
 the same for a directory and can create a missing output directory.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"input=s?"</span>, <span class="st">"Input file."</span>,</span>
-<span>    <span class="st">"outdir=s?"</span>, <span class="st">"Output directory."</span>,</span>
+<span>    <span class="st">"input?=s"</span>, <span class="st">"Input file."</span>,</span>
+<span>    <span class="st">"outdir?=s"</span>, <span class="st">"Output directory."</span>,</span>
 <span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>        input  <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_file</a></span><span class="op">(</span>extensions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">".tsv"</span>, <span class="st">".txt"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>        outdir <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_dir</a></span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">FALSE</span>, create <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"input"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">input</span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"outdir"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">outdir</span><span class="op">)</span></span></code></pre></div>
-<p>A trailing <code>?</code> makes an option optional, so a missing
-<code>--input</code> does not leave a variable behind, and the output
-directory is created when it is missing:</p>
-<pre><code>[1] "result"</code></pre>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"input ="</span>, <span class="va">input</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"outdir ="</span>, <span class="va">outdir</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<p>A <code>?</code> after the name makes an option optional, so a
+missing <code>--input</code> does not report an error (<code>NULL</code>
+will be assigned to <code>input</code>). The output directory is created
+when it is missing:</p>
+<pre><code>~\&gt; Rscript foo.R --outdir result</code></pre>
+<pre><code><span><span class="va">input</span> <span class="op">=</span> </span>
+<span><span class="va">outdir</span> <span class="op">=</span> <span class="va">result</span> </span></code></pre>
 <p>A missing input file is reported:</p>
+<pre><code>~\&gt; Rscript foo.R --input no_such_file.tsv</code></pre>
 <pre><code>Error:
 ! File 'no_such_file.tsv' given to option '--input' does not exist.</code></pre>
 </div>
@@ -212,35 +227,72 @@ directory is created when it is missing:</p>
 <p><code><a href="../reference/validate.html">validate_genomic_regions()</a></code> checks the syntax of region
 strings such as <code>chr1:1000-2000</code>, <code>chr1</code>,
 <code>chr1:1000-</code> or <code>chr1,chr2:1-100</code>. It only
-validates the value; the string is not converted.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+validates the value. The string is not converted.</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"region=s@"</span>, <span class="st">"Genomic regions."</span>,</span>
-<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>region <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_genomic_regions</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        region <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_genomic_regions</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"region"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">region</span><span class="op">)</span></span></code></pre></div>
-<pre><code>[1] "chr1:1-100"   "chr2:200-300"</code></pre>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"region ="</span>, <span class="va">region</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --region chr1:1-100 chr2:200-300</code></pre>
+<pre><code>region = chr1:1-100 chr2:200-300 </code></pre>
+<pre><code>~\&gt; Rscript foo.R --region chr1:200-100</code></pre>
 <pre><code>Error:
 ! Option '--region' should be genomic regions like 'chr1:1-100' (invalid:
 'chr1:200-100').</code></pre>
 </div>
 <div class="section level3">
-<h3 id="mutually-exclusive-options">Mutually exclusive options<a class="anchor" aria-label="anchor" href="#mutually-exclusive-options"></a>
+<h3 id="validate-sub-arguments">Validate sub-arguments<a class="anchor" aria-label="anchor" href="#validate-sub-arguments"></a>
 </h3>
-<p><code><a href="../reference/validate.html">validate_exclude()</a></code> forbids two options to be used
-together, and <code><a href="../reference/validate.html">validate_pair()</a></code> requires them to be given
-together. Both options are declared with <code>?</code>, otherwise an
-unspecified option would already have a default value and would always
-look as if it was given.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<p>It is basically the same as normal arguments. Here we use
+<code>parent$sub</code> to link to validation functions.</p>
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"vcf=s?"</span>, <span class="st">"VCF file."</span>,</span>
-<span>    <span class="st">"bam=s?"</span>, <span class="st">"BAM file."</span>,</span>
-<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>vcf <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_exclude</a></span><span class="op">(</span><span class="st">"bam"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="st">"arg=i%{a, b}"</span>, <span class="st">"Arg"</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        <span class="st">"arg$a"</span> <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span>,</span>
+<span>        <span class="st">"arg$b"</span> <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"vcf"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">vcf</span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"bam"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">bam</span><span class="op">)</span></span></code></pre></div>
-<p>The relationship is also shown in the help message:</p>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">arg</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --arg a=2 b=15</code></pre>
+<pre><code>$a
+[1] 2
+
+$b
+[1] 15</code></pre>
+<pre><code>~\&gt; Rscript foo.R --arg a=6 b=15</code></pre>
+<pre><code>Error:
+! Option '--arg a' should be one of: 1, 2, 3 (got '6').</code></pre>
+<pre><code>~\&gt; Rscript foo.R --arg a=2 b=5</code></pre>
+<pre><code>Error:
+! Option '--arg b' should be between 10 and 20 (got 5).</code></pre>
+</div>
+<div class="section level3">
+<h3 id="cross-argument-validation">Cross-argument validation<a class="anchor" aria-label="anchor" href="#cross-argument-validation"></a>
+</h3>
+<p>So far all the built-in validation functions are all single-option
+validators, meaning they validate values of a single option. In this
+section, there are validation functions that validate options which
+depend on other options.</p>
+<p><code><a href="../reference/validate.html">validate_exclude()</a></code> forbids two options to be used
+together. In this case, options should be declared with <code>?</code>
+since only one of them is allowed to specify.</p>
+<p>The mutual excluded options are explicitely stated in the help
+message:</p>
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"vcf?=s"</span>, <span class="st">"VCF file."</span>,</span>
+<span>    <span class="st">"bam?=s"</span>, <span class="st">"BAM file."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        vcf <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_exclude</a></span><span class="op">(</span><span class="st">"bam"</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"vcf ="</span>, <span class="va">vcf</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"bam ="</span>, <span class="va">bam</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --help</code></pre>
 <pre><code>Usage: Rscript foo.R [options]
 
 Options:
@@ -250,6 +302,89 @@ Options:
     [cannot be used with --bam] 
   --bam, -b character
     BAM file.
+    [optional]
+    [cannot be used with --vcf] 
+  --help, -h
+    Print help message and exit. 
+  --version
+    Print version information and exit. 
+
+Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+parameters and integrating into workflow frameworks.</code></pre>
+<pre><code>vcf = a.vcf 
+bam = </code></pre>
+<pre><code>Error:
+! Options '--vcf' and '--bam' cannot be used together.</code></pre>
+<p>Note <code>list(vcf = validate_exclude("bam")</code> is identical to
+<code>list(bam = validate_exclude("vcf")</code>.</p>
+<p><code><a href="../reference/validate.html">validate_group()</a></code> requires a group of options to be given
+together. It takes a vector of names, so
+<code>a = validate_group(c("a", "b", "c"))</code> (or, equivalently,
+<code>a = validate_group(c("b", "c"))</code>) makes the three options go
+together: either all of them are given, or none of them is. The grouped
+options are also declared with <code>?</code>.</p>
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg1?=i"</span>, <span class="st">"Arg1."</span>,</span>
+<span>    <span class="st">"arg2?=i"</span>, <span class="st">"Arg2."</span>,</span>
+<span>    <span class="st">"arg3?=i"</span>, <span class="st">"Arg3."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>arg1 <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_group</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"arg2"</span>, <span class="st">"arg3"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"arg1 ="</span>, <span class="va">arg1</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"arg2 ="</span>, <span class="va">arg2</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"arg3 ="</span>, <span class="va">arg3</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --arg1 1 --arg2 2 --arg3 3</code></pre>
+<pre><code><span><span class="va">arg1</span> <span class="op">=</span> <span class="fl">1</span> </span>
+<span><span class="va">arg2</span> <span class="op">=</span> <span class="fl">2</span> </span>
+<span><span class="va">arg3</span> <span class="op">=</span> <span class="fl">3</span> </span></code></pre>
+<pre><code>~\&gt; Rscript foo.R --arg1 1 --arg2 2</code></pre>
+<pre><code>Error:
+! Options '--arg1' and '--arg2' require option '--arg3'.</code></pre>
+<p>The requirement of <code><a href="../reference/validate.html">validate_one_of()</a></code> is weaker that it
+only requires at least one from the grouped options to be specified.</p>
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg1?=i"</span>, <span class="st">"Arg1."</span>,</span>
+<span>    <span class="st">"arg2?=i"</span>, <span class="st">"Arg2."</span>,</span>
+<span>    <span class="st">"arg3?=i"</span>, <span class="st">"Arg3."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>arg1 <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_one_of</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"arg2"</span>, <span class="st">"arg3"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"arg1 ="</span>, <span class="va">arg1</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"arg2 ="</span>, <span class="va">arg2</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"arg3 ="</span>, <span class="va">arg3</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --arg1 1</code></pre>
+<pre><code>Error:
+! At least one of --arg2, --arg3 should be given.</code></pre>
+<pre><code>~\&gt; Rscript foo.R --arg3 3</code></pre>
+<pre><code><span><span class="va">arg1</span> <span class="op">=</span> </span>
+<span><span class="va">arg2</span> <span class="op">=</span> </span>
+<span><span class="va">arg3</span> <span class="op">=</span> <span class="fl">3</span> </span></code></pre>
+<p><code><a href="../reference/validate.html">validate_group()</a></code> and <code><a href="../reference/validate.html">validate_one_of()</a></code> can
+be regarded as having non-directional dependencies.
+<code><a href="../reference/validate.html">validate_dependencies()</a></code> is single-directional. It requires
+the other options to be specified in advance (from command-line or
+having default).</p>
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"index?=s"</span>, <span class="st">"Index file."</span>,</span>
+<span>    <span class="st">"vcf?=s"</span>, <span class="st">"VCF file."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        index <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_dependencies</a></span><span class="op">(</span><span class="st">"vcf"</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"index ="</span>, <span class="va">index</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"vcf ="</span>, <span class="va">vcf</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<p>Dependencies are added to the help message.</p>
+<pre><code>~\&gt; Rscript foo.R --help</code></pre>
+<pre><code>Usage: Rscript foo.R [options]
+
+Options:
+  --index, -i character
+    Index file.
+    [optional]
+    [requires --vcf] 
+  --vcf character
+    VCF file.
     [optional] 
   --help, -h
     Print help message and exit. 
@@ -258,110 +393,196 @@ Options:
 
 Type `Rscript foo.R @show` to show a list of directives for reading, exporting
 parameters and integrating into workflow frameworks.</code></pre>
-<pre><code>[1] "a.vcf"</code></pre>
-<pre><code>Error:
-! Options '--vcf' and '--bam' cannot be used together.</code></pre>
-</div>
-<div class="section level3">
-<h3 id="dependencies-and-cross-argument-checks">Dependencies and cross-argument checks<a class="anchor" aria-label="anchor" href="#dependencies-and-cross-argument-checks"></a>
-</h3>
-<p>Some validators read the values of the other arguments:</p>
-<ul>
-<li>
-<code><a href="../reference/validate.html">validate_dependencies()</a></code> requires the other options
-whenever this one is given, but not the other way around;</li>
-<li>
-<code><a href="../reference/validate.html">validate_le()</a></code> and <code><a href="../reference/validate.html">validate_ge()</a></code> compare
-this value with another one;</li>
-<li>
-<code><a href="../reference/validate.html">validate_one_of()</a></code> requires at least one of the listed
-options.</li>
-</ul>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"min=i?"</span>, <span class="st">"Minimum value."</span>,</span>
-<span>    <span class="st">"max=i?"</span>, <span class="st">"Maximum value."</span>,</span>
-<span>    <span class="st">"index=s?"</span>, <span class="st">"Index file."</span>,</span>
-<span>    <span class="st">"vcf=s?"</span>, <span class="st">"VCF file."</span>,</span>
-<span>    <span class="st">"bam=s?"</span>, <span class="st">"BAM file."</span>,</span>
-<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>        min   <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_le</a></span><span class="op">(</span><span class="st">"max"</span><span class="op">)</span>,</span>
-<span>        max   <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_ge</a></span><span class="op">(</span><span class="st">"min"</span><span class="op">)</span>,</span>
-<span>        index <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_dependencies</a></span><span class="op">(</span><span class="st">"vcf"</span><span class="op">)</span>,</span>
-<span>        vcf   <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_one_of</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"vcf"</span>, <span class="st">"bam"</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"min"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">min</span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"max"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">max</span><span class="op">)</span></span></code></pre></div>
-<pre><code>[1] 1
-[1] 10</code></pre>
-<pre><code>Error:
-! Option '--min' should be &lt;= '--max' (got 10 &gt; 1).</code></pre>
+<pre><code>~\&gt; Rscript foo.R --index a.idx --vcf a.vcf</code></pre>
+<pre><code><span><span class="va">index</span> <span class="op">=</span> <span class="va">a.idx</span> </span>
+<span><span class="va">vcf</span> <span class="op">=</span> <span class="va">a.vcf</span> </span></code></pre>
+<pre><code>~\&gt; Rscript foo.R --vcf a.vcf</code></pre>
 <pre><code>Error:
 ! Option '--index' requires --vcf.</code></pre>
+<p>Last, <code><a href="../reference/validate.html">validate_le()</a></code> and <code><a href="../reference/validate.html">validate_ge()</a></code>
+compare its value with the value from the other option;</p>
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"min?=i"</span>, <span class="st">"Minimum value."</span>,</span>
+<span>    <span class="st">"max?=i"</span>, <span class="st">"Maximum value."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        min   <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_le</a></span><span class="op">(</span><span class="st">"max"</span><span class="op">)</span>,</span>
+<span>        max   <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_ge</a></span><span class="op">(</span><span class="st">"min"</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"min ="</span>, <span class="va">min</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"max ="</span>, <span class="va">max</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --min 1 --max 10</code></pre>
+<pre><code><span><span class="va">min</span> <span class="op">=</span> <span class="fl">1</span> </span>
+<span><span class="va">max</span> <span class="op">=</span> <span class="fl">10</span> </span></code></pre>
+<pre><code>~\&gt; Rscript foo.R --min 10 --max 1</code></pre>
 <pre><code>Error:
-! At least one of --vcf, --bam should be given.</code></pre>
+! Option '--min' should be &lt;= '--max' (got 10 &gt; 1).</code></pre>
+<pre><code>~\&gt; Rscript foo.R --min -Inf --max Inf</code></pre>
+<pre><code><span><span class="va">min</span> <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span> </span>
+<span><span class="va">max</span> <span class="op">=</span> <span class="cn">Inf</span> </span></code></pre>
 </div>
 <div class="section level3">
 <h3 id="writing-your-own-validator">Writing your own validator<a class="anchor" aria-label="anchor" href="#writing-your-own-validator"></a>
 </h3>
-<p>A validator is a plain function called as
-<code>f(name, value)</code>, where <code>name</code> is the argument
-name and <code>value</code> is the parsed value (or its default). A
-cross-argument validator declares a third parameter <code>values</code>,
-the named list of the values of all arguments. The function returns
-<code>NULL</code>, <code>TRUE</code> or a length-zero vector when the
-value is acceptable, and any other value is used as the error
-message.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<p>All the built-in validation functions return a validator function,
+which is a plain function with two or three arguments:</p>
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" tabindex="-1"></a><span class="co"># single-option validator</span></span>
+<span id="cb67-2"><a href="#cb67-2" tabindex="-1"></a><span class="cf">function</span>(name, value) </span>
+<span id="cb67-3"><a href="#cb67-3" tabindex="-1"></a><span class="co"># cross-option validator</span></span>
+<span id="cb67-4"><a href="#cb67-4" tabindex="-1"></a><span class="cf">function</span>(name, value, values)</span></code></pre></div>
+<p>where <code>name</code> is the option name, <code>value</code> is the
+parsed value (or its default), and <code>values</code> is a named list
+of the values of all arguments. The function returns <code>NULL</code>,
+<code>TRUE</code> or a length-zero vector when the value is acceptable,
+and a text string is used as the error message.</p>
+<p>In the next example, the validator function requires
+<code>size</code> to be an even integer.</p>
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"size=i"</span>, <span class="st">"Number of items."</span>,</span>
 <span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>size <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="kw">if</span><span class="op">(</span><span class="va">value</span> <span class="op">&lt;=</span> <span class="fl">10</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Option '--"</span>, <span class="va">name</span>, <span class="st">"' should be &lt;= 10 (got "</span>, <span class="va">value</span>, <span class="st">")."</span><span class="op">)</span></span>
+<span>        <span class="kw">if</span><span class="op">(</span><span class="va">value</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">2</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Option '--"</span>, <span class="va">name</span>, <span class="st">"' should be an even integer (got "</span>, <span class="va">value</span>, <span class="st">")."</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"size"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">size</span><span class="op">)</span></span></code></pre></div>
-<pre><code>[1] 5</code></pre>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"size ="</span>, <span class="va">size</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --size 4</code></pre>
+<pre><code><span><span class="va">size</span> <span class="op">=</span> <span class="fl">4</span> </span></code></pre>
+<pre><code>~\&gt; Rscript foo.R --size 5</code></pre>
 <pre><code>Error:
-! Option '--size' should be &lt;= 10 (got 50).</code></pre>
-<p>A validator that looks at another argument declares
-<code>values</code>:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+! Option '--size' should be an even integer (got 5).</code></pre>
+<p>In the next example, the validator needs three arguments. We check
+whether the specified day is valid in a given month.</p>
+<div class="sourceCode" id="cb73"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mday</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">31</span>, <span class="fl">28</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"day=i"</span>, <span class="st">"Day in a month."</span>,</span>
+<span>    <span class="st">"month=i"</span>, <span class="st">"Month."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>day <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span>, <span class="va">values</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="kw">if</span><span class="op">(</span><span class="va">value</span> <span class="op">&lt;=</span> <span class="va">mday</span><span class="op">[</span><span class="va">values</span><span class="op">$</span><span class="va">month</span><span class="op">]</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Option '--"</span>, <span class="va">name</span>, <span class="st">"' should be &lt;= "</span>, </span>
+<span>            <span class="va">mday</span><span class="op">[</span><span class="va">values</span><span class="op">$</span><span class="va">month</span><span class="op">]</span>, <span class="st">" (month = "</span>, <span class="va">values</span><span class="op">$</span><span class="va">month</span>, <span class="st">")"</span><span class="op">)</span></span>
+<span>    <span class="op">}</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"month ="</span>, <span class="va">month</span>, <span class="st">", day ="</span>, <span class="va">day</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --month 1 --day 30</code></pre>
+<pre><code>month = 1 , day = 30 </code></pre>
+<pre><code>~\&gt; Rscript foo.R --month 2 --day 30</code></pre>
+<pre><code>Error:
+! Option '--day' should be &lt;= 28 (month = 2)</code></pre>
+</div>
+<div class="section level3">
+<h3 id="validation-chain">Validation chain<a class="anchor" aria-label="anchor" href="#validation-chain"></a>
+</h3>
+<p>For an option, it is also possible to apply more than one
+validations. The simplest scenario is that for an option of integers, we
+require both a maximal bound and a minimal bound where we want to apply
+both of <code><a href="../reference/validate.html">validate_le()</a></code> and <code><a href="../reference/validate.html">validate_ge()</a></code>. There
+are two ways:</p>
+<ol style="list-style-type: decimal">
+<li>specify multiple validation functions, but using the same option
+name.</li>
+</ol>
+<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"min=i?"</span>, <span class="st">"Minimum value."</span>,</span>
-<span>    <span class="st">"max=i?"</span>, <span class="st">"Maximum value."</span>,</span>
-<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>min <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span>, <span class="va">values</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="kw">if</span><span class="op">(</span><span class="va">value</span> <span class="op">&lt;=</span> <span class="va">values</span><span class="op">$</span><span class="va">max</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Option '--"</span>, <span class="va">name</span>, <span class="st">"' should be &lt;= '--max'."</span><span class="op">)</span></span>
-<span>    <span class="op">}</span><span class="op">)</span></span>
+<span>    <span class="st">"num=i@"</span>, <span class="st">"A list of integers."</span>,</span>
+<span>    <span class="st">"min?=i"</span>, <span class="st">"Minimum value."</span>,</span>
+<span>    <span class="st">"max?=i"</span>, <span class="st">"Maximum value."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        num <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_le</a></span><span class="op">(</span><span class="st">"max"</span><span class="op">)</span>,</span>
+<span>        num <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_ge</a></span><span class="op">(</span><span class="st">"min"</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"min"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">min</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"num ="</span>, <span class="va">num</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --num 2 3 4 --min 1 --max 5</code></pre>
+<pre><code>num = 2 3 4 </code></pre>
+<ol start="2" style="list-style-type: decimal">
+<li>using <code><a href="../reference/validate.html">validate_compose()</a></code> to compose multiple validation
+functions into one.</li>
+</ol>
+<div class="sourceCode" id="cb81"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num=i@"</span>, <span class="st">"A list of integers."</span>,</span>
+<span>    <span class="st">"min?=i"</span>, <span class="st">"Minimum value."</span>,</span>
+<span>    <span class="st">"max?=i"</span>, <span class="st">"Maximum value."</span>,</span>
+<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        num <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_compose</a></span><span class="op">(</span></span>
+<span>            <span class="fu"><a href="../reference/validate.html">validate_le</a></span><span class="op">(</span><span class="st">"max"</span><span class="op">)</span>,</span>
+<span>            <span class="fu"><a href="../reference/validate.html">validate_ge</a></span><span class="op">(</span><span class="st">"min"</span><span class="op">)</span></span>
+<span>        <span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"num ="</span>, <span class="va">num</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --num 0 2 4 6 --min 1 --max 5</code></pre>
 <pre><code>Error:
-! Option '--min' should be &lt;= '--max'.</code></pre>
+! Option '--num' should be &lt;= '--max' (got 0, 2, 4, 6 &gt; 5).</code></pre>
 </div>
 </div>
 <div class="section level2">
 <h2 id="transform-option-values">Transform option values<a class="anchor" aria-label="anchor" href="#transform-option-values"></a>
 </h2>
-<p>A transform rewrites a value before it is validated and exported.
-This is useful when the shorthand that is convenient on the command line
-is not the form that the analysis code needs.</p>
+<p>A transform rewrites a value before it is validated and exported.</p>
 <div class="section level3">
 <h3 id="wildcards">Wildcards<a class="anchor" aria-label="anchor" href="#wildcards"></a>
 </h3>
 <p><code><a href="../reference/transform.html">transform_glob()</a></code> expands shell wildcards into the
-matching file names. A value without a wildcard is kept as it is, an
-extension filter can be applied, and a pattern that matches no file is
-an error.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+matching file names.</p>
+<div class="sourceCode" id="cb84"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"input=s@"</span>, <span class="st">"Input files."</span>,</span>
-<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>input <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_glob</a></span><span class="op">(</span>extensions <span class="op">=</span> <span class="st">".txt"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        input <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_glob</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"input"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">input</span><span class="op">)</span></span></code></pre></div>
-<pre><code>[1] "/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T//Rtmp3WnqIL/argitect_glob/a.txt"
-[2] "/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T//Rtmp3WnqIL/argitect_glob/b.txt"</code></pre>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">input</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/*.R</code></pre>
+<pre><code>[1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/foo.R"  
+[2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/main.R" 
+[3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/pipe.R" 
+[4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/pipe2.R"
+[5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/step1.R"
+[6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/step2.R"
+[7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/sub1.R" 
+[8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9841100805/argitect/extdata/sub2.R" </code></pre>
+</div>
+<div class="section level3">
+<h3 id="text-normalisation">Text normalisation<a class="anchor" aria-label="anchor" href="#text-normalisation"></a>
+</h3>
+<p>The following transforms work on the text of the values.</p>
+<ul>
+<li>
+<code><a href="../reference/transform.html">transform_lower()</a></code> and <code><a href="../reference/transform.html">transform_upper()</a></code>
+change the case,</li>
+<li>
+<code><a href="../reference/transform.html">transform_trim()</a></code> removes surrounding whitespace,</li>
+<li>
+<code><a href="../reference/transform.html">transform_replace()</a></code> substitutes a regular
+expression,</li>
+<li>
+<code><a href="../reference/transform.html">transform_add_prefix()</a></code> add prefix to the string,</li>
+<li>
+<code><a href="../reference/transform.html">transform_sort()</a></code> and <code><a href="../reference/transform.html">transform_unique()</a></code>
+sort and deduplicate,</li>
+<li>
+<code><a href="../reference/transform.html">transform_normalize_path()</a></code> turns a path into an
+absolute one.</li>
+</ul>
+<div class="sourceCode" id="cb87"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"name=s@"</span>, <span class="st">"Sample names."</span>,</span>
+<span>    <span class="st">"file?=s"</span>, <span class="st">"File name."</span>,</span>
+<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        name <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_lower</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>        file <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_normalize_path</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span></code></pre></div>
+<p><code>validate.Rmd</code> is the file name of this vignette.</p>
+<pre><code>~\&gt; Rscript foo.R --name TumorA TumorB --file validate.Rmd</code></pre>
+<pre><code>[1] "tumora" "tumorb"
+[1] "/Users/guz/project/argitect/vignettes/validate.Rmd"</code></pre>
 </div>
 <div class="section level3">
 <h3 id="ranges-and-chromosomes">Ranges and chromosomes<a class="anchor" aria-label="anchor" href="#ranges-and-chromosomes"></a>
@@ -370,13 +591,18 @@ an error.</p>
 <code>1, 2, 3</code>, and <code>chr1-chr3</code> into
 <code>chr1, chr2, chr3</code>. Names that are not a numeric range, such
 as <code>chrX</code> or <code>chrM</code>, are kept as they are.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb90"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"chr=s@"</span>, <span class="st">"Chromosomes."</span>,</span>
-<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chr <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_range</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    validate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chr <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_genomic_regions</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        chr <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_range</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    validate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        chr <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_genomic_regions</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"chr"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">chr</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">chr</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --name --chr 1-3 chrX chrM</code></pre>
 <pre><code>[1] "1"    "2"    "3"    "chrX" "chrM"</code></pre>
 </div>
 <div class="section level3">
@@ -385,65 +611,139 @@ as <code>chrX</code> or <code>chrM</code>, are kept as they are.</p>
 <p><code><a href="../reference/transform.html">transform_chr_sort()</a></code> sorts chromosomes in the
 conventional genomic order, so that chromosome 10 comes after chromosome
 2, and the sex and mitochondrial chromosomes come last.</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb93"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"chr=s@"</span>, <span class="st">"Chromosomes."</span>,</span>
 <span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chr <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_chr_sort</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"chr"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">chr</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">chr</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --chr 10 2 1 X Y MT</code></pre>
 <pre><code>[1] "1"  "2"  "10" "X"  "Y"  "MT"</code></pre>
-</div>
-<div class="section level3">
-<h3 id="text-normalisation">Text normalisation<a class="anchor" aria-label="anchor" href="#text-normalisation"></a>
-</h3>
-<p>The remaining transforms work on the text of the values.
-<code><a href="../reference/transform.html">transform_lower()</a></code> and <code><a href="../reference/transform.html">transform_upper()</a></code> change
-the case, <code><a href="../reference/transform.html">transform_trim()</a></code> removes surrounding whitespace,
-<code><a href="../reference/transform.html">transform_replace()</a></code> substitutes a regular expression,
-<code><a href="../reference/transform.html">transform_sort()</a></code> and <code><a href="../reference/transform.html">transform_unique()</a></code> sort
-and deduplicate, and <code><a href="../reference/transform.html">transform_normalize_path()</a></code> turns a
-path into an absolute one.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"name=s@"</span>, <span class="st">"Sample names."</span>,</span>
-<span>    <span class="st">"out=s?"</span>, <span class="st">"Output prefix."</span>,</span>
-<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>        name <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_lower</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>        out  <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_normalize_path</a></span><span class="op">(</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"name"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"out"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></code></pre></div>
-<pre><code>[1] "tumora" "tumorb"</code></pre>
 </div>
 <div class="section level3">
 <h3 id="writing-your-own-transform">Writing your own transform<a class="anchor" aria-label="anchor" href="#writing-your-own-transform"></a>
 </h3>
-<p>A transform is called as <code>f(name, value)</code> and returns the
-new value.</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<p>All the built-in tranform functions return a transformer function,
+which is a plain function with two arguments:</p>
+<div class="sourceCode" id="cb96"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb96-1"><a href="#cb96-1" tabindex="-1"></a><span class="cf">function</span>(name, value) </span></code></pre></div>
+<p>where <code>name</code> is the option name, <code>value</code> is the
+value directly from command-line. The transformer function should return
+a new value.</p>
+<p>In the following, the self-defined tranform function adds
+<code>#</code> to the input text.</p>
+<div class="sourceCode" id="cb97"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"tag=s@"</span>, <span class="st">"Tags."</span>,</span>
 <span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tag <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"#"</span>, <span class="va">value</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"tag"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">tag</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">tag</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --tag a b</code></pre>
 <pre><code>[1] "#a" "#b"</code></pre>
+</div>
+<div class="section level3">
+<h3 id="transform-chain">Transform chain<a class="anchor" aria-label="anchor" href="#transform-chain"></a>
+</h3>
+<p>Similar as validation functions, multiple transform functions can be
+chained in one of the following two ways. In the following example, we
+want the chromosome range to be expanded and sorted.</p>
+<ol style="list-style-type: decimal">
+<li>use a list but repeat the option name.</li>
+</ol>
+<div class="sourceCode" id="cb100"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"chr=s@"</span>, <span class="st">"Chromosomes."</span>,</span>
+<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        chr <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_range</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>        chr <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_add_prefix</a></span><span class="op">(</span><span class="st">"chr"</span><span class="op">)</span>,</span>
+<span>        chr <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_chr_sort</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">tag</span><span class="op">)</span></span></code></pre></div>
+<ol start="2" style="list-style-type: decimal">
+<li>use the <code><a href="../reference/transform.html">transform_compose()</a></code> function.</li>
+</ol>
+<div class="sourceCode" id="cb101"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"chr=s@"</span>, <span class="st">"Chromosomes."</span>,</span>
+<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        chr <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_compose</a></span><span class="op">(</span></span>
+<span>            <span class="fu"><a href="../reference/transform.html">transform_range</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>            <span class="fu"><a href="../reference/transform.html">transform_add_prefix</a></span><span class="op">(</span><span class="st">"chr"</span><span class="op">)</span>,</span>
+<span>            <span class="fu"><a href="../reference/transform.html">transform_chr_sort</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>        <span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">chr</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --chr 10-12 chrX chr2-4</code></pre>
+<pre><code>[1] "chr2"  "chr3"  "chr4"  "chr10" "chr11" "chr12" "chrX" </code></pre>
 </div>
 </div>
 <div class="section level2">
-<h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a>
+<h2 id="session-info">Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<ul>
-<li>
-<code><a href="../articles/directive.html">vignette("directive", package = "argitect")</a></code> for
-importing and exporting the values, and for generating templates for
-workflow frameworks.</li>
-<li>
-<code><a href="../articles/help.html">vignette("help", package = "argitect")</a></code> for customising
-the help message.</li>
-</ul>
+<div class="sourceCode" id="cb104"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<pre><code>R version 4.6.0 (2026-04-24)
+Platform: aarch64-apple-darwin23
+Running under: macOS 27.2.1
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] en_GB.UTF-8/en_GB.UTF-8/en_GB.UTF-8/C/en_GB.UTF-8/en_GB.UTF-8
+
+time zone: Asia/Shanghai
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] argitect_0.2.0 knitr_1.52    
+
+loaded via a namespace (and not attached):
+ [1] vctrs_0.7.3         cli_3.6.6           rlang_1.3.0        
+ [4] xfun_0.62           otel_0.3.0          textshaping_1.0.5  
+ [7] jsonlite_2.0.0      glue_1.8.1          htmltools_0.5.9    
+[10] GlobalOptions_0.1.4 ragg_1.5.2          sass_0.4.10        
+[13] rmarkdown_2.32      evaluate_1.0.5      jquerylib_0.1.4    
+[16] fastmap_1.2.0       yaml_2.3.12         lifecycle_1.0.5    
+[19] compiler_4.6.0      fs_2.1.0            htmlwidgets_1.6.4  
+[22] systemfonts_1.3.2   digest_0.6.39       R6_2.6.1           
+[25] pillar_1.11.1       bslib_0.12.0        tools_4.6.0        
+[28] pkgdown_2.2.1       cachem_1.1.0        desc_1.4.3         </code></pre>
+<p><br><br><br><br><br><br></p>
+<script>
+var elements = document.getElementsByTagName("pre");
+for(var i = 0; i < elements.length; i ++ ) {
+    if(elements[i].hasAttribute("class")) continue;
+    // rmarkdown marks the tokens of a code block with <span class="...">, and
+    // those classes carry their own colour; drop them so that the text takes
+    // the colour of the block
+    var spans = elements[i].getElementsByTagName("span");
+    for(var j = 0; j < spans.length; j ++ ) {
+        spans[j].removeAttribute("class");
+        spans[j].removeAttribute("style");
+    }
+    // the same for the <code> element and its inline styles
+    var codes = elements[i].getElementsByTagName("code");
+    for(var j = 0; j < codes.length; j ++ ) {
+        codes[j].removeAttribute("class");
+        codes[j].removeAttribute("style");
+    }
+    var codeEl = elements[i].children[0];
+    if(codeEl) {
+        codeEl.style.color = "white";
+        codeEl.style.background = "rgb(38,38,38)";
+    }
+    elements[i].style.color = "white";
+    elements[i].style.background = "hsl(70, 0%, 15%)";
+}
+</script>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

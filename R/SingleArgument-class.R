@@ -29,7 +29,7 @@ SingleArgument = setRefClass("SingleArgument",
         "default" = "ANY",
         "is_mandatory" = "logical",
         "value" = "ANY",
-        "given" = "logical",         # TRUE when the value came from the command line, the environment or a configuration file (not from a default)
+        "given" = "logical",         # TRUE when the value came from the command line, a system environment variable or a configuration file (not from a default)
         "sub_opt" = "ANY",           # descriptions for hash sub-arguments
         "constraint" = "ANY",        # list(type = "exclude", other = "bam") from validate_exclude()
         "validate_info" = "list"     # metadata of the validate_*() functions (enum, range, ...)
@@ -87,14 +87,11 @@ SingleArgument$methods(
             return(invisible(NULL))
         }
 
-        # an optional argument has no default and is never mandatory; when it
-        # is not given, no variable is created in the calling environment
-        if(isTRUE(.self$spec_value$optional)) {
-            .self$has_default = TRUE
-            .self$default = NULL
-            .self$is_mandatory = FALSE
-            return(invisible(NULL))
-        }
+        # "?" only says that the option does not have to be given on the command
+        # line: an existing variable is still used as its default (and is type
+        # checked like any other default), and the value is "NULL" when there is
+        # neither a variable nor a value on the command line
+        optional = isTRUE(.self$spec_value$optional)
 
         var_nm = .self$arg_name[1]
         v = NULL
@@ -129,10 +126,15 @@ SingleArgument$methods(
             .self$default = v
             .self$is_mandatory = FALSE
         } else {
-            # logical arguments always have a default of FALSE
+            # logical arguments always have a default of FALSE; an optional one
+            # is not mandatory and is "NULL" when it is not given
             if(.self$spec_value$arg_type == "$" && .self$spec_value$arg_mode == "l") {
                 .self$has_default = TRUE
                 .self$default = FALSE
+                .self$is_mandatory = FALSE
+            } else if(optional) {
+                .self$has_default = TRUE
+                .self$default = NULL
                 .self$is_mandatory = FALSE
             } else {
                 .self$has_default = FALSE
@@ -171,7 +173,10 @@ convert_value = function(x, mode, name = NULL, expand_range = FALSE) {
         return(as.character(x))
     } else if(mode == "i") {
         # integer mode also accepts extended integer notation:
-        # 0x/0X hex, 0b/0B binary, 0/0o/0O[0-7]+ octal, otherwise decimal
+        # 0x/0X hex, 0b/0B binary, 0/0o/0O[0-7]+ octal, otherwise decimal;
+        # "Inf"/"-Inf" (in any case) means an unbounded limit and is kept as a
+        # double, so that e.g. a maximum count can be set to Inf
+        is_inf = grepl("^[+-]?inf$", trimws(x), ignore.case = TRUE)
         y = vapply(x, function(z) {
             z = trimws(z)
             if(grepl("^0[xX][0-9a-fA-F]+$", z)) return(strtoi(substr(z, 3, nchar(z)), base = 16L))
@@ -181,6 +186,10 @@ convert_value = function(x, mode, name = NULL, expand_range = FALSE) {
             if(grepl("^[+-]?[0-9]+$", z)) return(as.integer(z))
             NA_integer_
         }, integer(1), USE.NAMES = FALSE)
+        if(any(is_inf)) {
+            y = as.numeric(y)
+            y[is_inf] = ifelse(grepl("^-", trimws(x[is_inf])), -Inf, Inf)
+        }
         if(any(is.na(y))) {
             stop_wrap("Value '", x[which(is.na(y))[1]], "' is not a valid integer", err_suffix, ".")
         }
@@ -306,46 +315,47 @@ parse_spec = function(spec) {
     spec = gsub("\\s+", "", spec)
     if(nchar(spec) == 0) stop_wrap("Argument specification should not be empty.")
 
-    # a trailing "?" marks the argument as optional: when it is not given on
-    # the command line it has no value (and no default) and the variable is
-    # simply not created in the calling environment
-    optional = FALSE
-    if(grepl("\\?$", spec)) {
-        optional = TRUE
-        spec = sub("\\?$", "", spec)
-        if(nchar(spec) == 0) stop_wrap("Argument specification should not be empty.")
-    }
-
-    negatable = FALSE
-    plain_logical = FALSE
-    counting = FALSE
-
-    # a "+" makes a counting option: "-v", "-vv", "-v2" or "--verbose 2" all
-    # set an integer count, and "--no-verbose" resets it to 0; "+" may be
-    # written anywhere in the name part, e.g. "verbose+", "verbose|v+"
-    if(grepl("\\+", spec)) {
-        counting = TRUE
-        negatable = TRUE
-        spec = gsub("\\+", "", spec)
-        if(nchar(spec) == 0) stop_wrap("Argument specification should not be empty.")
-    }
-
+    # split the specification into the name part and the value part; the
+    # option-level markers belong to the name part, i.e. the left of "="
     if(grepl("=", spec, fixed = TRUE)) {
         pos = regexpr("=", spec, fixed = TRUE)[1]
         name_part = substr(spec, 1, pos - 1)
         value_part = substr(spec, pos + 1, nchar(spec))
-    } else if(counting) {
+        has_value = TRUE
+    } else {
         name_part = spec
+        value_part = ""
+        has_value = FALSE
+    }
+
+    # "!" marks a logical switch as negatable, "?" makes the argument optional
+    # and "+" makes a counting switch; they are written with the names, so
+    # "arg?=s" and "arg+=i" are the canonical spellings and "arg=s?" and
+    # "arg=i+" are accepted for compatibility
+    m = strip_marks(name_part)
+    name_part = m$name
+    optional = m$optional
+    negatable = m$negatable
+    counting = m$counting
+
+    if(has_value && grepl("[?+]$", value_part)) {
+        mk = substr(value_part, nchar(value_part), nchar(value_part))
+        value_part = substr(value_part, 1, nchar(value_part) - 1)
+        if(mk == "?") optional = TRUE
+        if(mk == "+") { counting = TRUE; negatable = TRUE }
+    }
+
+    if(nchar(name_part) == 0) stop_wrap("Argument specification should not be empty.")
+
+    plain_logical = FALSE
+    if(has_value) {
+        if(!nzchar(value_part)) value_part = "l"
+    } else if(counting) {
         value_part = "i"
     } else {
-        if(grepl("!$", spec)) {
-            name_part = sub("!$", "", spec)
-            negatable = TRUE
-        } else {
-            name_part = spec
-            plain_logical = TRUE
-        }
         value_part = "l"
+        # a bare name is a logical switch; warn unless it is marked
+        if(!optional && !negatable) plain_logical = TRUE
     }
 
     if(counting && !identical(value_part, "i")) {
@@ -365,6 +375,30 @@ parse_spec = function(spec) {
     sv$counting = counting
 
     list(spec = spec, arg_name = arg_name, spec_value = sv)
+}
+
+
+# strip the option-level markers ("!" negatable, "?" optional, "+" counting)
+# from a name part; they may be written anywhere among the names, so
+# "verbose|v!", "verbose!|v" and "arg?=s", "arg+=i" are all accepted
+strip_marks = function(x) {
+    opt = FALSE
+    neg = FALSE
+    cnt = FALSE
+    if(grepl("?", x, fixed = TRUE)) {
+        opt = TRUE
+        x = gsub("?", "", x, fixed = TRUE)
+    }
+    if(grepl("!", x, fixed = TRUE)) {
+        neg = TRUE
+        x = gsub("!", "", x, fixed = TRUE)
+    }
+    if(grepl("+", x, fixed = TRUE)) {
+        cnt = TRUE
+        neg = TRUE
+        x = gsub("+", "", x, fixed = TRUE)
+    }
+    list(name = x, optional = opt, negatable = neg, counting = cnt)
 }
 
 
@@ -663,37 +697,51 @@ check_sub_range = function(res, spec) {
 
 parse_sub_spec = function(s, spec) {
     s = gsub("\\s+", "", s)
-    negatable = FALSE
 
     if(grepl("=", s, fixed = TRUE)) {
         pos = regexpr("=", s, fixed = TRUE)[1]
         name_part = substr(s, 1, pos - 1)
         value_part = substr(s, pos + 1, nchar(s))
     } else {
-        if(grepl("!$", s)) {
-            name_part = sub("!$", "", s)
-            negatable = TRUE
-        } else {
-            name_part = s
-        }
+        name_part = s
         value_part = NA_character_
     }
+
+    # the same markers as for an option name: "!" logical, "?" optional and
+    # "+" counting, written with the name of the sub-argument
+    m = strip_marks(name_part)
+    name_part = m$name
+    negatable = m$negatable
+    optional = m$optional
+    counting = m$counting
 
     arg_name = parse_names(name_part)
 
     if(is.na(value_part) || value_part == "") {
-        if(negatable) {
+        if(counting) {
+            return(list(arg_name = arg_name, arg_mode = "i", arg_type = "$",
+                        arg_range = c(1L, 1L), negatable = TRUE,
+                        optional = optional, counting = TRUE))
+        }
+        if(negatable || optional) {
             return(list(arg_name = arg_name, arg_mode = "l", arg_type = "$",
-                        arg_range = c(1L, 1L), negatable = TRUE))
+                        arg_range = c(1L, 1L), negatable = TRUE,
+                        optional = optional, counting = FALSE))
         }
         return(list(arg_name = arg_name, arg_mode = NA_character_, arg_type = "$",
-                    arg_range = c(1L, 1L), negatable = FALSE))
+                    arg_range = c(1L, 1L), negatable = FALSE,
+                    optional = optional, counting = FALSE))
+    }
+
+    if(counting) {
+        stop_wrap("A counting sub-argument takes no value. In: ", spec)
     }
 
     # logical sub-argument: "foo=l"
     if(value_part == "l") {
         return(list(arg_name = arg_name, arg_mode = "l", arg_type = "$",
-                    arg_range = c(1L, 1L), negatable = negatable))
+                    arg_range = c(1L, 1L), negatable = negatable,
+                    optional = optional, counting = FALSE))
     }
 
     ch1 = substr(value_part, 1, 1)
@@ -701,12 +749,15 @@ parse_sub_spec = function(s, spec) {
     if(ch1 %in% c("i", "f", "s")) {
         if(nchar(value_part) == 1) {
             return(list(arg_name = arg_name, arg_mode = ch1, arg_type = "$",
-                        arg_range = c(1L, 1L), negatable = FALSE))
+                        arg_range = c(1L, 1L), negatable = FALSE,
+                        optional = optional, counting = FALSE))
         }
         res = parse_typed(substr(value_part, 2, nchar(value_part)), arg_mode = ch1,
                           spec = spec, allow_hash = FALSE)
         res = check_sub_range(res, spec)
         res$negatable = negatable
+        res$optional = optional
+        res$counting = FALSE
         return(c(list(arg_name = arg_name), res))
     }
 
@@ -717,6 +768,8 @@ parse_sub_spec = function(s, spec) {
         res = parse_typed(value_part, arg_mode = NA_character_, spec = spec, allow_hash = FALSE)
         res = check_sub_range(res, spec)
         res$negatable = negatable
+        res$optional = optional
+        res$counting = FALSE
         return(c(list(arg_name = arg_name), res))
     }
 
@@ -726,7 +779,8 @@ parse_sub_spec = function(s, spec) {
         if(BRACKET[[ch1]] != close) stop_wrap("Bracket is not closed in: ", spec)
         inner = substr(value_part, 2, nchar(value_part) - 1)
         res = list(arg_name = arg_name, arg_mode = NA_character_, arg_type = "@",
-                   arg_range = parse_range(inner, "@", spec), negatable = negatable)
+                   arg_range = parse_range(inner, "@", spec), negatable = negatable,
+                   optional = optional, counting = FALSE)
         return(check_sub_range(res, spec))
     }
 

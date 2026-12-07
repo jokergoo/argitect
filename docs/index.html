@@ -11,8 +11,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Native Command-Line Argument Parsing with Rich Help Messages">
-<meta name="description" content="A pure-R command-line argument parser that reimplements the functionality of the Perl module Getopt::Long without any external dependency, and additionally supports positional arguments. It provides rich, customizable help messages, including one-column and two-column styles, template-based usage text, option grouping, default-value reporting and sub-option documentation, as well as sub-command dispatch.">
-<meta property="og:description" content="A pure-R command-line argument parser that reimplements the functionality of the Perl module Getopt::Long without any external dependency, and additionally supports positional arguments. It provides rich, customizable help messages, including one-column and two-column styles, template-based usage text, option grouping, default-value reporting and sub-option documentation, as well as sub-command dispatch.">
+<meta name="description" content="A pure-R command-line argument parser that reimplements the functionality of the Perl module Getopt::Long without any external dependency, while providing additional features of 1. positional arguments, 2. rich, customizable help messages, 3. argument validation and transformation, 4. sub-commands, 5. importing and exporting arguments from configuration files or environment variables, 6. exporting templates for common workflow frameworks.">
+<meta property="og:description" content="A pure-R command-line argument parser that reimplements the functionality of the Perl module Getopt::Long without any external dependency, while providing additional features of 1. positional arguments, 2. rich, customizable help messages, 3. argument validation and transformation, 4. sub-commands, 5. importing and exporting arguments from configuration files or environment variables, 6. exporting templates for common workflow frameworks.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -36,11 +36,11 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/help.html">Customizing help messages</a></li>
-    <li><a class="dropdown-item" href="articles/validate.html">Validate and transform option values</a></li>
-    <li><a class="dropdown-item" href="articles/directive.html">Import and export directives</a></li>
-    <li><a class="dropdown-item" href="articles/pipe.html">Reading from standard input</a></li>
-    <li><a class="dropdown-item" href="articles/sub_commands.html">Dispatching to sub-commands</a></li>
+<li><a class="dropdown-item" href="articles/help.html">1. Customizing help messages</a></li>
+    <li><a class="dropdown-item" href="articles/validate.html">2. Validate and transform option values</a></li>
+    <li><a class="dropdown-item" href="articles/directive.html">3. Import, export and template directives</a></li>
+    <li><a class="dropdown-item" href="articles/sub_commands.html">4. Dispatching to sub-commands</a></li>
+    <li><a class="dropdown-item" href="articles/pipe.html">5. Reading from standard input</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
@@ -60,8 +60,16 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="argitect">argitect<a class="anchor" aria-label="anchor" href="#argitect"></a>
 </h1></div>
-<p>A pure-R command-line argument parser that reimplements the functionality of the Perl module <a href="https://perldoc.pl/Getopt::Long" class="external-link"><strong>Getopt::Long</strong></a> without any external dependency, and additionally supports positional arguments. It also provides rich, customizable help messages. This package is a replacement of the <a href="https://cran.r-project.org/package=GetoptLong" class="external-link"><strong>GetoptLong</strong></a> package.</p>
 <p>“argitect” is a phonetic approximation of “architect”.</p>
+<p>The <strong>argitect</strong> package is a pure-R command-line argument parser that reimplements the functionality of the Perl module <a href="https://perldoc.pl/Getopt::Long" class="external-link"><strong>Getopt::Long</strong></a> without any external dependency, while providing a lot of additional features:</p>
+<ol style="list-style-type: decimal">
+<li>Positional arguments.</li>
+<li>Rich, customizable help messages.</li>
+<li>Argument validation and transformation.</li>
+<li>Sub-commands.</li>
+<li>Import and export arguments from configuration files or environment variables.</li>
+<li>Export templates for common workflow frameworks.</li>
+</ol>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
 </h2>
@@ -82,17 +90,42 @@
 <span>    <span class="st">"input=s#"</span>, <span class="st">"Input file (positional)."</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Run from the command line:</p>
-<pre><code>Rscript foo.R --number 4 --cutoff 0.01 --verbose data.txt
-Rscript foo.R -n4 -c=0.01 --no-verbose data.txt</code></pre>
+<pre><code>~\&gt; Rscript foo.R --number 4 --cutoff 0.01 --verbose data.txt
+~\&gt; Rscript foo.R -n4 -c=0.01 --no-verbose data.txt</code></pre>
+<p>And the help message is automatically generated:</p>
+<pre><code>~\&gt; Rscript foo.R --help
+Usage: Rscript foo.R [options] [input]
+
+Options:
+  --number, -n integer
+    Number of items.
+  --cutoff, -c numeric
+    Cutoff for filtering results.
+    [default: 0.05]
+  --verbose, --no-verbose
+    Print message.
+    [default: off]
+  &lt;input&gt; character
+    Input file (positional).
+  --help, -h
+    Print help message and exit.
+  --version
+    Print version information and exit.
+
+Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+parameters and integrating into workflow frameworks.</code></pre>
 <p>Parsed values are exported as R variables in the calling environment.</p>
 </div>
 <div class="section level2">
 <h2 id="specification-language">Specification language<a class="anchor" aria-label="anchor" href="#specification-language"></a>
 </h2>
-<p>Each option is in the format <code>name[|alias...]=spec</code>. The value part <code>spec</code> is an optional <strong>mode</strong> and an optional <strong>type</strong>, optionally followed by a bracketed range or sub-argument list.</p>
+<p>A switch takes no value and is written <code>name[|alias...][marker]</code>, where the marker is <code>!</code> (or <code>?</code>) for a logical switch and <code>+</code> for a counting one. An option that takes a value is written <code>name[|alias...][marker]=spec</code>: the markers belong to the names, so an optional option is <code>vcf?=s</code>. The value part <code>spec</code> is an optional <strong>mode</strong> and an optional <strong>type</strong>, optionally followed by a bracketed range or sub-argument list.</p>
 <ul>
 <li>modes: <code>i</code> integer, <code>f</code> numeric, <code>s</code> character, <code>l</code> logical</li>
-<li>types: <code>$</code> scalar, <code>#</code> positional, <code>@</code> vector, <code>%</code> hash (list)</li>
+<li>types: <code>$</code> scalar (the default), <code>#</code> positional, <code>@</code> vector, <code>%</code> hash (list)</li>
+<li>ranges and keys: <code>{n}</code> exactly <code>n</code> values, <code>{lo,hi}</code> between <code>lo</code> and <code>hi</code>, <code>{lo,}</code> at least <code>lo</code>, <code>{,hi}</code> at most <code>hi</code>, and <code>{a,b,c}</code> a fixed set of names (a named vector for <code>@</code>, typed sub-arguments for <code>%</code> and <code>#</code>)</li>
+<li>markers, written with the names: <code>?</code> optional (the value is <code>NULL</code> when it is omitted), <code>+</code> counting (<code>-vv</code> is 2, <code>--verbose 2</code> and <code>-v2</code> are also 2, <code>-v0</code> and <code>--no-verbose</code> are 0), <code>!</code> logical and negatable with <code>--no-verbose</code>
+</li>
 </ul>
 <table class="table">
 <thead><tr>
@@ -113,16 +146,37 @@ Rscript foo.R -n4 -c=0.01 --no-verbose data.txt</code></pre>
 <td>integer scalar with two option names</td>
 </tr>
 <tr>
+<td><code>vcf?=s</code></td>
+<td>optional character scalar (<code>NULL</code> when omitted)</td>
+</tr>
+<tr>
 <td><code>tag=i@</code></td>
 <td>integer vector</td>
 </tr>
 <tr>
 <td><code>tag=i@{2,4}</code></td>
-<td>integer vector with 2-4 elements</td>
+<td>integer vector with 2 to 4 elements</td>
+</tr>
+<tr>
+<td><code>tag=i@{,4}</code></td>
+<td>integer vector with at most 4 elements</td>
+</tr>
+<tr>
+<td><code>tag=i@{3,}</code></td>
+<td>integer vector with at least 3 elements</td>
+</tr>
+<tr>
+<td><code>coord=i@{x,y}</code></td>
+<td>integer vector with the fixed names <code>x</code> and <code>y</code>
+</td>
 </tr>
 <tr>
 <td><code>param=s%</code></td>
 <td>name=value pairs with character values</td>
+</tr>
+<tr>
+<td><code>arg=i%{foo, bar=f}</code></td>
+<td>hash with typed sub-arguments</td>
 </tr>
 <tr>
 <td><code>input=s#</code></td>
@@ -133,21 +187,26 @@ Rscript foo.R -n4 -c=0.01 --no-verbose data.txt</code></pre>
 <td>one or more positional arguments</td>
 </tr>
 <tr>
-<td><code>arg=i%{foo, bar=f}</code></td>
-<td>hash with typed sub-arguments</td>
+<td><code>pair=i#{a,b}</code></td>
+<td>two positional arguments bound to <code>a</code> and <code>b</code>
+</td>
 </tr>
 <tr>
 <td><code>verbose!</code></td>
 <td>logical, negatable with <code>--no-verbose</code>
 </td>
 </tr>
+<tr>
+<td><code>verbose|v+</code></td>
+<td>counting: <code>-v</code> is 1, <code>-vvv</code> is 3, <code>-v0</code> is 0</td>
+</tr>
 </tbody>
 </table>
 </div>
 <div class="section level2">
-<h2 id="sub-commands">Sub commands<a class="anchor" aria-label="anchor" href="#sub-commands"></a>
+<h2 id="sub-commands">Sub-commands<a class="anchor" aria-label="anchor" href="#sub-commands"></a>
 </h2>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/sub_commands.html">sub_commands</a></span><span class="op">(</span></span>
 <span>    <span class="st">"cmd1.R"</span>, <span class="st">"First command."</span>,</span>
 <span>    <span class="st">"cmd2.R"</span>, <span class="st">"Second command."</span></span>
@@ -159,6 +218,11 @@ Rscript foo.R -n4 -c=0.01 --no-verbose data.txt</code></pre>
 <h2 id="use-of-ai">Use of AI<a class="anchor" aria-label="anchor" href="#use-of-ai"></a>
 </h2>
 <p>The package was developed with assistance from DeepSeek (deepseek-v4.1-flash).</p>
+</div>
+<div class="section level2">
+<h2 id="lisence">Lisence<a class="anchor" aria-label="anchor" href="#lisence"></a>
+</h2>
+<p>MIT @ Zuguang Gu</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

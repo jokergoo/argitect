@@ -10,16 +10,16 @@ navbar:
       href: articles/cheatsheet.html
     - text: "Articles"
       menu:
-        - text: "Customizing help messages"
+        - text: "1. Customizing help messages"
           href: articles/help.html
-        - text: "Validate and transform option values"
+        - text: "2. Validate and transform option values"
           href: "articles/validate.html"
-        - text: "Import and export directives"
+        - text: "3. Import, export and template directives"
           href: "articles/directive.html"
-        - text: "Reading from standard input"
-          href: "articles/pipe.html"
-        - text: "Dispatching to sub-commands"
+        - text: "4. Dispatching to sub-commands"
           href: "articles/sub_commands.html"
+        - text: "5. Reading from standard input"
+          href: "articles/pipe.html"
     - text: "Reference"
       href: reference/index.html
     

@@ -34,11 +34,11 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/help.html">Customizing help messages</a></li>
-    <li><a class="dropdown-item" href="../articles/validate.html">Validate and transform option values</a></li>
-    <li><a class="dropdown-item" href="../articles/directive.html">Import and export directives</a></li>
-    <li><a class="dropdown-item" href="../articles/pipe.html">Reading from standard input</a></li>
-    <li><a class="dropdown-item" href="../articles/sub_commands.html">Dispatching to sub-commands</a></li>
+<li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
+    <li><a class="dropdown-item" href="../articles/validate.html">2. Validate and transform option values</a></li>
+    <li><a class="dropdown-item" href="../articles/directive.html">3. Import, export and template directives</a></li>
+    <li><a class="dropdown-item" href="../articles/sub_commands.html">4. Dispatching to sub-commands</a></li>
+    <li><a class="dropdown-item" href="../articles/pipe.html">5. Reading from standard input</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -64,7 +64,7 @@
       <h1>Cheatsheet</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-07</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/cheatsheet.Rmd" class="external-link"><code>vignettes/cheatsheet.Rmd</code></a></small>
       <div class="d-none name"><code>cheatsheet.Rmd</code></div>
@@ -73,32 +73,122 @@
     
     
 <p>A quick reference of everything that can be configured. Details are
-in the other vignettes.</p>
+in the corresponding vignettes.</p>
 <div class="section level2">
 <h2 id="a-minimal-script">A minimal script<a class="anchor" aria-label="anchor" href="#a-minimal-script"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jokergoo/argitect" class="external-link">argitect</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"input=s#"</span>,   <span class="st">"Input file."</span>,</span>
-<span>    <span class="st">"threads=i"</span>,  <span class="st">"Number of threads."</span>,</span>
-<span>    <span class="st">"verbose+|v"</span>, <span class="st">"Verbosity."</span></span>
+<span>    <span class="st">"input=s#"</span>,  <span class="st">"Input file."</span>,</span>
+<span>    <span class="st">"threads=i"</span>, <span class="st">"Number of threads."</span>,</span>
+<span>    <span class="st">"verbose!"</span>,  <span class="st">"Verbosity."</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="ex">Rscript</span> foo.R data.txt <span class="at">--threads</span> 8 <span class="at">-vv</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R data.txt --threads 8 --verbose</code></pre>
 </div>
 <div class="section level2">
 <h2 id="specification">Specification<a class="anchor" aria-label="anchor" href="#specification"></a>
 </h2>
-<pre><code>name[|alias...]=[mode][type][suffix]</code></pre>
+<p>There are mainly two types of specifications where one only needs
+option names to be specified, and the other needs values after the
+option names in the command-line.</p>
+<div class="section level3">
+<h3 id="logical-and-counting-options">Logical and counting options<a class="anchor" aria-label="anchor" href="#logical-and-counting-options"></a>
+</h3>
+<p>The format of the specification is:</p>
+<pre><code>name[|alias...][marker]</code></pre>
 <table class="table">
 <thead><tr class="header">
-<th>Code</th>
+<th>Marker</th>
+<th>Meaning</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>!</code></td>
+<td>logical, negatable</td>
+</tr>
+<tr class="even">
+<td><code>?</code></td>
+<td>the same as <code>!</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code>+</code></td>
+<td>counting</td>
+</tr>
+</tbody>
+</table>
+<p>Examples are:</p>
+<pre><code>verbose!      --verbose
+              --no-verbose 
+              -verbose
+              --!verbose</code></pre>
+<pre><code># there is also a built-in option `version` which makes the flag `v` 
+# can not be uniquely mapped to an option, so here we need to explicitely 
+# add `v` as an alias name of `verbose`. 
+verbose|v!    -v
+              --no-v
+              -no-v
+              -!v</code></pre>
+<p>In the R environment, <code>verbose</code> is an logical scalar.</p>
+<p><code>verbose|v</code>, <code>verbose|v?</code>,
+<code>verbose|v=l</code> are identical to <code>verbose|v!</code>, but
+only for internal compatibility and not suggested to use.</p>
+<p>For the counting option:</p>
+<pre><code>verbose|v+    --verbose --verbose --verbose
+              -v -v -v
+              -vvv
+              -v3
+              -no-verbose
+              --verbose=3
+              --verbose 3</code></pre>
+<p>In the R environment, the corresponding counting variable
+<code>verbose</code> is an integer scalar, adding one
+<code>--verbose</code> or its aliases, substracting one
+<code>--no-verbose</code> or its aliases, with minimal value to 0.</p>
+<p><code>verbose|v+=i</code>, <code>verbose|v=i+</code> (mode only
+<code>i</code>) is identical to <code>verbose|v+</code>, but only for
+internal compatibility and not suggested to use. If the R object
+<code>verbose</code> is already defined before <code><a href="../reference/argitect.html">argitect()</a></code>,
+<code>verbose</code> is redefined to the counting variable.</p>
+<p>Every negation form of a logical switch is accepted, so
+<code>--no-verbose</code>, <code>--not-verbose</code>,
+<code>--verbose!</code> and <code>--!verbose</code> all set it to
+<code>FALSE</code>, with a one-letter alias the same holds for
+<code>-v</code>, <code>-no-v</code> and <code>-!v</code>.</p>
+</div>
+<div class="section level3">
+<h3 id="name-value-options">Name-value options<a class="anchor" aria-label="anchor" href="#name-value-options"></a>
+</h3>
+<p>The format is:</p>
+<pre><code>name[|alias...][marker]=[mode][type][range]</code></pre>
+<table class="table">
+<thead><tr class="header">
+<th>Marker</th>
+<th>Meaning</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td><code>?</code></td>
+<td>optional option</td>
+</tr></tbody>
+</table>
+<table class="table">
+<colgroup>
+<col width="40%">
+<col width="60%">
+</colgroup>
+<thead><tr class="header">
+<th>Mode</th>
 <th>Meaning</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td><code>i</code></td>
-<td>integer</td>
+<td>integer, also accepts extended integer notation:
+<code>0x</code>/<code>0X</code> hexadecimal,
+<code>0b</code>/<code>0B</code> binary,
+<code>0</code>/<code>0o</code>/<code>0O</code> octal
+(e.g. <code>0123</code>)</td>
 </tr>
 <tr class="even">
 <td><code>f</code></td>
@@ -110,8 +200,17 @@ in the other vignettes.</p>
 </tr>
 <tr class="even">
 <td><code>l</code></td>
-<td>logical</td>
+<td>logical, mostly internal, use <code>!</code> marker instead, see the
+previous sub-section</td>
 </tr>
+</tbody>
+</table>
+<table class="table">
+<thead><tr class="header">
+<th>Type</th>
+<th>Meaning</th>
+</tr></thead>
+<tbody>
 <tr class="odd">
 <td><code>$</code></td>
 <td>scalar (the default)</td>
@@ -132,45 +231,51 @@ in the other vignettes.</p>
 </table>
 <table class="table">
 <thead><tr class="header">
-<th>Suffix</th>
+<th>Range</th>
 <th>Meaning</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td><code>{3}</code></td>
+<td>exactly 3 values</td>
+</tr>
+<tr class="even">
 <td><code>{2,4}</code></td>
 <td>between 2 and 4 values</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>{3,}</code></td>
 <td>at least 3 values</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>{,3}</code></td>
 <td>at most 3 values</td>
 </tr>
+<tr class="odd">
+<td><code><a href="https://rdrr.io/r/base/Paren.html" class="external-link">{}</a></code></td>
+<td>one or more values</td>
+</tr>
 <tr class="even">
 <td><code>{foo,bar}</code></td>
-<td>a fixed set of keys</td>
+<td>a fixed set of keys (a named vector for <code>@</code>)</td>
 </tr>
 <tr class="odd">
-<td><code>?</code></td>
-<td>optional, no default (<code>vcf=s?</code>)</td>
+<td><code>{foo,bar,}</code></td>
+<td>a fixed set of keys plus any other key</td>
 </tr>
 <tr class="even">
-<td><code>+</code></td>
-<td>counting (<code>verbose+</code>)</td>
-</tr>
-<tr class="odd">
-<td><code>!</code></td>
-<td>logical, negatable (<code>verbose!</code>)</td>
+<td><code>{foo|bar}</code></td>
+<td>the same key under multiple names</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level2">
-<h2 id="from-a-specification-to-a-value">From a specification to a value<a class="anchor" aria-label="anchor" href="#from-a-specification-to-a-value"></a>
-</h2>
+<p>Following are the examples:</p>
 <table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
 <thead><tr class="header">
 <th>Specification</th>
 <th>Command line</th>
@@ -193,65 +298,238 @@ in the other vignettes.</p>
 <td><code>"hg19"</code></td>
 </tr>
 <tr class="even">
-<td><code>verbose!</code></td>
+<td><code>length|size=i</code></td>
 <td>
-<code>--verbose</code> / <code>--no-verbose</code>
+<code>--length 4</code> / <code>--size 4</code>
 </td>
-<td>
-<code>TRUE</code> / <code>FALSE</code>
-</td>
+<td><code>4L</code></td>
 </tr>
 <tr class="odd">
-<td><code>verbose+</code></td>
-<td>
-<code>-vv</code> / <code>--verbose 2</code> / <code>-v0</code>
+<td><code>vcf?=s</code></td>
+<td>omitted / <code>--vcf a.vcf</code>
 </td>
 <td>
-<code>2L</code> / <code>2L</code> / <code>0L</code>
+<code>NULL</code> / <code>"a.vcf"</code>
 </td>
 </tr>
 <tr class="even">
-<td><code>vcf=s?</code></td>
-<td>omitted / <code>--vcf a.vcf</code>
-</td>
-<td>absent / <code>"a.vcf"</code>
-</td>
-</tr>
-<tr class="odd">
 <td><code>tag=s@</code></td>
 <td><code>--tag a b c</code></td>
 <td><code>c("a","b","c")</code></td>
 </tr>
+<tr class="odd">
+<td><code>tag=i@{}</code></td>
+<td><code>--tag 1</code></td>
+<td><code>1L</code></td>
+</tr>
+<tr class="even">
+<td><code>tag=i@{3}</code></td>
+<td>
+<code>--tag 1 2 3</code> / <code>--tag 1-3</code>
+</td>
+<td><code>c(1L, 2L, 3L)</code></td>
+</tr>
+<tr class="odd">
+<td><code>tag=i@{2,4}</code></td>
+<td><code>--tag 1 2</code></td>
+<td><code>c(1L, 2L)</code></td>
+</tr>
+<tr class="even">
+<td><code>tag=i@{3,}</code></td>
+<td><code>--tag 1 2 3 4</code></td>
+<td><code>c(1L, 2L, 3L, 4L)</code></td>
+</tr>
+<tr class="odd">
+<td><code>tag=i@{,3}</code></td>
+<td><code>--tag 1 2</code></td>
+<td><code>c(1L, 2L)</code></td>
+</tr>
 <tr class="even">
 <td><code>coord=i@{x,y}</code></td>
 <td><code>--coord x=1 y=2</code></td>
-<td><code>c(x=1L, y=2L)</code></td>
+<td><code>c(x = 1L, y = 2L)</code></td>
 </tr>
 <tr class="odd">
-<td><code>param=s%{foo=i}</code></td>
-<td><code>--param foo=1</code></td>
-<td><code>list(foo=1L)</code></td>
+<td><code>coord=i@{x,y,}</code></td>
+<td><code>--coord x=1 y=2 foo=3</code></td>
+<td><code>c(x = 1L, y = 2L, foo = 3L)</code></td>
 </tr>
 <tr class="even">
-<td><code>input=s#</code></td>
-<td><code>Rscript foo.R data.txt</code></td>
-<td><code>"data.txt"</code></td>
+<td><code>coord=i@{x|y}</code></td>
+<td>
+<code>--coord x=1</code> / <code>--coord y=1</code>
+</td>
+<td><code>c(x = 1L)</code></td>
 </tr>
 <tr class="odd">
+<td><code>param=i%</code></td>
+<td><code>--param a=1 b=2</code></td>
+<td><code>list(a = 1L, b = 2L)</code></td>
+</tr>
+<tr class="even">
+<td><code>param=i%{}</code></td>
+<td><code>--param a=1 b=2</code></td>
+<td><code>list(a = 1L, b = 2L)</code></td>
+</tr>
+<tr class="odd">
+<td><code>size=i#</code></td>
+<td><code>Rscript foo.R 10</code></td>
+<td><code>10L</code></td>
+</tr>
+<tr class="even">
 <td><code>files=s#{}</code></td>
 <td><code>Rscript foo.R a.txt b.txt</code></td>
 <td><code>c("a.txt","b.txt")</code></td>
+</tr>
+<tr class="odd">
+<td><code>files=s#{2,4}</code></td>
+<td><code>Rscript foo.R a.txt b.txt</code></td>
+<td><code>c("a.txt","b.txt")</code></td>
+</tr>
+<tr class="even">
+<td><code>pair=s#{a,b}</code></td>
+<td><code>Rscript foo.R 1 2</code></td>
+<td><code>c(a = "1", b = "2")</code></td>
 </tr>
 </tbody>
 </table>
 <p>Aliases are separated by a bar (<code>length|size=i</code>).
 Single-letter aliases are also the short flags, and a single-letter flag
 can be bundled (<code>-abc</code>).</p>
+<p>When an option receives multiple values (a vector or a hash), besides
+putting all values after a single option name, it can be written as a
+list of repeated option specifications where each one only accepts one
+single value:</p>
+<pre><code>tag=i@    --tag 1 --tag 2 --tag 3        # tag = 1:3
+tag=i%    --tag a=1 --tag b=2 --tag c=3  # tag = list(a = 1, b = 2, c = 3)</code></pre>
+<p>For scalar specification, only the last one is used if multiple
+specification is called.</p>
+<pre><code>tag=i     --tag 1 --tag 2 --tag 3         # tag = 3L</code></pre>
+<p>Several ways to specify the optional option.</p>
+<ol style="list-style-type: decimal">
+<li>the variable <code>foo</code> is already defined and has a value,
+then the corresponding option <code>foo</code> has a default value and
+is optional to specify in the command-line.</li>
+</ol>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
+<p>Adding a <code>?</code> marker has the identical effect.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
+<ol start="2" style="list-style-type: decimal">
+<li>the variable <code>foo</code> is not defined, then in the
+specification in <code><a href="../reference/argitect.html">argitect()</a></code>, the <code>?</code> marker must
+be explicitely added.</li>
+</ol>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
+<p>Then if <code>foo</code> is not specified, it has a value of
+<code>NULL</code>.</p>
+<ol start="3" style="list-style-type: decimal">
+<li>create the <code>foo</code> object but with <code>NULL</code> value.
+This has the same effect as scenario 2.</li>
+</ol>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span>
+<span><span class="co"># or </span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="sub-argument">Sub-argument<a class="anchor" aria-label="anchor" href="#sub-argument"></a>
+</h3>
+<p>A hash (<code>%</code>) can declare its sub-arguments, each with its
+own mode and type, and <code>{...}</code> on a vector or a positional
+argument declares a fixed set of names.</p>
+<p>The syntax for sub-arguments is</p>
+<pre><code>[mode]%{name[|alias...][marker]=[mode][type][range]}</code></pre>
+<p>Mode of sub-argument is inherited from its parent if not specified.
+Sub-arguments only accept type of <code>$</code>, <code>#</code> and
+<code>@</code>. Other specification settings of sub-arguments are
+basically the same as arguments.</p>
+<p>Examples are:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Specification</th>
+<th>Command line</th>
+<th>R value</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code>arg=i%{foo=i}</code>
+<br><code>arg=%{foo=i}</code><br><code>arg=i%{foo}</code>
+</td>
+<td><code>--arg foo=1</code></td>
+<td><code>list(foo = 1L)</code></td>
+</tr>
+<tr class="even">
+<td>
+<code>arg=i%{foo=i, bar=f}</code><br><code>arg=i%{foo, bar=f}</code>
+</td>
+<td><code>--arg foo=1 bar=1.5</code></td>
+<td><code>list(foo = 1L, bar = 1.5)</code></td>
+</tr>
+<tr class="odd">
+<td><code>arg=%{tag=s@}</code></td>
+<td>
+<code>--arg tag=a,b,c</code><br><code>--arg tag="a b c"</code>
+</td>
+<td><code>list(tag = c("a","b","c"))</code></td>
+</tr>
+<tr class="even">
+<td><code>arg=%{tag=s#{}, bar=i@{2,4}}</code></td>
+<td>
+<code>--arg a.txt b.txt bar=1-3</code><br><code>--arg tag=a.txt,b.txt bar=1,2,3</code><br><code>--arg tag=a.txt,b.txt bar="1;2;3"</code>
+</td>
+<td><code>list(tag = c("a.txt","b.txt"), bar = 1:3)</code></td>
+</tr>
+<tr class="odd">
+<td><code>arg=%{name=s, verbose!}</code></td>
+<td>
+<code>--arg name=x verbose</code><br><code>--arg name=x no-verbose</code><br><code>--arg name=x</code>
+</td>
+<td><code>list(name = "x", verbose = TRUE/FALSE)</code></td>
+</tr>
+<tr class="even">
+<td><code>arg=%{name=s, note?=s}</code></td>
+<td><code>--arg name=x</code></td>
+<td>
+<code>list(name = "x")</code><br><code>list(name = "x", note = its_default)</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code>arg=%{name=s, verbose+}</code></td>
+<td>
+<code>--arg name=x verbose verbose</code><br><code>--arg name=x vv</code>
+</td>
+<td><code>list(name = "x", verbose = 2L)</code></td>
+</tr>
+</tbody>
+</table>
+<p>When a sub-argument accepts a vector of values, the values must be
+quoted if the separator is <code>;</code>, <code></code> or
+<code>|</code>:</p>
+<pre><code>--arg bar="1;2;3"
+--arg bar="1|2|3"
+--arg bar="1 2 3"</code></pre>
+<p>Note although for vector-mode <code>@</code> and <code>#</code>, a
+list of keys are also allowed, such as <code>coord=i@{x,y}</code>,
+<code>pair=i#{a,b}</code>, but they are not sub-arguments. They are
+simply element names in the corresponding vectors.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="validators">Validators<a class="anchor" aria-label="anchor" href="#validators"></a>
 </h2>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="va">...</span>, validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>genome <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hg19"</span>, <span class="st">"hg38"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
@@ -265,7 +543,7 @@ can be bundled (<code>-abc</code>).</p>
 <tbody>
 <tr class="odd">
 <td><code>validate_enum(c("hg19","hg38"))</code></td>
-<td>allowed values (suggests a close one)</td>
+<td>allowed values</td>
 </tr>
 <tr class="even">
 <td><code>validate_range(c(1, 64))</code></td>
@@ -285,12 +563,11 @@ can be bundled (<code>-abc</code>).</p>
 </tr>
 <tr class="even">
 <td><code>validate_table(required = "sample", types = c(n = "numeric"))</code></td>
-<td>table columns (<code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table()</a></code> arguments can be
-added)</td>
+<td>table columns</td>
 </tr>
 <tr class="odd">
-<td><code>validate_bed(nlines = 1000)</code></td>
-<td>the first BED records</td>
+<td><code><a href="../reference/validate.html">validate_bed()</a></code></td>
+<td>the BED format</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/validate.html">validate_genomic_regions()</a></code></td>
@@ -302,46 +579,103 @@ added)</td>
 <td>two options are mutually exclusive</td>
 </tr>
 <tr class="even">
-<td><code>validate_pair("r2")</code></td>
-<td>two options are given together</td>
+<td><code>validate_group("r2")</code></td>
+<td>a group of options are given together</td>
 </tr>
 <tr class="odd">
 <td><code>validate_dependencies("mode")</code></td>
 <td>the other option is required too</td>
 </tr>
 <tr class="even">
+<td><code>validate_one_of(c("vcf","bam"))</code></td>
+<td>at least one of them</td>
+</tr>
+<tr class="odd">
 <td>
 <code>validate_le("max")</code> /
 <code>validate_ge("min")</code>
 </td>
 <td>comparison with another option</td>
 </tr>
-<tr class="odd">
-<td><code>validate_one_of(c("vcf","bam"))</code></td>
-<td>at least one of them</td>
-</tr>
 <tr class="even">
-<td><code>validate_compose(f1, f2)</code></td>
+<td><code>validate_compose(validate1(), validate2())</code></td>
 <td>chain several validators for one option</td>
 </tr>
 </tbody>
 </table>
-<p>Several validators can be combined with
-<code>validate_compose(f1, f2)</code>, checked in the order given (the
-first failure is reported). A validator returns <code>NULL</code> (or
+<p>All these validation functions are actually validator generators,
+meaning these <code>validate_*()</code> functions return functions with
+a unified interface of</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span> <span class="va">...</span> <span class="op">}</span></span>
+<span><span class="co"># or </span></span>
+<span><span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span>, <span class="va">values</span><span class="op">)</span> <span class="op">{</span> <span class="va">...</span> <span class="op">}</span> <span class="co"># cross-argument validation</span></span></code></pre></div>
+<p>So a self-defined validator should implement one of these two
+interfaces where the validator returns <code>NULL</code> (or
 <code>TRUE</code>, or a length-zero vector) when the value is fine, and
-a message when it is not:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+a message when it is not, e.g.:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">validate</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>size <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="kw">if</span><span class="op">(</span><span class="va">value</span> <span class="op">&lt;=</span> <span class="fl">10</span><span class="op">)</span> <span class="cn">NULL</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"'--"</span>, <span class="va">name</span>, <span class="st">"' should be &lt;= 10."</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<p>A cross-argument validator declares a third argument
-<code>values</code>.</p>
+<p>Command-line options can be optional, the behaviour of
+cross-arguments validations (<code><a href="../reference/validate.html">validate_exclude()</a></code>,
+<code><a href="../reference/validate.html">validate_pair()</a></code>, <code><a href="../reference/validate.html">validate_dependencies()</a></code>,
+<code><a href="../reference/validate.html">validate_one_of()</a></code>, <code><a href="../reference/validate.html">validate_le()</a></code> and
+<code><a href="../reference/validate.html">validate_ge()</a></code>) is explained as follows.</p>
+<p>If none of variables <code>a</code> and <code>b</code> is predefined,
+then for the validation
+<code>list(a = validate_exclude("b"))</code>,</p>
+<pre><code>a=i, b=i     --a 1 --b 1  fail
+             --a 1        `b` is mandatory
+a?=i, b?=i   --a 1 --b 1  fail
+             --a 1        pass</code></pre>
+<p>If <code>a</code> and <code>b</code> have default values,
+<code>a = 1; b = 1</code> (the same if <code>NULL</code> is assigned as
+the value),</p>
+<pre><code>a=i, b=i     --a 1 --b 1  fail
+             --a 1        pass
+a?=i, b?=i   --a 1 --b 1  fail
+             --a 1        pass</code></pre>
+<p>To summarize, the validation fails only when <code>--a</code> and
+<code>--b</code> are both specified in the command-line.</p>
+<p>If none of variables <code>a</code> and <code>b</code> is predefined,
+then for the validation <code>list(a = validate_group("b"))</code>,</p>
+<pre><code>a=i, b=i     --a 1 --b 1  pass
+             --a 1        `b` is mandatory
+             --b 1        `a` is mandatory
+a?=i, b?=i   --a 1 --b 1  pass
+             --a 1        fail
+             --b 1        fail</code></pre>
+<p>If <code>a</code> and <code>b</code> have default values,
+<code>a = 1; b = 1</code> (cannot be <code>NULL</code>),</p>
+<pre><code>a=i, b=i     --a 1 --b 1  pass
+             --a 1        pass
+             --b 1        pass
+a?=i, b?=i   --a 1 --b 1  pass
+             --a 1        pass
+             --b 1        pass</code></pre>
+<p><code><a href="../reference/validate.html">validate_group()</a></code> passes when all options in the group
+are specified in the command-line or have default values
+(non-<code>NULL</code>).</p>
+<p><code>list(a = validate_dependencies(c("b", "c"))</code> requires
+<code>b</code> and <code>c</code> are all specified if specifying
+<code>a</code>. <code>list(a = validate_one_of(c("b", "c"))</code>
+requires only one of <code>b</code> and <code>c</code> is specified when
+specifying <code>a</code>. The existance of options <code>b</code> and
+<code>c</code> can be validated based on whether they are specified in
+the command-line or have default values.</p>
+<p><code>list(a = validate_le("b"))</code> or
+<code>list(a = validate_ge("b"))</code> requires the value of
+<code>a</code> should be less or greater than the value of
+<code>b</code>. The existance of options <code>b</code> can be validated
+based on whether it is specified in the command-line or has a default
+value.</p>
 </div>
 <div class="section level2">
 <h2 id="transforms">Transforms<a class="anchor" aria-label="anchor" href="#transforms"></a>
 </h2>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="va">...</span>, transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>input <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_glob</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
@@ -354,15 +688,15 @@ a message when it is not:</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>transform_glob(extensions = ".txt")</code></td>
-<td>wildcards into a file list</td>
+<td><code><a href="../reference/transform.html">transform_glob()</a></code></td>
+<td>wildcards into a file list (e.g. <code>--file *.txt</code>)</td>
 </tr>
 <tr class="even">
 <td><code>transform_range(prefix = "chr")</code></td>
 <td>
-<code>1-3</code> into <code>1, 2, 3</code> (and
-<code>--foo 1-10</code> is <code>1:10</code> for
-<code>foo=i@</code>)</td>
+<code>1-3</code> into <code>1, 2, 3</code>, <code>chr1-3</code> into
+<code>chr1, chr2, chr3</code>
+</td>
 </tr>
 <tr class="odd">
 <td><code>transform_chr_sort(prefix = "chr")</code></td>
@@ -398,15 +732,21 @@ a message when it is not:</p>
 </tr>
 </tbody>
 </table>
-<p>Transforms run before the validators. A transform is a function of
-<code>(name, value)</code> that returns the new value; several of them
-can be chained with <code>transform_compose(f1, f2)</code>, applied in
-the order given.</p>
+<p>Transforms run before the validators.</p>
+<p>All these transform functions are actually transformer generators,
+meaning these <code>transform_*()</code> functions return functions with
+a unified interface of</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span> </span>
+<span>    <span class="va">...</span> </span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">new_value</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>that returns the transformed value.</p>
 </div>
 <div class="section level2">
 <h2 id="directives">Directives<a class="anchor" aria-label="anchor" href="#directives"></a>
 </h2>
-<p>Every directive has the form <code>@name=file</code>;
+<p>Every directive has the form <code>@name=file</code>.
 <code>file</code> is a path, or <code>-</code>/<code>stdin</code> and
 <code>-</code>/<code>stdout</code>.</p>
 <table class="table">
@@ -439,40 +779,36 @@ the order given.</p>
 <td>write the effective parameters</td>
 </tr>
 <tr class="odd">
-<td><code>@template_json_schema[=file]</code></td>
-<td>JSON Schema</td>
-</tr>
-<tr class="even">
 <td><code>@template_nf_core[=file]</code></td>
 <td>nf-core <code>nextflow_schema.json</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>@template_galaxy[=file]</code></td>
 <td>Galaxy tool wrapper</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>@template_snakemake[=file]</code></td>
 <td>Snakemake rule</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>@template_nextflow[=file]</code></td>
 <td>Nextflow process</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>@template_cwl[=file]</code></td>
 <td>Common Workflow Language tool</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>@wrapper[=file]</code></td>
 <td>shell wrapper script</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>@show_directives</code> (alias <code>@show</code>)</td>
 <td>list the directives</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>@env[=prefix]</code></td>
 <td>read parameters from the environment</td>
 </tr>
@@ -480,18 +816,22 @@ the order given.</p>
 </table>
 <p>An import needs a file. The export, template and wrapper directives
 print to the terminal when no file is given.</p>
-<p>A directive without a value (<code>@export</code>, <code>@env</code>,
-<code>@show</code>) is only taken when it is the last token and its name
-matches exactly; escape it (<code>'\@export'</code>) when a literal
-string is needed.</p>
 </div>
 <div class="section level2">
 <h2 id="configuration-files">Configuration files<a class="anchor" aria-label="anchor" href="#configuration-files"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="ex">Rscript</span> foo.R @import_json=conf.json</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="ex">Rscript</span> foo.R <span class="at">--threads</span> 8 @export=params.json</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="ex">Rscript</span> foo.R @import_json=params.json        <span class="co"># replay the recorded run</span></span></code></pre></div>
+<p><code>@import_json</code> and <code>@import_yaml</code> read option
+settings from a JSON or a YAML file.</p>
+<pre><code>~\&gt; Rscript foo.R @import_json=conf.json </code></pre>
+<p>All the option configurations can be exported via
+<code>@export_json</code> and <code>@export_yaml</code> directives.</p>
+<pre><code>~\&gt; Rscript foo.R @export=params.json</code></pre>
 <table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
 <thead><tr class="header">
 <th>Specification</th>
 <th>JSON</th>
@@ -519,6 +859,16 @@ string is needed.</p>
 <td><code>arg: {x: 1, "y": 2}</code></td>
 </tr>
 <tr class="odd">
+<td><code>arg=i%{x=@,y!}</code></td>
+<td><code>{"arg": {"x": [1, 2], "y": true}}</code></td>
+<td><code>arg: {x: [1, 2], "y": true}</code></td>
+</tr>
+<tr class="even">
+<td><code>arg=i%{x=#{},y=s}</code></td>
+<td><code>{"arg": {"x": [1, 2], "y": "a"}}</code></td>
+<td><code>arg: {x: [1, 2], "y": "a"}</code></td>
+</tr>
+<tr class="odd">
 <td><code>arg=i#{}</code></td>
 <td><code>{"arg": [1, 2]}</code></td>
 <td><code>arg: [1, 2]</code></td>
@@ -527,6 +877,11 @@ string is needed.</p>
 <td><code>verbose!</code></td>
 <td><code>{"verbose": true}</code></td>
 <td><code>verbose: true</code></td>
+</tr>
+<tr class="odd">
+<td><code>verbose+</code></td>
+<td><code>{"verbose": 2}</code></td>
+<td><code>verbose: 2</code></td>
 </tr>
 </tbody>
 </table>
@@ -538,17 +893,92 @@ case).</p>
 <div class="section level2">
 <h2 id="environment-variables">Environment variables<a class="anchor" aria-label="anchor" href="#environment-variables"></a>
 </h2>
-<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="bu">export</span> <span class="va">ARGITECT_THREADS</span><span class="op">=</span>8 <span class="va">ARGITECT_TAG</span><span class="op">=</span>a,b,c <span class="va">ARGITECT_VERBOSE</span><span class="op">=</span>yes</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="ex">Rscript</span> foo.R @env</span></code></pre></div>
+<div class="sourceCode" id="cb27"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="ex">~\&gt;</span> export ARGITECT_THREADS=8 ARGITECT_TAG=a,b,c ARGITECT_VERBOSE=yes ARGITECT_ARG=<span class="st">"foo=1,2 bar=a,b"</span></span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a><span class="ex">~\&gt;</span> Rscript foo.R @env</span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Specification</th>
+<th>ENV</th>
+<th></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>arg=i</code></td>
+<td><code>ARGITECT_ARG=1</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>arg=i@</code></td>
+<td>
+<code>ARGITECT_ARG=1,2</code><br><code>ARGITECT_ARG=1 2</code>
+</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i@{x,y}</code></td>
+<td>
+<code>ARGITECT_ARG="x=1 y=2"</code><br><code>ARGITECT_ARG="x=1;y=2"</code>
+</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>arg=i%</code></td>
+<td><code>ARGITECT_ARG="x=1 y=2"</code></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i%{x=@,y!}</code></td>
+<td><code>ARGITECT_ARG="x=1,2 y=yes"</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>arg=i%{x=#{},y=s}</code></td>
+<td>
+<code>ARGITECT_ARG="x=1,2 y=a"</code><br><code>ARGITECT_ARG="1,2 y=a"</code>
+</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i#{}</code></td>
+<td>
+<code>ARGITECT_ARG="1,2"</code><br><code>ARGITECT_ARG="1 2"</code>
+</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>verbose!</code></td>
+<td>
+<code>ARGITECT_ARG=yes</code><br><code>ARGITECT_ARG=true</code>
+</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>verbose+</code></td>
+<td><code>ARGITECT_ARG=2</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>The prefix is <code>argitect_options("env_prefix")</code> (default
 <code>"ARGITECT_"</code>) and can be set per call with
-<code>@env=MYAPP_</code>. The lookup ignores the case. The command line
-wins over the environment, and an import replaces both.</p>
+<code>@env=MYAPP_</code>. The lookup ignores the case.</p>
+<p>For both configuration files and systme environment variables,
+individual options can still be specified and have the highest
+priority.</p>
+<pre><code>~\&gt; Rscript foo.R --threads 2 @import_json=conf.json 
+~\&gt; Rscript foo.R --threads 2 @env </code></pre>
+<p><code>@import_*</code> and <code>@env</code> can not be used
+simultaneously.</p>
 </div>
 <div class="section level2">
 <h2 id="global-options">Global options<a class="anchor" aria-label="anchor" href="#global-options"></a>
 </h2>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"help_width"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">45</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
@@ -590,45 +1020,45 @@ wins over the environment, and an import replaces both.</p>
 <td>prefix of the environment variables</td>
 </tr>
 <tr class="even">
-<td><code>version_meta</code></td>
-<td><code>TRUE</code></td>
-<td>
-<code>--version</code> also prints R and package versions</td>
-</tr>
-<tr class="odd">
 <td><code>template_tag</code></td>
 <td><code>"&lt;CODE&gt;"</code></td>
 <td>placeholder of the help template</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>end_of_options</code></td>
 <td><code>"--"</code></td>
 <td>token that stops the parsing (<code>""</code> disables it)</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level2">
-<h2 id="behaviour">Behaviour<a class="anchor" aria-label="anchor" href="#behaviour"></a>
-</h2>
-<ul>
-<li>
-<code>--help</code> and <code>--version</code> are added
-automatically; defining <code>help</code> or <code>version</code> in the
-specification replaces them.</li>
-<li>
-<code>--</code> stops the parsing: everything after it is left to
-the script (it is neither parsed nor assigned to a positional argument).
-The token is set by
-<code>argitect_options("end_of_options")</code>.</li>
-<li>An unknown option is reported with a close match
-(<code>Unknown option: '--nmuber'. Did you mean '--number'?</code>),
-followed by the usage message, and the script exits with status
-127.</li>
-<li>Values are exported to <code>envir</code> (by default
-<code><a href="https://rdrr.io/r/base/sys.parent.html" class="external-link">parent.frame()</a></code>) as variables named after the first
-specification name.</li>
-</ul>
+<p><br><br><br><br><br><br></p>
+<script>
+var elements = document.getElementsByTagName("pre");
+for(var i = 0; i < elements.length; i ++ ) {
+    if(elements[i].hasAttribute("class")) continue;
+    // rmarkdown marks the tokens of a code block with <span class="...">, and
+    // those classes carry their own colour; drop them so that the text takes
+    // the colour of the block
+    var spans = elements[i].getElementsByTagName("span");
+    for(var j = 0; j < spans.length; j ++ ) {
+        spans[j].removeAttribute("class");
+        spans[j].removeAttribute("style");
+    }
+    // the same for the <code> element and its inline styles
+    var codes = elements[i].getElementsByTagName("code");
+    for(var j = 0; j < codes.length; j ++ ) {
+        codes[j].removeAttribute("class");
+        codes[j].removeAttribute("style");
+    }
+    var codeEl = elements[i].children[0];
+    if(codeEl) {
+        codeEl.style.color = "white";
+        codeEl.style.background = "rgb(38,38,38)";
+    }
+    elements[i].style.color = "white";
+    elements[i].style.background = "hsl(70, 0%, 15%)";
+}
+</script>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

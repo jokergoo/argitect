@@ -223,3 +223,45 @@ test_that("the chromosome prefix of transform_chr_sort() can be changed", {
     expect_equal(transform_chr_sort(prefix = "chrom")("x",
         c("chrom10", "chrom3", "chrom2")), c("chrom2", "chrom3", "chrom10"))
 })
+
+test_that("transform_add_prefix() adds the prefix only when it is missing", {
+    run = function(argv, transform) {
+        e = new.env()
+        argitect("x=s@", "X.", envir = e, argv_str = argv,
+            transform = list(x = transform))
+        e$x
+    }
+
+    # every value gets the prefix
+    expect_equal(run("--x 1 2 3", transform_add_prefix("chr")),
+        c("chr1", "chr2", "chr3"))
+
+    # values that already start with it are kept
+    expect_equal(run("--x chr1 chr2 3", transform_add_prefix("chr")),
+        c("chr1", "chr2", "chr3"))
+
+    # the check is case-sensitive by default
+    expect_equal(run("--x CHR1 chr2", transform_add_prefix("chr")),
+        c("chrCHR1", "chr2"))
+
+    # case-insensitive on request: the prefix is normalised to the one given
+    expect_equal(run("--x CHR1 chr2 3", transform_add_prefix("chr", ignore.case = TRUE)),
+        c("chr1", "chr2", "chr3"))
+    expect_equal(run("--x Sample_1 sample_2", transform_add_prefix("sample_", ignore.case = TRUE)),
+        c("sample_1", "sample_2"))
+
+    # a scalar and a longer prefix
+    e = new.env()
+    argitect("x=s", "X.", envir = e, argv_str = "--x 7",
+        transform = list(x = transform_add_prefix("sample_")))
+    expect_identical(e$x, "sample_7")
+
+    # a value that is exactly the prefix is kept
+    expect_equal(run("--x chr", transform_add_prefix("chr")), "chr")
+
+    # a not-given optional argument stays NULL
+    e = new.env()
+    argitect("x=s@?", "X.", envir = e, argv_str = "",
+        transform = list(x = transform_add_prefix("chr")))
+    expect_null(e$x)
+})

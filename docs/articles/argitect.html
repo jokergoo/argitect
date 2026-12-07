@@ -34,11 +34,11 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/help.html">Customizing help messages</a></li>
-    <li><a class="dropdown-item" href="../articles/validate.html">Validate and transform option values</a></li>
-    <li><a class="dropdown-item" href="../articles/directive.html">Import and export directives</a></li>
-    <li><a class="dropdown-item" href="../articles/pipe.html">Reading from standard input</a></li>
-    <li><a class="dropdown-item" href="../articles/sub_commands.html">Dispatching to sub-commands</a></li>
+<li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
+    <li><a class="dropdown-item" href="../articles/validate.html">2. Validate and transform option values</a></li>
+    <li><a class="dropdown-item" href="../articles/directive.html">3. Import, export and template directives</a></li>
+    <li><a class="dropdown-item" href="../articles/sub_commands.html">4. Dispatching to sub-commands</a></li>
+    <li><a class="dropdown-item" href="../articles/pipe.html">5. Reading from standard input</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -64,7 +64,7 @@
       <h1>Parsing command-line arguments with argitect</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-07</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/argitect.Rmd" class="external-link"><code>vignettes/argitect.Rmd</code></a></small>
       <div class="d-none name"><code>argitect.Rmd</code></div>
@@ -74,8 +74,9 @@
     
 <hr>
 <p><strong>argitect</strong> (a phonetic approximation of “architect”)
-is a pure-R command-line argument parser. It reimplements the
-functionality of the Perl module <a href="https://metacpan.org/pod/Getopt::Long" class="external-link"><strong>Getopt::Long</strong></a>
+is a pure-R command-line argument parser. aims to build architecture of
+command-line options. It reimplements the functionality of the Perl
+module <a href="https://metacpan.org/pod/Getopt::Long" class="external-link"><strong>Getopt::Long</strong></a>
 without any external dependency, and additionally supports positional
 arguments and flexible help messages.</p>
 <div class="section level2">
@@ -695,12 +696,28 @@ loaded via a namespace (and not attached):
 <script>
 var elements = document.getElementsByTagName("pre");
 for(var i = 0; i < elements.length; i ++ ) {
-    if(!elements[i].hasAttribute("class")) {
-        code = elements[i].children[0];
-        code.style.color = "white";
-        code.style.background = "rgb(38,38,38)";
-        elements[i].style.background = "hsl(70, 0%, 15%)";
+    if(elements[i].hasAttribute("class")) continue;
+    // rmarkdown marks the tokens of a code block with <span class="...">, and
+    // those classes carry their own colour; drop them so that the text takes
+    // the colour of the block
+    var spans = elements[i].getElementsByTagName("span");
+    for(var j = 0; j < spans.length; j ++ ) {
+        spans[j].removeAttribute("class");
+        spans[j].removeAttribute("style");
     }
+    // the same for the <code> element and its inline styles
+    var codes = elements[i].getElementsByTagName("code");
+    for(var j = 0; j < codes.length; j ++ ) {
+        codes[j].removeAttribute("class");
+        codes[j].removeAttribute("style");
+    }
+    var codeEl = elements[i].children[0];
+    if(codeEl) {
+        codeEl.style.color = "white";
+        codeEl.style.background = "rgb(38,38,38)";
+    }
+    elements[i].style.color = "white";
+    elements[i].style.background = "hsl(70, 0%, 15%)";
 }
 </script>
 </div>

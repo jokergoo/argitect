@@ -334,7 +334,7 @@ test_that("conversion errors name the argument and are not double-prefixed", {
 
     err = tryCatch(argitect("arg=%{foo=i, bar=f}", "", argv_str = "--arg foo=x bar=1.5"),
         error = function(e) conditionMessage(e))
-    expect_match(err, "for option 'arg\\$foo'")
+    expect_match(err, "for option 'arg foo'")
 
     err = tryCatch(argitect("tag=i@", "", argv_str = "--tag 1 x"),
         error = function(e) conditionMessage(e))
@@ -531,10 +531,13 @@ test_that("options can be read from a JSON or YAML config file", {
     expect_false(e$verbose)
     expect_equal(e$tag, c("x", "yy", "z"))
 
-    # the config mode is a single command-line argument
+    # the command line overrides the values of the configuration file, while
+    # what it does not give still comes from the file
     e = new.env()
-    expect_error(spec(envir = e, argv_str = paste(paste0("@import_json=", json), "--verbose")),
-        "only command-line\\s+argument")
+    spec(envir = e, argv_str = paste(paste0("@import_json=", json), "--number 3 --tag z"))
+    expect_equal(e$number, 3L)
+    expect_equal(e$tag, "z")
+    expect_equal(e$verbose, TRUE)
 
     # unknown keys are reported
     bad = file.path(d, "bad.json")
@@ -576,23 +579,29 @@ test_that("fixed-key vectors and hashes can be read from a config file", {
     expect_equal(e$coord, c(x = 1L, y = 2L))
 })
 
-test_that("deprecated options warn and forward their value", {
+test_that("deprecated option names share the specification of the new one", {
     old = options(cli.num_colors = 1); on.exit(options(old))
 
+    # only "input" is declared; "inp" is given in `deprecated` only
     spec = function(argv) {
         e = new.env()
         w = character(0)
         r = withCallingHandlers(
-            tryCatch(argitect("input=s?", "Input.", "inp=s?", "Old.",
+            tryCatch(argitect("input=s?", "Input.",
                     envir = e, argv_str = argv, deprecated = list(inp = "input")),
                 error = function(err) conditionMessage(err)),
             warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") })
         list(e = e, warn = w, err = r)
     }
 
+    # "--inp" is accepted as "--input", with a warning, and it is not exported
     r = spec("--inp a.txt")
     expect_equal(r$e$input, "a.txt")
     expect_match(paste(r$warn, collapse = " "), "deprecated")
+    expect_false(exists("inp", envir = r$e, inherits = FALSE))
+
+    r = spec("--inp=a.txt")
+    expect_equal(r$e$input, "a.txt")
 
     # the new option wins, and no warning is emitted when only it is used
     r = spec("--inp a.txt --input b.txt")
@@ -600,25 +609,45 @@ test_that("deprecated options warn and forward their value", {
     r = spec("--input b.txt")
     expect_length(r$warn, 0)
 
+    # a single-letter deprecated name works as a short option
+    e = new.env()
+    expect_warning(argitect("input=s?", "Input.", envir = e, argv_str = "-i a.txt",
+        deprecated = list(i = "input")), "deprecated")
+    expect_equal(e$input, "a.txt")
+
+    # it does not appear in the help message
+    out = capture.output(argitect("input=s?", "Input.", envir = new.env(),
+        argv_str = "--help", deprecated = list(inp = "input")))
+    expect_true(any(grepl("--input", out, fixed = TRUE)))
+    expect_false(any(grepl("--inp ", out, fixed = TRUE)))
+
+    # the replacement has to be an argument, and the old name must not be one
     expect_error(argitect("a=s?", "A.", envir = new.env(), argv_str = "",
-        deprecated = list(nope = "a")), "not an argument")
+        deprecated = list(nope = "not_an_arg")), "not an argument")
+    expect_error(argitect("a=s?", "A.", "b=s?", "B.", envir = new.env(), argv_str = "",
+        deprecated = list(b = "a")), "also declared")
 })
 
-test_that("--version also prints the environment", {
+test_that("--version prints the script version and the version of R", {
     old = options(cli.num_colors = 1); on.exit(options(old))
 
-    e = new.env(); e$version = "1.2.3"
-    out = capture.output(argitect("version!", "V.", envir = e, argv_str = "--version"))
-    expect_equal(out[1], "1.2.3")
-    expect_match(paste(out, collapse = "\n"), "R [0-9]", fixed = FALSE)
-    expect_match(paste(out, collapse = "\n"), "argitect", fixed = TRUE)
+    rver = as.character(getRversion())
 
-    # the metadata can be turned off
-    old_opt = argitect_options("version_meta")
-    on.exit(argitect_options("version_meta" = old_opt), add = TRUE)
-    argitect_options("version_meta" = FALSE)
+    e = new.env(); e$version = "1.0.0"
     out = capture.output(argitect("version!", "V.", envir = e, argv_str = "--version"))
-    expect_equal(length(out), 1)
+    expect_equal(out, paste0("1.0.0, under R ", rver))
+
+    # VERSION is used when `version` is not defined
+    e = new.env(); e$VERSION = "9.8.7"
+    out = capture.output(argitect("version!", "V.", envir = e, argv_str = "--version"))
+    expect_equal(out, paste0("9.8.7, under R ", rver))
+
+    # nothing defined in the script
+    out = capture.output(argitect("version!", "V.", envir = new.env(), argv_str = "--version"))
+    expect_equal(out, paste0("No version found in the script, under R ", rver))
+
+    # the version of argitect is not part of the output
+    expect_false(grepl("argitect", out, fixed = TRUE))
 })
 
 test_that("everything after -- is left to the script", {
@@ -659,4 +688,249 @@ test_that("the terminating token can be configured", {
     argitect_options("end_of_options" = "")
     expect_error(argitect("n=i?", "N.", envir = new.env(),
         argv_str = "--n 3 -- --a"), "terminator is disabled")
+})
+
+test_that("the ! and ? markers may be written on any name", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = function(s, argv) {
+        e = new.env()
+        argitect(s, "Verbose.", envir = e, argv_str = argv)
+        e$verbose
+    }
+
+    # "!" before or after the alias
+    expect_false(spec("verbose!", "--no-verbose"))
+    expect_false(spec("verbose|v!", "--no-verbose"))
+    expect_false(spec("verbose!|v", "--no-verbose"))
+    expect_true(spec("verbose!|v", "-v"))
+
+    # "+" before or after the alias
+    expect_equal(spec("verbose+", "--verbose"), 1L)
+    expect_equal(spec("verbose+|v", "-vv"), 2L)
+    expect_equal(spec("verbose|v+", "-vv"), 2L)
+
+    # a logical option always defaults to FALSE, so "?" is the same as "!"
+    expect_false(spec("verbose?", ""))
+    expect_false(spec("verbose=l?", ""))
+    expect_true(spec("verbose=l?", "--verbose"))
+    expect_false(spec("verbose?|v", "--no-verbose"))
+    expect_true(spec("verbose?|v", "-v"))
+})
+
+test_that("option-level markers are written on the left of the equals sign", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = function(s, argv) {
+        e = new.env()
+        argitect(s, "D.", envir = e, argv_str = argv)
+        e
+    }
+
+    # canonical: "?" and "+" go with the names
+    expect_null(spec("arg?=s", "")$arg)
+    expect_equal(spec("arg?=s", "--arg x")$arg, "x")
+    expect_equal(spec("arg+=i", "--arg --arg --arg")$arg, 3L)
+    expect_equal(spec("arg+=i", "-a3")$arg, 3L)
+    expect_null(spec("vcf?=s#", "")$vcf)
+
+    # internal compatibility: a trailing marker in the value part (not
+    # documented, kept so that older scripts keep working)
+    expect_null(spec("arg=s?", "")$arg)
+    expect_equal(spec("arg=i+", "--arg --arg")$arg, 2L)
+
+    # "!" belongs to the names, not to the value part
+    expect_error(spec("arg=!", ""))
+})
+
+test_that("sub-arguments take the same markers as option names", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = function(s, argv) {
+        e = new.env()
+        argitect(s, "D.", envir = e, argv_str = argv)
+        e
+    }
+
+    # "!" logical, default FALSE
+    expect_equal(spec("arg=s%{name=s, verbose!}", "--arg name=x")$arg,
+        list(name = "x", verbose = FALSE))
+    expect_equal(spec("arg=s%{name=s, verbose!}", "--arg name=x verbose")$arg,
+        list(name = "x", verbose = TRUE))
+    expect_equal(spec("arg=s%{name=s, verbose!}", "--arg name=x no-verbose")$arg,
+        list(name = "x", verbose = FALSE))
+
+    # "?" optional
+    expect_equal(spec("arg=s%{name=s, note?=s}", "--arg name=x")$arg,
+        list(name = "x"))
+    expect_equal(spec("arg=s%{name=s, note?=s}", "--arg name=x note=hi")$arg,
+        list(name = "x", note = "hi"))
+
+    # "+" counting
+    expect_equal(spec("arg=s%{name=s, verbose+}", "--arg name=x")$arg,
+        list(name = "x", verbose = 0L))
+    expect_equal(spec("arg=s%{name=s, verbose+}", "--arg name=x verbose verbose")$arg,
+        list(name = "x", verbose = 2L))
+    expect_equal(spec("arg=s%{name=s, verbose+}", "--arg name=x verbose=3")$arg,
+        list(name = "x", verbose = 3L))
+
+    # complex types: "#" and "@" sub-arguments with a value range
+    e = spec("arg=%{tag=s#{}, bar=i@{2,4}}", "--arg tag=a.txt,b.txt bar=1-3")
+    expect_equal(e$arg, list(tag = c("a.txt", "b.txt"), bar = 1:3))
+})
+
+test_that("sub-argument names can be abbreviated and bundled", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = function(s, argv) {
+        e = new.env()
+        argitect(s, "D.", envir = e, argv_str = argv)
+        e
+    }
+
+    # a closed key set accepts a unique prefix of a sub-argument name
+    expect_equal(spec("arg=s%{name=s, verbose+}", "--arg nam=x")$arg,
+        list(name = "x", verbose = 0L))
+    expect_equal(spec("arg=s%{name=s, verbose+}", "--arg name=x verb")$arg,
+        list(name = "x", verbose = 1L))
+    expect_equal(spec("arg=s%{a|alpha=s, b=s}", "--arg alp=x b=y")$arg,
+        list(a = "x", b = "y"))
+
+    # an ambiguous prefix is reported
+    expect_error(spec("arg=s%{nam=s, name=s}", "--arg na=x"), "ambiguous")
+
+    # an unknown name gets a suggestion
+    expect_error(spec("arg=s%{name=s, verbose+}", "--arg nme=x"), "Did you mean 'name'")
+    expect_error(spec("arg=s%{name=s, verbose+}", "--arg name=x verbsoe"), "Did you mean 'verbose'")
+
+    # one-letter names can be bundled, e.g. "vvv" for a counting sub-argument
+    expect_equal(spec("arg=s%{name=s, verbose|v+}", "--arg name=x vvv")$arg,
+        list(name = "x", verbose = 3L))
+    expect_equal(spec("arg=s%{name=s, verbose|v+}", "--arg name=x vv")$arg,
+        list(name = "x", verbose = 2L))
+
+    # an open key set does not abbreviate (the token is a key of its own)
+    expect_error(spec("arg=s%{name=s,}", "--arg nam=x"), "Missing value")
+})
+
+test_that("the values of a sub-argument are split on whitespace", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = function(s, argv) {
+        e = new.env()
+        argitect(s, "D.", envir = e, argv_str = argv)
+        e
+    }
+
+    # "a b c" inside one quoted token becomes three values
+    expect_equal(spec("arg=s%{tag=s@}", '--arg "tag=a b c"')$arg,
+        list(tag = c("a", "b", "c")))
+    expect_equal(spec("arg=s%{tag=i@}", '--arg "tag=1 2 3"')$arg,
+        list(tag = 1:3))
+
+    # a scalar sub-argument keeps the spaces
+    expect_equal(spec("arg=s%{name=s}", '--arg "name=x y"')$arg,
+        list(name = "x y"))
+
+    # an exact count that does not match protects the whole value
+    expect_equal(spec("arg=s%{tag=s@{1}}", '--arg "tag=a b c"')$arg,
+        list(tag = "a b c"))
+
+    # an explicit value separator also protects it
+    e = new.env()
+    argitect("arg=s%{tag=s@}", "D.", envir = e, argv_str = '--arg "tag=a b c"',
+        value_sep = ";")
+    expect_equal(e$arg, list(tag = "a b c"))
+
+    # the top-level vectors are unchanged
+    expect_equal(spec("tag=s@", '--tag "a b c"')$tag, "a b c")
+})
+
+test_that("integer and numeric options accept Inf and -Inf", {
+    # Inf keeps the value as a double, an ordinary integer stays an integer
+    e = new.env()
+    argitect("x=i", "X.", envir = e, argv_str = "--x Inf")
+    expect_equal(e$x, Inf)
+
+    e = new.env()
+    argitect("x=i", "X.", envir = e, argv_str = "--x -inf")
+    expect_equal(e$x, -Inf)
+
+    e = new.env()
+    argitect("x=i", "X.", envir = e, argv_str = "--x 5")
+    expect_identical(e$x, 5L)
+
+    # any case, and the inline and numeric forms
+    for(v in c("Inf", "inf", "INF", "iNf", "+Inf")) {
+        e = new.env()
+        argitect("x=f", "X.", envir = e, argv_str = paste("--x", v))
+        expect_equal(e$x, Inf, info = v)
+    }
+    e = new.env()
+    argitect("x=i", "X.", envir = e, argv_str = "--x=-Inf")
+    expect_equal(e$x, -Inf)
+
+    # in a vector, and inside a hash sub-argument
+    e = new.env()
+    argitect("x=i@", "X.", envir = e, argv_str = "--x 1 -Inf 3")
+    expect_equal(e$x, c(1, -Inf, 3))
+
+    e = new.env()
+    argitect("arg=i%{tag=@}", "X.", envir = e, argv_str = "--arg tag=1,Inf")
+    expect_equal(e$arg$tag, c(1, Inf))
+
+    # from the environment and from a config file
+    Sys.setenv(ARGITECT_X = "Inf")
+    on.exit(Sys.unsetenv("ARGITECT_X"), add = TRUE)
+    e = new.env()
+    argitect("x=i", "X.", envir = e, argv_str = "@env")
+    expect_equal(e$x, Inf)
+
+    # a validity range still applies
+    e = new.env()
+    expect_error(argitect("x=i", "X.", envir = e, argv_str = "--x Infinity"),
+        "not a valid integer")
+
+    # Inf satisfies an unbounded upper limit, but not a finite one
+    e = new.env()
+    argitect("x=i", "X.", envir = e, argv_str = "--x Inf",
+        validate = list(x = validate_range(c(1, Inf))))
+    expect_equal(e$x, Inf)
+
+    e = new.env()
+    expect_error(argitect("x=i", "X.", envir = e, argv_str = "--x Inf",
+        validate = list(x = validate_range(c(1, 10)))), "should be between")
+})
+
+test_that("-Inf is told apart from an option name", {
+    # where a value is expected, -Inf is a value
+    e = new.env()
+    argitect("x=i", "X.", envir = e, argv_str = "--x -Inf")
+    expect_equal(e$x, -Inf)
+
+    e = new.env()
+    argitect("x=s", "X.", envir = e, argv_str = "--x -Inf")
+    expect_identical(e$x, "-Inf")
+
+    e = new.env()
+    argitect("tag=s@", "T.", envir = e, argv_str = "--tag a -Inf")
+    expect_identical(e$tag, c("a", "-Inf"))
+
+    # a numeric positional argument accepts it as a value
+    e = new.env()
+    argitect("p=i#", "P.", envir = e, argv_str = "-Inf")
+    expect_equal(e$p, -Inf)
+
+    # at the position of a new option it is an option name
+    e = new.env()
+    expect_error(argitect("x=i", "X.", envir = e, argv_str = "-Inf"),
+        "Unknown option: '-Inf'")
+    e = new.env()
+    expect_error(argitect("p=s#", "P.", envir = e, argv_str = "-Inf"),
+        "Unknown option: '-Inf'")
+
+    # a bundle of one-letter names is still split
+    e = new.env()
+    argitect("a!", "A.", "b!", "B.", "c!", "C.", envir = e, argv_str = "-abc")
+    expect_true(e$a); expect_true(e$b); expect_true(e$c)
 })

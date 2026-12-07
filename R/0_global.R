@@ -17,9 +17,9 @@
 #'
 #' @param ... Named options to set, or a single option name to get.
 #' @param RESET Whether to reset all options to their default values.
-#' @param READ.ONLY Passed to [`GlobalOptions::setGlobalOptions()`].
-#' @param LOCAL Passed to [`GlobalOptions::setGlobalOptions()`].
-#' @param ADD Passed to [`GlobalOptions::setGlobalOptions()`].
+#' @param READ.ONLY Passed to [`GlobalOptions::setGlobalOptions()`]. Please ignore.
+#' @param LOCAL Passed to [`GlobalOptions::setGlobalOptions()`]. Please ignore.
+#' @param ADD Passed to [`GlobalOptions::setGlobalOptions()`]. Please ignore.
 #'
 #' @details
 #' Supported options:
@@ -41,24 +41,25 @@
 #' - `help_style` The style of the help message: `"one-column"` or
 #'   `"two-column"`.
 #' - `help_width` The width of the help message, as a vector of one or two
-#'   numbers (default `c(90, 40)`). The first number is the total width; the
-#'   one-column style uses only it. The second number is the width of the
+#'   numbers (default `c(90, 40)`). The first number is the total width that the
+#'   one-column style uses only. The second number is the width of the
 #'   first (option) column used by the two-column style. Option names that are
 #'   too long are wrapped, and continuation lines are aligned with the second
 #'   option name.
 #' - `value_sep` The separator used to split multiple values inside a single
 #'   `name=value` pair for a vector sub-argument. The default `"auto"`
 #'   automatically detects the separator among `","`, `";"`, `":"`, `"|"` and
-#'   `"/"` by picking the one that satisfies the type and count constraints.
+#'   `"/"` (whitespace last) by picking the one that satisfies the type and
+#'   count constraints. In a shell, `;`, `|`, and whitespace are
+#'   metacharacters, so a value using one of them as the separator must be
+#'   quoted.
 #' - `env_prefix` The prefix of the environment variable of an argument
-#'   (default `"ARGITECT_"`); an argument `min_count` is read from
+#'   (default `"ARGITECT_"`), e.g. an argument `min_count` is read from
 #'   `ARGITECT_MIN_COUNT`. The lookup is case-insensitive.
-#' - `version_meta` Whether `--version` also prints the versions of R and of the
-#'   packages used by argitect (default `TRUE`).
-#' - `end_of_options` The token that terminates the parsing (default `"--"`);
-#'   everything after it is left to the script. Set it to `""` to disable the
-#'   terminator, or to another string (e.g. `"END"`) to use a different one;
-#'   the conventional `--` then becomes an ordinary (invalid) option name.
+#' - `end_of_options` The token that terminates the parsing (default `"--"`).
+#'   Everything after it is left to the script. Set it to `""` to disable the
+#'   terminator, or to another string (e.g. `"END"`) to use a different one,
+#'   then the conventional `--` then becomes an ordinary (invalid) option name.
 #'
 #' `argitect_options(...)` should be put before calling [`argitect()`] or [`sub_commands()`].
 #'
@@ -116,9 +117,6 @@ argitect_options = setGlobalOptions(
     "env_prefix" = list(.value = "ARGITECT_",
                         .length = 1,
                         .class = "character"),
-    "version_meta" = list(.value = TRUE,
-                          .length = 1,
-                          .class = "logical"),
     "end_of_options" = list(.value = "--",
                             .length = 1,
                             .class = "character"),

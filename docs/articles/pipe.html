@@ -34,11 +34,11 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/help.html">Customizing help messages</a></li>
-    <li><a class="dropdown-item" href="../articles/validate.html">Validate and transform option values</a></li>
-    <li><a class="dropdown-item" href="../articles/directive.html">Import and export directives</a></li>
-    <li><a class="dropdown-item" href="../articles/pipe.html">Reading from standard input</a></li>
-    <li><a class="dropdown-item" href="../articles/sub_commands.html">Dispatching to sub-commands</a></li>
+<li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
+    <li><a class="dropdown-item" href="../articles/validate.html">2. Validate and transform option values</a></li>
+    <li><a class="dropdown-item" href="../articles/directive.html">3. Import, export and template directives</a></li>
+    <li><a class="dropdown-item" href="../articles/sub_commands.html">4. Dispatching to sub-commands</a></li>
+    <li><a class="dropdown-item" href="../articles/pipe.html">5. Reading from standard input</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -64,7 +64,7 @@
       <h1>Reading from standard input</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-07</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/pipe.Rmd" class="external-link"><code>vignettes/pipe.Rmd</code></a></small>
       <div class="d-none name"><code>pipe.Rmd</code></div>
@@ -73,7 +73,7 @@
     
     
 <hr>
-<p>Reading from standard input fromm upstream command is basically to
+<p>Reading from standard input from upstream command is basically to
 deal with special flags. In the following example, the argument
 <code>input</code> expects a file or a flag representing standard
 input.</p>
@@ -90,13 +90,13 @@ input.</p>
 <span><span class="op">}</span></span></code></pre></div>
 <p>Then from command-line, standard input can be set via <code>-</code>
 or <code>stdin</code>:</p>
-<pre><code>~\&gt; echo hello | Rscript pipe.R --input -
-~\&gt; echo hello | Rscript pipe.R --input stdin</code></pre>
-<pre><code><span><span class="va">hello</span></span></code></pre>
+<pre><code>~\&gt; echo hello-world | Rscript pipe.R --input -
+~\&gt; echo hello-world | Rscript pipe.R --input stdin</code></pre>
+<pre><code><span><span class="va">hello</span><span class="op">-</span><span class="va">world</span></span></code></pre>
 <p>Which characters to be regarded as flags for standard input is
-determined by users. In the previous example, we use <code>-</code> and
-<code>stdin</code>. It is also OK to use something else such as
-<code>STDIN</code>, or <code>&lt;&gt;</code>.</p>
+determined by the script developer. In the previous example, we use
+<code>-</code> and <code>stdin</code>. It is also OK to use something
+else such as <code>STDIN</code>.</p>
 <p><code>input</code> can also be set as a positional argument, then no
 argument name is needed to specify in the command-line.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -110,31 +110,82 @@ argument name is needed to specify in the command-line.</p>
 <span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">input</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p><code>main.R</code> is the script we used in vignette <a href="sub_commands.html">Dispatching to sub-commands</a>.</p>
-<pre><code>~\&gt; cat main.R | Rscript pipe.R -
-~\&gt; cat main.R | Rscript pipe.R stdin</code></pre>
-<pre><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jokergoo/argitect" class="external-link">argitect</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/sub_commands.html">sub_commands</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"sub1.R"</span>, package <span class="op">=</span> <span class="st">"argitect"</span><span class="op">)</span>, <span class="st">"This is the description of sub command 1, which will be a long long long text."</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"sub2.R"</span>, package <span class="op">=</span> <span class="st">"argitect"</span><span class="op">)</span>, <span class="st">"This is the description of sub command 2, which will be a long long long text."</span></span>
-<span><span class="op">)</span></span></code></pre>
+<p>The file <a href="https://github.com/jokergoo/argitect/tree/main/vignettes" class="external-link"><code>conf.yaml</code></a>
+is in the same folder as this document.</p>
+<pre><code>~\&gt; cat conf.yaml | Rscript pipe.R -
+~\&gt; cat conf.yaml | Rscript pipe.R stdin</code></pre>
+<pre><code>number: 7
+cutoff: 0.5
+verbose: false
+tag: [x, yy, z]</code></pre>
 <p>If the input stream is in binary mode, simply add an open mode in
-<code><a href="https://rdrr.io/r/base/connections.html" class="external-link">file()</a></code>:</p>
+<code><a href="https://rdrr.io/r/base/connections.html" class="external-link">file()</a></code>, then it will create a connection receiving binary
+data from standard input.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/connections.html" class="external-link">file</a></span><span class="op">(</span><span class="st">"stdin"</span>, <span class="st">"rb"</span><span class="op">)</span></span></code></pre></div>
-<p>This will create a connection receiving binary data from standard
-input.</p>
+<p>The next is an example. <code>step1.R</code> writes the first four
+rows of the <code>iris</code> data frame in binary mode to the standard
+output.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># step1.R</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jokergoo/argitect" class="external-link">argitect</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"output=s"</span>, <span class="st">"Data"</span><span class="op">)</span> <span class="co"># accepts both path or stdin flag</span></span>
+<span></span>
+<span><span class="va">raw</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/serialize.html" class="external-link">serialize</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="op">]</span>, connection <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="kw">if</span><span class="op">(</span><span class="va">output</span> <span class="op">==</span> <span class="st">"-"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">writeBin</a></span><span class="op">(</span><span class="va">raw</span>, <span class="fu"><a href="https://rdrr.io/r/base/connections.html" class="external-link">pipe</a></span><span class="op">(</span><span class="st">"cat"</span>, <span class="st">"wb"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="co"># or writeBin(raw, file("/dev/stdout", "wb"))</span></span>
+<span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">raw</span>, <span class="va">output</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><code>step2.R</code> reads from standard input in binary mode.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># step2.R</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jokergoo/argitect" class="external-link">argitect</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"input=s"</span>, <span class="st">"Data"</span><span class="op">)</span> <span class="co"># accepts both path or stdin flag</span></span>
+<span></span>
+<span><span class="kw">if</span><span class="op">(</span><span class="va">input</span> <span class="op">==</span> <span class="st">"-"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">raw</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">readBin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/connections.html" class="external-link">file</a></span><span class="op">(</span><span class="st">"stdin"</span>, <span class="st">"rb"</span><span class="op">)</span>, what <span class="op">=</span> <span class="st">"raw"</span>, n <span class="op">=</span> <span class="fl">1e9</span><span class="op">)</span></span>
+<span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>    <span class="va">raw</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="va">input</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">df</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/serialize.html" class="external-link">unserialize</a></span><span class="op">(</span><span class="va">raw_data</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span></span></code></pre></div>
+<p>And pipe these two steps:</p>
+<pre><code>~\&gt; Rscript step1.R --output - | Rscript step2.R --input -</code></pre>
+<pre><code>  Sepal.Length Sepal.Width Petal.Length Petal.Width Species
+1          5.1         3.5          1.4         0.2  setosa
+2          4.9         3.0          1.4         0.2  setosa
+3          4.7         3.2          1.3         0.2  setosa
+4          4.6         3.1          1.5         0.2  setosa</code></pre>
 <p><br><br><br><br><br><br><br></p>
 <script>
 var elements = document.getElementsByTagName("pre");
 for(var i = 0; i < elements.length; i ++ ) {
-    if(!elements[i].hasAttribute("class")) {
-        code = elements[i].children[0];
-        code.style.color = "white";
-        code.style.background = "rgb(38,38,38)";
-        elements[i].style.background = "hsl(70, 0%, 15%)";
+    if(elements[i].hasAttribute("class")) continue;
+    // rmarkdown marks the tokens of a code block with <span class="...">, and
+    // those classes carry their own colour; drop them so that the text takes
+    // the colour of the block
+    var spans = elements[i].getElementsByTagName("span");
+    for(var j = 0; j < spans.length; j ++ ) {
+        spans[j].removeAttribute("class");
+        spans[j].removeAttribute("style");
     }
+    // the same for the <code> element and its inline styles
+    var codes = elements[i].getElementsByTagName("code");
+    for(var j = 0; j < codes.length; j ++ ) {
+        codes[j].removeAttribute("class");
+        codes[j].removeAttribute("style");
+    }
+    var codeEl = elements[i].children[0];
+    if(codeEl) {
+        codeEl.style.color = "white";
+        codeEl.style.background = "rgb(38,38,38)";
+    }
+    elements[i].style.color = "white";
+    elements[i].style.background = "hsl(70, 0%, 15%)";
 }
 </script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

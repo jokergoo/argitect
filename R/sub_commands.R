@@ -18,17 +18,11 @@
 #' @details
 #' The specification can be one of the following:
 #'
-#' 1. A vector with length a multiple of 2: `(script path, description, ...)`.
-#' 2. A vector with length a multiple of 3:
+#' 1. A vector with length a multiple of two: `(script path, description, ...)`.
+#' 2. A vector with length a multiple of three:
 #'    `(command, script path, description, ...)`.
 #' 3. A single string template where commands are marked by the template tag
 #'    (default `<CODE>`).
-#'
-#' The parent script understands one directive, `@wrapper[=file]`, which writes
-#' a shell wrapper that calls the parent script with all its arguments (it is
-#' listed in the help message, after the commands). The other directives
-#' (`@import*`, `@export*`, `@template*`, `@env`) belong to the sub-scripts,
-#' where they are supported exactly as in `argitect()`.
 #'
 #' For more details, please refer to the vignette.
 #'
@@ -408,7 +402,7 @@ print_help_msg_sub_commands = function(spec_info, file = stdout(), script_name =
         cat("  @wrapper[=file]      Write a shell wrapper script.\n", file = file)
         cat("\n", file = file)
         cat(format_text(paste0("Type `Rscript ", script_name,
-            " @wrapper=step` to write a shell wrapper script."), prefix = NULL),
+            " @wrapper=main` to write a shell wrapper script."), prefix = NULL),
             file = file)
         cat("\n", file = file)
 

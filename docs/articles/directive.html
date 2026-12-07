@@ -5,12 +5,12 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Import and export directives • argitect</title>
+<title>Import, export and template directives • argitect</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Import and export directives">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Import, export and template directives">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -34,11 +34,11 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/help.html">Customizing help messages</a></li>
-    <li><a class="dropdown-item" href="../articles/validate.html">Validate and transform option values</a></li>
-    <li><a class="dropdown-item" href="../articles/directive.html">Import and export directives</a></li>
-    <li><a class="dropdown-item" href="../articles/pipe.html">Reading from standard input</a></li>
-    <li><a class="dropdown-item" href="../articles/sub_commands.html">Dispatching to sub-commands</a></li>
+<li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
+    <li><a class="dropdown-item" href="../articles/validate.html">2. Validate and transform option values</a></li>
+    <li><a class="dropdown-item" href="../articles/directive.html">3. Import, export and template directives</a></li>
+    <li><a class="dropdown-item" href="../articles/sub_commands.html">4. Dispatching to sub-commands</a></li>
+    <li><a class="dropdown-item" href="../articles/pipe.html">5. Reading from standard input</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -61,10 +61,10 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Import and export directives</h1>
+      <h1>Import, export and template directives</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-07</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/directive.Rmd" class="external-link"><code>vignettes/directive.Rmd</code></a></small>
       <div class="d-none name"><code>directive.Rmd</code></div>
@@ -73,168 +73,292 @@
     
     
 <hr>
-<p>The command line of a script can become long when many parameters are
-used, and the exact set of values that produced a result is easy to
-lose. Besides the ordinary options, <strong>argitect</strong>
-understands a small set of <code>@</code> <em>directives</em> that read
-the values from a file, write them out, or describe the script for other
-tools.</p>
-<p>Every directive has the form <code>@name=file</code>, where
-<code>file</code> is a file name, or <code>-</code> and
-<code>stdin</code> for standard input, or <code>-</code> and
-<code>stdout</code> for standard output. An import needs a file, while
-the export, template and wrapper directives print to the terminal when
-no file is given (<code>@export_json</code>,
-<code>@template_galaxy</code>, <code>@wrapper</code>). The directives
-are stripped from the command line before the options are parsed, so
-they do not appear in the specification.</p>
-<p>A directive without a value (<code>@export</code>, <code>@env</code>,
-<code>@show</code>) is only taken when it is the last token and its name
-exactly matches a directive, so a value such as
-<code>--sample a @export</code> is unambiguous. Escape it
-(<code>'\@export'</code> in a shell) when the literal string is needed.
-Their names may be abbreviated as long as the abbreviation is unique
-(<code>@import_j=conf.json</code> is
-<code>@import_json=conf.json</code>), and <code>@show_directives</code>
-lists all of them:</p>
+<p>One of the major purpose of developing command-line interface is to
+integrate into automatic workflows. Besides the ordinary options,
+<strong>argitect</strong> supports a small set of <code>@</code>
+<em>directives</em> that read from a configuration file or from the
+system environment, export the complete set of configurations, and
+generate templates for commonly used workflow frameworks.</p>
+<p>For example, for the following specification,</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"counts=s#"</span>, <span class="st">"Count matrix."</span>,</span>
-<span>    <span class="st">"threads=i?"</span>, <span class="st">"Number of threads."</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jokergoo/argitect" class="external-link">argitect</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"counts=s#"</span>, <span class="st">"File of count matrix."</span>,</span>
+<span>    <span class="st">"threads=i"</span>, <span class="st">"Number of threads."</span>,</span>
+<span>    <span class="st">"genome=s"</span>,  <span class="st">"Reference genome."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"counts ="</span>, <span class="va">counts</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"threads ="</span>, <span class="va">threads</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"genome ="</span>, <span class="va">genome</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<p>all directives can be printed via:</p>
+<pre><code>Rscript foo.R @show_directives</code></pre>
 <pre><code>Directives
 
   @import_json=file  (alias: @import)
-      Read all parameters from a JSON file.
-
+      Read parameters from a JSON file (the command line wins).
   @import_yaml=file
-      Read all parameters from a YAML file.
-
+      Read parameters from a YAML file (the command line wins).
   @export_json[=file]  (alias: @export)
-      Write the effective parameters as JSON and stop.
-
+      Write the effective parameters as JSON.
   @export_yaml[=file]
-      Write the effective parameters as YAML and stop.
-
-  @template_json_schema[=file]
-      Write a JSON Schema of the parameters.
-
+      Write the effective parameters as YAML.
+  @env[=prefix]
+      Read parameters from system environment variables.
   @template_nf_core[=file]
       Write an nf-core style nextflow_schema.json.
-
   @template_galaxy[=file]
       Write a Galaxy tool wrapper.
-
   @template_snakemake[=file]
       Write a Snakemake rule skeleton.
-
   @template_nextflow[=file]
       Write a Nextflow process skeleton.
-
   @template_cwl[=file]
       Write a Common Workflow Language tool.
-
   @wrapper[=file]
       Write a shell wrapper script.
-
   @show_directives  (alias: @show)
       Show this message.
 
-  @env[=prefix]
-      Read parameters from environment variables.
-
-`file` is a path; `-`/`stdin` reads standard input and `-`/`stdout`
-writes standard output. An import needs a file, while the export,
-template and wrapper directives print to the terminal when no file is
-given. A directive without a value ('@export', '@env', '@show') is
-only recognised as the last token, and an escaped '\@export' is a
-plain string. Names with a value may be abbreviated as long as the
-abbreviation is unique.</code></pre>
+`file` is a path, `-`/`stdin` that reads standard input and `-`/`stdout` that
+writes standard output. An import needs a file, while the export, template and
+wrapper directives print to the terminal when no file is, given. A directive
+without a value ('@export', '@env', '@show') is, only recognised as the last
+token, and an escaped '\@export' is a, plain string. Names with a value may be
+abbreviated as long as the, abbreviation is unique.</code></pre>
 <div class="section level2">
-<h2 id="import-parameters">Import parameters<a class="anchor" aria-label="anchor" href="#import-parameters"></a>
+<h2 id="import-configurations-via-files">Import configurations via files<a class="anchor" aria-label="anchor" href="#import-configurations-via-files"></a>
 </h2>
-<p><code>@import_json=</code> and <code>@import_yaml=</code> read
-<em>all</em> parameters from one file, so that the script is called with
-a single argument. <code>@import=</code> is an alias of
-<code>@import_json=</code>.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jokergoo/argitect" class="external-link">argitect</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"counts=s#"</span>, <span class="st">"Count matrix."</span>,</span>
-<span>    <span class="st">"threads=i?"</span>, <span class="st">"Number of threads."</span>,</span>
-<span>    <span class="st">"genome=s?"</span>, <span class="st">"Reference genome."</span></span>
-<span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"counts"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"threads"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">threads</span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">get0</a></span><span class="op">(</span><span class="st">"genome"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">genome</span><span class="op">)</span></span></code></pre></div>
-<p>The file is a JSON object whose keys are the argument names:</p>
+<p>The command-line arguments can be presented in a JSON file or a YAML
+file, and imported by the <code>@import_json=</code> or
+<code>@import_yaml=</code> directives.</p>
+<p>In the JSON file, keys are the argument names:</p>
 <pre><code>{
   "counts": "counts.tsv",
   "threads": 8,
   "genome": "hg19"
 }</code></pre>
 <pre><code>~\&gt; Rscript foo.R @import_json=conf.json</code></pre>
-<pre><code>[1] "counts.tsv"
-[1] 8
-[1] "hg19"</code></pre>
+<pre><code><span><span class="va">counts</span> <span class="op">=</span> <span class="va">counts.tsv</span> </span>
+<span><span class="va">threads</span> <span class="op">=</span> <span class="fl">8</span> </span>
+<span><span class="va">genome</span> <span class="op">=</span> <span class="va">hg19</span> </span></code></pre>
 <p>A YAML file works in the same way:</p>
 <pre><code><span><span class="va">counts</span><span class="op">:</span> <span class="va">counts.tsv</span></span>
 <span><span class="va">threads</span><span class="op">:</span> <span class="fl">8</span></span>
 <span><span class="va">genome</span><span class="op">:</span> <span class="va">hg19</span></span></code></pre>
-<pre><code>[1] "counts.tsv"
-[1] 8
-[1] "hg19"</code></pre>
-<p>The values can also be piped into the script, which is convenient
-inside a workflow:</p>
-<pre><code>~\&gt; cat conf.json | Rscript foo.R @import_json=stdin</code></pre>
-<p>Note that an import replaces the whole command line: it must be the
-only argument besides other directives, and it also replaces the
-environment variables that <code><a href="../reference/argitect.html">argitect()</a></code> would otherwise
-consult.</p>
+<pre><code>~\&gt; Rscript foo.R @import_yaml=conf.yaml</code></pre>
+<pre><code><span><span class="va">counts</span> <span class="op">=</span> <span class="va">counts.tsv</span> </span>
+<span><span class="va">threads</span> <span class="op">=</span> <span class="fl">8</span> </span>
+<span><span class="va">genome</span> <span class="op">=</span> <span class="va">hg19</span> </span></code></pre>
+<p>The JSON and YAML syntax for different argument specifications are
+listed in the next table.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Specification</th>
+<th>JSON</th>
+<th>YAML</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>arg=i</code></td>
+<td><code>{"arg": 1}</code></td>
+<td><code>arg: 1</code></td>
+</tr>
+<tr class="even">
+<td><code>arg=i@</code></td>
+<td><code>{"arg": [1, 2]}</code></td>
+<td><code>arg: [1, 2]</code></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i@{x,y}</code></td>
+<td><code>{"arg": {"x": 1, "y": 2}}</code></td>
+<td><code>arg: {x: 1, "y": 2}</code></td>
+</tr>
+<tr class="even">
+<td><code>arg=i%</code></td>
+<td><code>{"arg": {"x": 1, "y": 2}}</code></td>
+<td><code>arg: {x: 1, "y": 2}</code></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i%{x=@,y!}</code></td>
+<td><code>{"arg": {"x": [1, 2], "y": true}}</code></td>
+<td><code>arg: {x: [1, 2], "y": true}</code></td>
+</tr>
+<tr class="even">
+<td><code>arg=i%{x=#{},y=s}</code></td>
+<td><code>{"arg": {"x": [1, 2], "y": "a"}}</code></td>
+<td><code>arg: {x: [1, 2], "y": "a"}</code></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i#{}</code></td>
+<td><code>{"arg": [1, 2]}</code></td>
+<td><code>arg: [1, 2]</code></td>
+</tr>
+<tr class="even">
+<td><code>verbose!</code></td>
+<td><code>{"verbose": true}</code></td>
+<td><code>verbose: true</code></td>
+</tr>
+<tr class="odd">
+<td><code>verbose+</code></td>
+<td><code>{"verbose": 2}</code></td>
+<td><code>verbose: 2</code></td>
+</tr>
+</tbody>
+</table>
+<p>The name for positional argument needs to be explicitely specified.
+Counting options should be specified as integers.</p>
+<p>In YAML, quote <code>y</code>, <code>Y</code>, <code>yes</code>,
+<code>no</code>, <code>on</code> and <code>off</code>, which YAML 1.1
+reads as logical values (a chromosome named <code>Y</code> is a common
+case).</p>
+<p>Individual options can be specified in the command-line which have
+higher priority than the one in the configuration file.</p>
+<pre><code>Rscript foo.R --threads 2 --genome mm10 @import_json=conf.json</code></pre>
+<pre><code><span><span class="va">counts</span> <span class="op">=</span> <span class="va">counts.tsv</span> </span>
+<span><span class="va">threads</span> <span class="op">=</span> <span class="fl">2</span> </span>
+<span><span class="va">genome</span> <span class="op">=</span> <span class="va">mm10</span> </span></code></pre>
+<p>The configuration file can be supplied from standard input.</p>
+<pre><code>~\&gt; cat conf.json | Rscript foo.R @import_json=-
+~\&gt; cat conf.json | Rscript foo.R @import_json=stdin</code></pre>
+</div>
+<div class="section level2">
+<h2 id="import-configurations-via-environment-variables">Import configurations via environment variables<a class="anchor" aria-label="anchor" href="#import-configurations-via-environment-variables"></a>
+</h2>
+<p>When directive <code>@env</code> is turned on, arguments are looked
+up from system environment variables. The variable names are encoded as
+<code>prefix_optname</code>. The default prefix is
+<code>ARGITECT_</code> and names for the environment variables are case
+insensitive. So for the previous example, in the command-line, it can be
+specified as:</p>
+<pre><code>~\&gt; export ARGITECT_COUNTS="count.txt" ARGITECT_THREADS=10 ARGITECT_GENOME=hg19
+~\&gt; Rscript foo.R @env</code></pre>
+<pre><code><span><span class="va">counts</span> <span class="op">=</span> <span class="va">count.txt</span> </span>
+<span><span class="va">threads</span> <span class="op">=</span> <span class="fl">10</span> </span>
+<span><span class="va">genome</span> <span class="op">=</span> <span class="va">hg19</span> </span></code></pre>
+<p>Individual options can also be specified to overwrite the ones from
+environment variables.</p>
+<pre><code>~\&gt; Rscript foo.R --threads 2 @env</code></pre>
+<p>Prefix can be set as a value after <code>@env</code>, or set in the R
+script by e.g. <code>argitect_options("env_prefix" = "APP_")</code>.</p>
+<pre><code>~\&gt; export APP_COUNTS="count.txt" APP_THREADS=10 APP_GENOME=hg19
+~\&gt; Rscript foo.R @env=APP</code></pre>
+<p>How to set the values of environment variables for different argument
+specifications are listed in the next table (assuming the prefix is
+<code>ARGITECT_</code>).</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Specification</th>
+<th>ENV</th>
+<th></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>arg=i</code></td>
+<td><code>ARGITECT_ARG=1</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>arg=i@</code></td>
+<td>
+<code>ARGITECT_ARG=1,2</code><br><code>ARGITECT_ARG=1 2</code>
+</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i@{x,y}</code></td>
+<td>
+<code>ARGITECT_ARG="x=1 y=2"</code><br><code>ARGITECT_ARG="x=1;y=2"</code>
+</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>arg=i%</code></td>
+<td><code>ARGITECT_ARG="x=1 y=2"</code></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i%{x=@,y!}</code></td>
+<td><code>ARGITECT_ARG="x=1,2 y=yes"</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>arg=i%{x=#{},y=s}</code></td>
+<td>
+<code>ARGITECT_ARG="x=1,2 y=a"</code><br><code>ARGITECT_ARG="1,2 y=a"</code><br><code>ARGITECT_ARG="1 2 y=a"</code>
+</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>arg=i#{}</code></td>
+<td>
+<code>ARGITECT_ARG="1,2"</code><br><code>ARGITECT_ARG="1 2"</code>
+</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>verbose!</code></td>
+<td>
+<code>ARGITECT_ARG=yes</code><br><code>ARGITECT_ARG=true</code>
+</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>verbose+</code></td>
+<td><code>ARGITECT_ARG=2</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Just be careful with those special characters in shell
+(<code>;</code>, <code>|</code>, and whitespace). If you want them to be
+normal characters, remember to quote the whole string.</p>
 </div>
 <div class="section level2">
 <h2 id="export-parameters">Export parameters<a class="anchor" aria-label="anchor" href="#export-parameters"></a>
 </h2>
-<p><code>@export_json=</code> and <code>@export_yaml=</code> write the
-<em>effective</em> values (from the command line, from the environment,
-or from the defaults) and stop the script. <code>@export=</code> is an
-alias of <code>@export_json=</code>.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"counts=s#"</span>, <span class="st">"Count matrix."</span>,</span>
-<span>    <span class="st">"threads=i?"</span>, <span class="st">"Number of threads."</span>,</span>
-<span>    <span class="st">"genome=s?"</span>, <span class="st">"Reference genome."</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<pre><code>~\&gt; Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export=params.json</code></pre>
+<p>All command-line options with their values (i.e. from the
+command-line, from the environment, or from the defaults) can be
+exported by directive <code>@export_json</code> and
+<code>@export_yaml</code>.</p>
+<pre><code>~\&gt; Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export_json=params.json</code></pre>
+<p>With no value after <code>@export_json</code> prints to the standard
+output.</p>
+<pre><code>~\&gt; Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export_json</code></pre>
 <pre><code>{
   "counts": "counts.tsv",
   "threads": 8,
   "genome": "hg19"
 }</code></pre>
-<p>The two directives are complementary: a run can be recorded and
-replayed verbatim, without editing the script:</p>
-<pre><code>[1] "counts.tsv"
-[1] 8
-[1] "hg19"</code></pre>
-<p>Because the export is a snapshot of the effective values, an optional
-argument that was not given appears as <code>null</code>, and it stays
-unset when the file is imported again.</p>
-<p>When no file is given, the values are printed to the terminal, which
-is the same as writing <code>@export=stdout</code>.</p>
+<p>Export in YAML format.</p>
+<pre><code>~\&gt; Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export_yaml</code></pre>
+<pre><code><span><span class="va">counts</span><span class="op">:</span> <span class="va">counts.tsv</span></span>
+<span><span class="va">threads</span><span class="op">:</span> <span class="fl">8</span></span>
+<span><span class="va">genome</span><span class="op">:</span> <span class="va">hg19</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="templates-for-workflow-frameworks">Templates for workflow frameworks<a class="anchor" aria-label="anchor" href="#templates-for-workflow-frameworks"></a>
 </h2>
-<p>The same specification can also describe the script to other tools.
-These directives need only the specification, so they are handled before
-any parsing and no option has to be given.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<p>To seamlessly integrate into morden workflow frameworks,
+<strong>argitect</strong> provides several <code>@template_*</code>
+directives to generate templates of configuration files. Validation can
+also be set in <code><a href="../reference/argitect.html">argitect()</a></code> so that ranges of values are also
+automatically generated in the configuration templates.</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"counts=s#"</span>, <span class="st">"Count matrix."</span>,</span>
-<span>    <span class="st">"outdir=s?"</span>, <span class="st">"Output directory."</span>,</span>
-<span>    <span class="st">"threads=i?"</span>, <span class="st">"Number of threads."</span>,</span>
-<span>    <span class="st">"genome=s?"</span>, <span class="st">"Reference genome."</span>,</span>
+<span>    <span class="st">"outdir?=s"</span>, <span class="st">"Output directory."</span>,</span>
+<span>    <span class="st">"threads?=i"</span>, <span class="st">"Number of threads."</span>,</span>
+<span>    <span class="st">"genome?=s"</span>, <span class="st">"Reference genome."</span>,</span>
 <span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>        counts  <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_file</a></span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">FALSE</span>, extensions <span class="op">=</span> <span class="st">".tsv"</span><span class="op">)</span>,</span>
 <span>        outdir  <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_dir</a></span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
@@ -243,52 +367,10 @@ any parsing and no option has to be given.</p>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
-<h3 id="json-schema">JSON Schema<a class="anchor" aria-label="anchor" href="#json-schema"></a>
-</h3>
-<p><code>@template_json_schema=</code> writes a JSON Schema of the
-parameters, which editors and continuous integration can use to validate
-the files read by <code>@import_json=</code>:</p>
-<pre><code>{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "tool",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "counts"
-  ],
-  "properties": {
-    "counts": {
-      "description": "Count matrix.",
-      "type": "string"
-    },
-    "outdir": {
-      "description": "Output directory.",
-      "type": "string"
-    },
-    "threads": {
-      "description": "Number of threads.",
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 64
-    },
-    "genome": {
-      "description": "Reference genome.",
-      "type": "string",
-      "enum": [
-        "hg19",
-        "hg38",
-        "mm10"
-      ]
-    }
-  }
-}</code></pre>
-</div>
-<div class="section level3">
 <h3 id="nf-core-schema">nf-core schema<a class="anchor" aria-label="anchor" href="#nf-core-schema"></a>
 </h3>
 <p><code>@template_nf_core=</code> writes the same information in the
-layout of an nf-core <code>nextflow_schema.json</code>, where the
-arguments are grouped into <code>$defs</code> sections:</p>
+layout of an nf-core <code>nextflow_schema.json</code>:</p>
 <pre><code>{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/nextflow_schema.json",
@@ -435,19 +517,35 @@ so they are left for the user to complete. What the templates do provide
 is a starting point whose argument names, types, defaults and
 constraints always agree with the parser, because both are generated
 from the same specification.</p>
+<p><br><br><br><br><br></p>
+<script>
+var elements = document.getElementsByTagName("pre");
+for(var i = 0; i < elements.length; i ++ ) {
+    if(elements[i].hasAttribute("class")) continue;
+    // rmarkdown marks the tokens of a code block with <span class="...">, and
+    // those classes carry their own colour; drop them so that the text takes
+    // the colour of the block
+    var spans = elements[i].getElementsByTagName("span");
+    for(var j = 0; j < spans.length; j ++ ) {
+        spans[j].removeAttribute("class");
+        spans[j].removeAttribute("style");
+    }
+    // the same for the <code> element and its inline styles
+    var codes = elements[i].getElementsByTagName("code");
+    for(var j = 0; j < codes.length; j ++ ) {
+        codes[j].removeAttribute("class");
+        codes[j].removeAttribute("style");
+    }
+    var codeEl = elements[i].children[0];
+    if(codeEl) {
+        codeEl.style.color = "white";
+        codeEl.style.background = "rgb(38,38,38)";
+    }
+    elements[i].style.color = "white";
+    elements[i].style.background = "hsl(70, 0%, 15%)";
+}
+</script>
 </div>
-</div>
-<div class="section level2">
-<h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a>
-</h2>
-<ul>
-<li>
-<code><a href="../articles/validate.html">vignette("validate", package = "argitect")</a></code> for
-validating and transforming the values before they are exported.</li>
-<li>
-<code><a href="../articles/argitect.html">vignette("argitect", package = "argitect")</a></code> for the
-specification language.</li>
-</ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

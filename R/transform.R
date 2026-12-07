@@ -65,13 +65,6 @@ has_wildcard = function(x) {
 #' @description
 #' `argitect(transform = ...)` takes a named list of transform functions, one
 #' for each argument, that are called after parsing and before validation.
-#' They are meant for rewriting a value that is more convenient to type on the
-#' command line into the value that the analysis needs, such as a wildcard
-#' that stands for a set of files or an abbreviated range that stands for a
-#' list of chromosomes.
-#'
-#' A transform is called as `f(name, value)` and returns the new value of that
-#' argument. The functions below create such transforms.
 #'
 #' @param extensions Only keep files with these extensions, e.g. `c(".bam",
 #'   ".cram")`. `NULL` keeps everything.
@@ -83,45 +76,61 @@ has_wildcard = function(x) {
 #' @return A function to be used in the `transform` list of [`argitect()`].
 #'
 #' @details
-#' `transform_glob()` expands shell wildcards (`"*"`, `"?"`, `"[...]"`) into
-#' the matching file names with [`Sys.glob()`]; values without a wildcard are
-#' kept as they are (whether they exist is checked by [`validate_file()`]).
-#' `transform_range()` expands `"1-7"` into `1, 2, ..., 7` and `"chr1-chr7"`
-#' into `chr1, ..., chr7`; anything else is kept as it is, so names such as
-#' `"X"`, `"chrM"` or `"HLA-A"` are never touched. A reversed range (`"7-1"`)
-#' and leading zeros (`"01-07"`) are accepted. For an integer or numeric vector
-#' (`foo=i@`), the range is expanded during parsing, so `--foo 1-10` gives
-#' `1:10` with or without `transform_range()`.
+#' 
+#' ## Range transform
+#' 
+#' - `transform_glob()` expands shell wildcards (`"*"`, `"?"`, `"[...]"`) into
+#'   the matching file names with [`Sys.glob()`]; values without a wildcard are
+#'   kept as they are (whether they exist is checked by [`validate_file()`]).
+#' - `transform_range()` expands `"1-7"` into `1, 2, ..., 7` and `"chr1-chr7"`
+#'   into `chr1, ..., chr7`. A reversed range (`"7-1"`)
+#'   and leading zeros (`"01-07"`) are accepted. For an integer or numeric vector
+#'   (`foo=i@`), the range is expanded during parsing, so `--foo 1-10` gives
+#'   `1:10` with or without `transform_range()`.
 #'
+#' ## Text transform
+#' 
+#' - `transform_add_prefix()` prepends `prefix` to the values that do not
+#'   start with it already (`ignore.case` makes the check case-insensitive),
+#' - `transform_upper()` and `transform_lower()` change the case,
+#' - `transform_trim()` removes surrounding whitespace,
+#' - `transform_replace()` substitutes a regular expression,
+#' - `transform_normalize_path()` turns paths into absolute ones (paths that
+#'   do not exist are returned unchanged); `transform_sort()` and
+#' - `transform_unique()` sort and deduplicate; 
+#' - `transform_chr_sort()` sorts
+#'   chromosomes in the conventional genomic order (`1, 2, ..., 10, X, Y, M`,
+#'   with the `prefix` allowed and stripped case-insensitively, and the remaining
+#'   names afterwards), where `prefix` is `"chr"` by default.
+#' 
 #' An argument can have more than one transform: `transform_compose()` chains
 #' them in the order given, e.g.
-#' `transform = list(name = transform_compose(transform_trim(), transform_upper()))`
+#' 
+#' ```
+#' transform = list(
+#'     name = transform_compose(
+#'         transform_trim(), 
+#'         transform_upper()
+#'     )
+#' )
+#' ```
+#' 
 #' applies `transform_trim()` first and `transform_upper()` second. Several
 #' entries with the same name in the list (`list(name = f1, name = f2)`) are
 #' also applied in order, but `transform_compose()` is clearer.
 #'
-#' The remaining transforms work on the text of the values:
-#' `transform_upper()` and `transform_lower()` change the case,
-#' `transform_trim()` removes surrounding whitespace,
-#' `transform_replace()` substitutes a regular expression,
-#' `transform_normalize_path()` turns paths into absolute ones (paths that
-#' do not exist are returned unchanged); `transform_sort()` and
-#' `transform_unique()` sort and deduplicate; `transform_chr_sort()` sorts
-#' chromosomes in the conventional genomic order (`1, 2, ..., 10, X, Y, M`,
-#' with the `prefix` allowed and stripped case-insensitively, and the remaining
-#' names afterwards), where `prefix` is `"chr"` by default.
-#'
 #' @examples
 #' # range expansion
 #' e = new.env()
-#' argitect("chr=s@", "Chromosomes.", envir = e, argv_str = "--chr 1-3 X",
+#' argitect("chr=s@", "Chromosomes.", 
+#'     envir = e, argv_str = "--chr 1-3 X",
 #'     transform = list(chr = transform_range()))
 #' e$chr
 #'
-#' # wildcard expansion (here against the current directory)
+#' # wildcard expansion (here against the current directory, no R script)
 #' e = new.env()
-#' argitect("input=s@", "Input files.", envir = e,
-#'     argv_str = "--input *.R",
+#' argitect("input=s@", "Input files.", 
+#'     envir = e, argv_str = "--input *.R",
 #'     transform = list(input = transform_glob(must_match = FALSE)))
 #' e$input
 #'
@@ -163,8 +172,12 @@ regex_escape = function(x) {
     gsub("([][{}()*+?.^$|\\\\])", "\\\\\\1", x)
 }
 
-#' @param prefix For `transform_range()` and `transform_chr_sort()`, the prefix
-#'   of a chromosome name (default `"chr"`). It is matched case-insensitively
+#' @param ignore.case For `transform_add_prefix()`, whether the prefix is
+#'   matched case-insensitively; the values that already start with it are then
+#'   rewritten with the prefix as it is given here (`"CHR1"` becomes `"chr1"`).
+#' @param prefix For `transform_add_prefix()`, `transform_range()` and
+#'   `transform_chr_sort()`, the prefix
+#'   of a chromosome name (or more general, the sequence name, default `"chr"`). It is matched case-insensitively
 #'   in `transform_range()` and can be set to another value (e.g. `"chrom"`) or
 #'   to `""` for a genome whose chromosomes have no prefix.
 #'
@@ -207,6 +220,26 @@ transform_upper = function() {
     function(name, value) {
         if(is.null(value)) return(NULL)
         toupper(value)
+    }
+}
+
+#' @rdname transform
+#' @export
+transform_add_prefix = function(prefix, ignore.case = FALSE) {
+    force(prefix); force(ignore.case)
+    n = nchar(prefix)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        head = substr(value, 1, n)
+        has = if(ignore.case) tolower(head) == tolower(prefix) else head == prefix
+        # a value that already starts with the prefix is rewritten with the
+        # prefix given here, so ignore.case = TRUE also normalises its case
+        if(ignore.case) {
+            ifelse(has, paste0(prefix, substring(value, n + 1)),
+                        paste0(prefix, value))
+        } else {
+            ifelse(has, value, paste0(prefix, value))
+        }
     }
 }
 

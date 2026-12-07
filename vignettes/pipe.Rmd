@@ -2,10 +2,7 @@
 title: "Reading from standard input"
 author: "Zuguang Gu (guzuguang@suat-sz.edu.cn)"
 date: '`r Sys.Date()`'
-output:
-  html_document:
-    fig_caption: true
-    toc: false
+output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Reading from standard input}
   %\VignetteEngine{knitr::rmarkdown}
@@ -30,7 +27,7 @@ options(cli.num_colors = 1)
 ------------------------------------------------------------------------
 
 
-Reading from standard input fromm upstream command is basically to deal with special flags.
+Reading from standard input from upstream command is basically to deal with special flags.
 In the following example, the argument `input` expects a file or a flag representing standard input.
 
 ```r
@@ -49,17 +46,17 @@ if(input %in% c("-", "stdin")) {
 Then from command-line, standard input can be set via `-` or `stdin`:
 
 ```
-~\> echo hello | Rscript pipe.R --input -
-~\> echo hello | Rscript pipe.R --input stdin
+~\> echo hello-world | Rscript pipe.R --input -
+~\> echo hello-world | Rscript pipe.R --input stdin
 ```
 
 ```{r, echo = FALSE}
 f = system.file("extdata", "pipe.R", package = "argitect")
-cat(system(paste0("echo hello | Rscript '", f, "' --input -"), intern = TRUE), sep = "\n")
+cat(system(paste0("echo hello-world | Rscript '", f, "' --input -"), intern = TRUE), sep = "\n")
 ```
 
-Which characters to be regarded as flags for standard input is determined by users. In the previous
-example, we use `-` and `stdin`. It is also OK to use something else such as `STDIN`, or `<>`. 
+Which characters to be regarded as flags for standard input is determined by the script developer. In the previous
+example, we use `-` and `stdin`. It is also OK to use something else such as `STDIN`. 
 
 
 `input` can also be set as a positional argument, then no argument name is
@@ -78,25 +75,71 @@ if(input %in% c("-", "stdin")) {
 }
 ```
 
-`main.R` is the script we used in vignette [Dispatching to sub-commands](sub_commands.html).
+The file [`conf.yaml`](https://github.com/jokergoo/argitect/tree/main/vignettes) is in the same folder as this document.
 
 ```
-~\> cat main.R | Rscript pipe.R -
-~\> cat main.R | Rscript pipe.R stdin
+~\> cat conf.yaml | Rscript pipe.R -
+~\> cat conf.yaml | Rscript pipe.R stdin
 ```
 
 ```{r, echo = FALSE}
 f = system.file("extdata", "pipe2.R", package = "argitect")
-cat(system(paste0("cat main.R | Rscript '", f, "' stdin"), intern = TRUE), sep = "\n")
+cat(system(paste0("cat conf.yaml | Rscript '", f, "' stdin"), intern = TRUE), sep = "\n")
 ```
 
-If the input stream is in binary mode,  simply add an open mode in `file()`:
+If the input stream is in binary mode, simply add an open mode in `file()`, then it will create a connection receiving binary data from standard input.
 
 ```r
 file("stdin", "rb")
 ```
 
-This will create a connection receiving binary data from standard input.
+The next is an example. `step1.R` writes the first four rows of the `iris` data frame in binary mode to the standard output.
+
+
+```r
+# step1.R
+library(argitect)
+
+argitect("output=s", "Data") # accepts both path or stdin flag
+
+raw = serialize(iris[1:4, ], connection = NULL)
+if(output == "-") {
+    writeBin(raw, pipe("cat", "wb"))
+    # or writeBin(raw, file("/dev/stdout", "wb"))
+} else {
+    saveRDS(raw, output)
+}
+```
+
+`step2.R` reads from standard input in binary mode.
+
+```r
+# step2.R
+library(argitect)
+
+argitect("input=s", "Data") # accepts both path or stdin flag
+
+if(input == "-") {
+    raw = readBin(file("stdin", "rb"), what = "raw", n = 1e9)
+} else {
+    raw = readRDS(input)
+}
+df = unserialize(raw_data)
+print(df)
+```
+
+And pipe these two steps:
+
+```
+~\> Rscript step1.R --output - | Rscript step2.R --input -
+```
+
+```{r, echo = FALSE}
+f1 = system.file("extdata", "step1.R", package = "argitect")
+f2 = system.file("extdata", "step2.R", package = "argitect")
+cat(system(paste0("Rscript '", f1, "' --output - | Rscript '", f2, "' --input -"), intern = TRUE), sep = "\n")
+```
+
 
 <br>
 <br>
@@ -105,15 +148,33 @@ This will create a connection receiving binary data from standard input.
 <br>
 <br>
 <br>
+
+
 
 <script>
 var elements = document.getElementsByTagName("pre");
 for(var i = 0; i < elements.length; i ++ ) {
-    if(!elements[i].hasAttribute("class")) {
-        code = elements[i].children[0];
-        code.style.color = "white";
-        code.style.background = "rgb(38,38,38)";
-        elements[i].style.background = "hsl(70, 0%, 15%)";
+    if(elements[i].hasAttribute("class")) continue;
+    // rmarkdown marks the tokens of a code block with <span class="...">, and
+    // those classes carry their own colour; drop them so that the text takes
+    // the colour of the block
+    var spans = elements[i].getElementsByTagName("span");
+    for(var j = 0; j < spans.length; j ++ ) {
+        spans[j].removeAttribute("class");
+        spans[j].removeAttribute("style");
     }
+    // the same for the <code> element and its inline styles
+    var codes = elements[i].getElementsByTagName("code");
+    for(var j = 0; j < codes.length; j ++ ) {
+        codes[j].removeAttribute("class");
+        codes[j].removeAttribute("style");
+    }
+    var codeEl = elements[i].children[0];
+    if(codeEl) {
+        codeEl.style.color = "white";
+        codeEl.style.background = "rgb(38,38,38)";
+    }
+    elements[i].style.color = "white";
+    elements[i].style.background = "hsl(70, 0%, 15%)";
 }
 </script>

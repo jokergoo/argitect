@@ -132,8 +132,7 @@ test_that("version message prints the VERSION variable", {
     e = new.env(); e$VERSION = "1.2.3"
     old = options(cli.num_colors = 1); on.exit(options(old))
     out = capture.output(argitect("tag=i", "T.", envir = e, argv_str = "--version"))
-    # the second line is the version metadata
-    expect_identical(out[1], "1.2.3")
+    expect_identical(out, paste0("1.2.3, under R ", as.character(getRversion())))
 })
 
 
@@ -159,7 +158,7 @@ test_that("sub-command help matches the expected format", {
         "Directives:",
         "  @wrapper[=file]      Write a shell wrapper script.",
         "",
-        "Type `Rscript foo.R @wrapper=step` to write a shell wrapper script."
+        "Type `Rscript foo.R @wrapper=main` to write a shell wrapper script."
     )
     expect_identical(out, expected)
 })
@@ -274,11 +273,14 @@ test_that("sub-argument help text via name$sub is rendered", {
     expect_true(any(grepl("name2 in foo.", out, fixed = TRUE)))
 
     # declared sub-args: documented ones show a description, the rest show only type
+    # (and the missing descriptions are reported as a warning)
     e = new.env()
-    out2 = capture.output(argitect(
-        "foo=i%{name1, name2, name3}", "This is foo.",
-        "foo$name1", "name1 in foo.",
-        envir = e, argv_str = "--help"))
+    expect_warning(
+        out2 <- capture.output(argitect(
+            "foo=i%{name1, name2, name3}", "This is foo.",
+            "foo$name1", "name1 in foo.",
+            envir = e, argv_str = "--help")),
+        "no documented description")
     out2 = strip_trailing(out2)
     expect_true(any(out2 == "    name1 integer"))
     expect_true(any(out2 == "    name2 integer"))
@@ -714,4 +716,121 @@ test_that("there is a blank line before help_foot", {
         expect_true(length(k) == 1)
         expect_true(k > 1 && out[k - 1] == "")
     }
+})
+
+test_that("the default of a named vector or hash is shown as name=value", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    help_text = function(defaults, ...) {
+        e = list2env(defaults)
+        out = capture.output(argitect(..., envir = e, argv_str = "--help"))
+        paste(out, collapse = "\n")
+    }
+
+    # a fixed key set (@{...}) keeps the names
+    h = help_text(list(number = c(foo = 1L, bar = 2L)),
+        "number=i@{foo,bar}", "Number of items.")
+    expect_match(h, "[default: foo=1, bar=2]", fixed = TRUE)
+
+    # the same for a positional key set and for a character value
+    h = help_text(list(file = c(foo = "a", bar = "b")),
+        "file=s#{foo,bar}", "Input files.")
+    expect_match(h, "[default: foo=a, bar=b]", fixed = TRUE)
+
+    # a hash is written as pairs, and a multi-valued element is bracketed
+    h = help_text(list(x = list(a = 1L, b = 2L)), "x=i%{a=i, b=i}", "Hash.")
+    expect_match(h, "[default: a=1, b=2]", fixed = TRUE)
+    h = help_text(list(y = list(tag = c("a", "b"), n = 1L)),
+        "y=s%{tag=s@, n=i}", "Hash with a vector.")
+    expect_match(h, "[default: tag=[a, b], n=1]", fixed = TRUE)
+
+    # an unnamed vector is unchanged
+    h = help_text(list(tag = c("a", "b")), "tag=s@", "Plain.")
+    expect_match(h, "[default: a, b]", fixed = TRUE)
+})
+
+test_that("the two-column help respects the total width", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = list(
+        "number|a|b|c|d|e|f|g|h|i|j|k|l|m|n=i", "Number of items. Number of items. Number of items.",
+        "cutoff=f", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering.",
+        "verbose!", "Print messages. Print messages. Print messages. Print messages.")
+
+    widest = function(hw, style = "two-column") {
+        out = capture.output(do.call(argitect, c(spec, list(envir = new.env(),
+            argv_str = "--help", help_style = style, help_width = hw))))
+        max(nchar(sub("\\s+$", "", out)))
+    }
+
+    # help_width = c(total, first column): nothing is wider than the total
+    expect_lte(widest(c(90, 50)), 90)
+    expect_lte(widest(c(100, 40)), 100)
+    expect_lte(widest(c(80, 30)), 80)
+    expect_lte(widest(c(120, 60)), 120)
+    expect_lte(widest(60, "one-column"), 60)
+})
+
+test_that("a long default value is shortened in the help message", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    help_text = function(defaults, ...) {
+        e = list2env(defaults)
+        paste(capture.output(argitect(..., envir = e, argv_str = "--help")), collapse = "\n")
+    }
+
+    # a long vector shows its first two and last two elements
+    h = help_text(list(arg = 1:100), "arg=i@", "Long vector.")
+    expect_match(h, "[default: 1, 2, ..., 99, 100]", fixed = TRUE)
+
+    # short values are shown in full
+    h = help_text(list(arg = 1:6), "arg=i@", "Six.")
+    expect_match(h, "[default: 1, 2, 3, 4, 5, 6]", fixed = TRUE)
+
+    # the names of a named vector are kept
+    h = help_text(list(chr = stats::setNames(letters, letters)), "chr=s@", "Named.")
+    expect_match(h, "[default: a=a, b=b, ..., y=y, z=z]", fixed = TRUE)
+
+    # a hash with many keys, and a hash with a long element
+    h = help_text(list(h = stats::setNames(as.list(1:8), letters[1:8])),
+        "h=i%{a=i, b=i, c=i, d=i, e=i, f=i, g=i, h=i}", "Hash.")
+    expect_match(h, "[default: a=1, b=2, ..., g=7, h=8]", fixed = TRUE)
+    h = help_text(list(hvec = list(tag = 1:100, n = 1L)), "hvec=s%{tag=i@, n=i}", "Hash.")
+    expect_match(h, "[default: tag=[1, 2, ..., 99, 100], n=1]", fixed = TRUE)
+
+    # the whole help message stays within the help width
+    h = help_text(list(arg = 1:100), "arg=i@", "Long vector.", help_width = c(90, 40))
+    expect_lte(max(nchar(sub("\\s+$", "", strsplit(h, "\n")[[1]]))), 90)
+})
+
+test_that("the template two-column style respects help_width[2]", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    tpl = paste0(
+        "Usage: Rscript foo.R [options]\n\n",
+        "Single-value options:\n",
+        "  <number|size|count|quantity=i> This is a count. This is a count. This is a count.\n",
+        "  <cutoff=f> This is a cutoff. This is a cutoff. This is a cutoff.\n")
+
+    out = capture.output(argitect(tpl, help_width = c(90, 40), argv_str = "--help"))
+    out = sub("\\s+$", "", out)
+
+    # the option column never exceeds help_width[2], so the long name list is
+    # wrapped onto a continuation line
+    starts = grep("^  --number", out)
+    expect_length(starts, 1)
+    line = out[starts]
+    col = regexpr("This is a count", line)[1]
+    expect_lte(col - 1, 2 + 40 + 4)
+
+    # the long name list is wrapped onto a continuation line
+    expect_match(out[starts + 1], "^  -")
+    expect_match(out[starts + 1], "integer")
+
+    # nothing is wider than the total width
+    expect_lte(max(nchar(out)), 90)
+
+    # an explicit total width is respected as well
+    out = capture.output(argitect(tpl, help_width = c(70, 30), argv_str = "--help"))
+    expect_lte(max(nchar(sub("\\s+$", "", out))), 70)
 })

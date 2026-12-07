@@ -7,43 +7,6 @@ for checks that depend on the meaning of a value (is it an allowed
 genome build? does the file exist? are two options mutually exclusive?)
 rather than on its type.
 
-Several validators can be combined for one argument with
-`validate_compose()`: they are checked in the order given, and the first
-failure is reported, e.g.
-`list(input = validate_compose(validate_file(extensions = ".bam"), validate_exclude("sam")))`.
-
-An entry named after an argument is called with that argument's value.
-An entry without a name (or with the name `""`) is a cross-argument
-check that is not tied to a single option: `validate_one_of()`,
-`validate_exclude()` and the other validators that look at several
-options belong there, e.g. `list(validate_one_of(c("vcf", "bam")))`.
-
-A validator that only looks at its own argument has the signature
-`function(name, value)`, where `name` is the argument name and `value`
-is the value of that argument (the parsed value, or its default). A
-cross-argument validator adds a third parameter, `values`, a named list
-of the values of all arguments. `values` holds the effective values (a
-default is used when an argument was not given), and it carries a
-`"given"` attribute with the names of the arguments that were given
-explicitly on the command line, in the environment, or in a
-configuration file. `validate_exclude()` decides presence from that
-attribute, so that a value that only comes from a default does not
-count: `--foo a` is fine when `bar` has a default and `--foo` and
-`--bar` exclude each other, and only an explicitly given `--bar`
-conflicts.
-
-The other validators use the effective value instead. A variable in the
-calling environment gives the argument a default: a concrete value (a
-scalar, a vector or a list) counts as present, while a variable that is
-`NULL` makes the argument truly optional and counts as absent, exactly
-like a trailing `?`. So `--bar b` satisfies `validate_pair("foo")` when
-`foo` has a concrete default, but not when `foo` is `NULL`.
-
-A validator returns `NULL`, `TRUE` or a length-zero vector when the
-value is acceptable. Any other return value is used as the error
-message, so a validator has complete freedom over the wording. The
-`validate_*()` functions below create such validators.
-
 ## Usage
 
 ``` r
@@ -57,7 +20,9 @@ validate_file(must_exist = TRUE, extensions = NULL, readable = TRUE)
 
 validate_dir(must_exist = TRUE, create = FALSE)
 
-validate_pair(other)
+validate_group(names)
+
+validate_pair(names)
 
 validate_exclude(other)
 
@@ -121,11 +86,16 @@ validate_bed(
 
   Whether to create the directory when it is missing.
 
+- names:
+
+  The argument names for `validate_group()` (the option the validator is
+  attached to may be included, e.g.
+  `a = validate_group(c("a", "b", "c"))`) and for `validate_one_of()`.
+
 - other:
 
-  The name of the other argument (for `validate_pair()`,
-  `validate_exclude()`, `validate_dependencies()`, `validate_le()` and
-  `validate_ge()`).
+  The name of the other argument (for `validate_exclude()`,
+  `validate_dependencies()`, `validate_le()` and `validate_ge()`).
 
 - sep:
 
@@ -133,10 +103,6 @@ validate_bed(
   regions. For `validate_table()`, the column separator passed to
   [`read.table()`](https://rdrr.io/r/utils/read.table.html) (default
   `"\t"`).
-
-- names:
-
-  The argument names for `validate_one_of()`.
 
 - ...:
 
@@ -180,25 +146,67 @@ A function to be used in the `validate` list of
 
 ## Details
 
-`validate_enum()` checks that all values are in `all`;
-`validate_range()` checks that they lie inside `range`;
-`validate_pattern()` checks a regular expression; `validate_file()` and
-`validate_dir()` check paths (existence, readability, extension) and can
-create the directory; `validate_pair()` requires two options to be given
-together; `validate_exclude()` forbids giving them together;
-`validate_dependencies()` requires `other` to be given whenever this one
-is (but not the other way around); `validate_le()` and `validate_ge()`
-compare this value with another argument; `validate_one_of()` requires
-at least one of the named arguments to be set;
-`validate_genomic_regions()` checks that the value looks like a genomic
-region (`"chr1"`, `"chr1:1000"`, `"chr1:1000-2000"`, `"chr1:1000-"`,
-`"chr1:-2000"`), without changing its storage (it stays a character).
-`validate_table()` checks that a table has the required columns with the
-expected types (it reads the table with
-[`read.table()`](https://rdrr.io/r/utils/read.table.html), the arguments
-of which can be given, e.g. `quote` or `comment.char`), and
-`validate_bed()` checks the first records of a BED file (at least three
-columns, numeric coordinates in order, and a valid strand).
+### Addressing a key of a hash
+
+A validator named `"arg$key"` is applied to one key of a hash, using the
+same syntax as the `"arg$key"` specifications that describe the keys:
+
+    argitect(
+        "arg=i%{a=i, b=i}", "Hash.",
+        validate = list(
+            "arg$a" = validate_range(c(1, 10)),
+            "arg$b" = validate_enum(c(1, 2, 3))
+        )
+    )
+
+The message names the key, e.g.
+`Option '--arg$a' should be between 1 and 10`. This works for a declared
+key set and for a free hash (`arg=i%`), and for scalar, positional and
+vector sub-arguments; a key that is not given is skipped, like an
+argument that is not given. The name without `$` (`list(arg = ...)`)
+still addresses the whole hash, whose value is a list.
+
+### Single option validator
+
+- `validate_enum()` checks that all values are in `all`;
+
+- `validate_range()` checks that they lie inside `range`;
+
+- `validate_pattern()` checks a regular expression; `validate_file()`
+  and
+
+- `validate_dir()` check paths (existence, readability, extension) and
+  can create the directory;
+
+- `validate_genomic_regions()` checks that the value looks like a
+  genomic region (`"chr1"`, `"chr1:1000"`, `"chr1:1000-2000"`,
+  `"chr1:1000-"`, `"chr1:-2000"`), without changing its storage (it
+  stays a character).
+
+- `validate_table()` checks that a table has the required columns with
+  the expected types (it reads the table with
+  [`read.table()`](https://rdrr.io/r/utils/read.table.html), the
+  arguments of which can be given, e.g. `quote` or `comment.char`),;
+
+- `validate_bed()` checks the first records of a BED file (at least
+  three columns, numeric coordinates in order, and a valid strand).
+
+### Cross-argument validator
+
+- `validate_group()` requires a group of options to be given together
+  (the group is the argument the validator is attached to plus `names`,
+  so `a = validate_group(c("a", "b", "c"))` and
+  `a = validate_group(c("b", "c"))` both make `a`, `b` and `c` go
+  together);
+
+- `validate_exclude()` forbids giving them together;
+
+- `validate_dependencies()` requires `other` to be given whenever this
+  one is (but not the other way around);
+
+- `validate_le()` and `validate_ge()` compare this value with another
+  argument; `validate_one_of()` requires at least one of the named
+  arguments to be set;
 
 ## Examples
 
@@ -214,11 +222,13 @@ argitect(
     )
 )
 
-# a hand-written validator returns a message, or NULL
-e = new.env()
-try(argitect("size=i", "Size.", envir = e, argv_str = "--size 100",
-    validate = list(size = function(name, value) {
-        if(value > 10) paste0("--", name, " must be <= 10 (got ", value, ").")
-    })))
-#> Error : --size must be <= 10 (got 100).
+# an invalid value is reported (here wrapped in try() so that the example
+# does not stop with an error)
+try(argitect(
+    "genome=s", "Reference genome.",
+    envir = new.env(), argv_str = "--genome hg100",
+    validate = list(genome = validate_enum(c("hg19", "hg38")))
+))
+#> Error : Option '--genome' should be one of: hg19, hg38 (got 'hg100'). Did you
+#> mean 'hg19'?
 ```

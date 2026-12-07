@@ -11,12 +11,36 @@ arguments.
 ``` r
 
 argitect(
-    "number=i", "Number of items.",
-    "cutoff=f", "Cutoff for filtering results.",
-    "verbose!", "Print messages.",
-    "file=s#",  "Input file."
+    "number=i", "Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose!", "Print messages. Print messages. Print messages. Print messages. Print messages.",
+    "file=s#",  "Input file. Input file. Input file. Input file. Input file. Input file. Input file. Input file."
 )
 ```
+
+    Usage: Rscript foo.R [options] [file]
+
+    Options:
+      --number, -n integer
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. 
+      --cutoff, -c numeric
+        Cutoff for filtering results. Cutoff for filtering results. Cutoff for
+        filtering results. Cutoff for filtering results. 
+      --verbose, --no-verbose
+        Print messages. Print messages. Print messages. Print messages. Print
+        messages.
+        [default: off] 
+      <file> character
+        Input file. Input file. Input file. Input file. Input file. Input file.
+        Input file. Input file. 
+      --help, -h
+        Print help message and exit. 
+      --version
+        Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
 
 For each argument, it prints the full argumnet name (as well as the
 alias names if they are provided), the data mode, the flag letter (if
@@ -27,35 +51,15 @@ specified in [`argitect()`](../reference/argitect.md).
 
 Two additional arguments `help` and `verbose` are inserted to the end.
 
-    Usage: Rscript foo.R [options] [file]
-
-    Options:
-      --number, -n integer
-        Number of items. 
-      --cutoff, -c numeric
-        Cutoff for filtering results. 
-      --verbose, --no-verbose
-        Print messages.
-        [default: off] 
-      <file> character
-        Input file. 
-      --help, -h
-        Print help message and exit. 
-      --version
-        Print version information and exit. 
-
-    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
-    parameters and integrating into workflow frameworks.
-
 For the vector or hash arguments, the data mode text is adjusted
 accordingly.
 
 ``` r
 
 argitect(
-    "number=i@", "Number of items.",
-    "cutoff=f%", "Cutoff for filtering results.",
-    "file=s#{}", "Input files."
+    "number=i@", "Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f%", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "file=s#{}", "Input file. Input file. Input file. Input file. Input file. Input file. Input file. Input file."
 )
 ```
 
@@ -63,11 +67,14 @@ argitect(
 
     Options:
       --number, -n [integer, ...]
-        Number of items. 
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. 
       --cutoff, -c {name=numeric, ...}
-        Cutoff for filtering results. 
+        Cutoff for filtering results. Cutoff for filtering results. Cutoff for
+        filtering results. Cutoff for filtering results. 
       <file> [character, ...]
-        Input files. 
+        Input file. Input file. Input file. Input file. Input file. Input file.
+        Input file. Input file. 
       --help, -h
         Print help message and exit. 
       --version, -v
@@ -82,10 +89,10 @@ to the data mode text.
 ``` r
 
 argitect(
-    "number1=i@{2,3}", "Number of items.",
-    "number2=i@{,3}",  "Number of items.",
-    "number3=i@{2,}",  "Number of items.",
-    "file=s#{3}",      "Input files."
+    "number1=i@{2,3}", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "number2=i@{,3}",  "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "number3=i@{2,}",  "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "file=s#{3}",      "Input files. Input files. Input files. Input files. Input files. Input files."
 )
 ```
 
@@ -93,13 +100,17 @@ argitect(
 
     Options:
       --number1 [integer, 2-3]
-        Number of items. 
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. Number of items. 
       --number2 [integer, 1-3]
-        Number of items. 
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. Number of items. 
       --number3 [integer, 2+]
-        Number of items. 
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. Number of items. 
       <file> [character, 3]
-        Input files. 
+        Input files. Input files. Input files. Input files. Input files. Input
+        files. 
       --help, -h
         Print help message and exit. 
       --version, -v
@@ -113,9 +124,9 @@ For `@` and `#`, a pre-defined set of names can be added.
 ``` r
 
 argitect(
-    "number1=i@{foo,bar}",  "Number of items.",
-    "number2=i@{foo,bar,}", "Number of items.",
-    "file=s#{foo,bar}",     "Input files."
+    "number1=i@{foo,bar}",  "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "number2=i@{foo,bar,}", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "file=s#{foo,bar}",     "Input files. Input files. Input files. Input files. Input files. Input files."
 )
 ```
 
@@ -123,11 +134,14 @@ argitect(
 
     Options:
       --number1 [foo=integer, bar=integer]
-        Number of items. 
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. Number of items. 
       --number2 [foo=integer, bar=integer, ...]
-        Number of items. 
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. Number of items. 
       <file> [<foo>=character, <bar>=character]
-        Input files. 
+        Input files. Input files. Input files. Input files. Input files. Input
+        files. 
       --help, -h
         Print help message and exit. 
       --version, -v
@@ -137,7 +151,7 @@ argitect(
     parameters and integrating into workflow frameworks.
 
 For `%` with pre-defined names, see [Documenting
-sub-arguments](#Documenting_sub-arguments) section.
+sub-arguments](#documenting_sub-arguments) section.
 
 If default values for some arguments are already provided, they are also
 added to the help message.
@@ -145,13 +159,13 @@ added to the help message.
 ``` r
 
 number = 2L
-cutoff = 0.05
+cutoff = c(a = 0.05, b = 0.01)
 file = "foo.txt"
 argitect(
-    "number=i", "Number of items.",
-    "cutoff=f", "Cutoff for filtering results.",
-    "verbose!", "Print messages.",
-    "file=s#",  "Input file."
+    "number=i", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f@{a,b}", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose!", "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
+    "file=s#",  "Input file. Input file. Input file. Input file. Input file. Input file. Input file. Input file. Input file."
 )
 ```
 
@@ -159,16 +173,20 @@ argitect(
 
     Options:
       --number, -n integer
-        Number of items.
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. Number of items.
         [default: 2] 
-      --cutoff, -c numeric
-        Cutoff for filtering results.
-        [default: 0.05] 
+      --cutoff, -c [a=numeric, b=numeric]
+        Cutoff for filtering results. Cutoff for filtering results. Cutoff for
+        filtering results. Cutoff for filtering results.
+        [default: a=0.05, b=0.01] 
       --verbose, --no-verbose
-        Print messages.
+        Print messages. Print messages. Print messages. Print messages. Print
+        messages. Print messages.
         [default: off] 
       <file> character
-        Input file.
+        Input file. Input file. Input file. Input file. Input file. Input file.
+        Input file. Input file. Input file.
         [default: foo.txt] 
       --help, -h
         Print help message and exit. 
@@ -180,16 +198,16 @@ argitect(
 
 ## One-column and two-column styles
 
-The default style is one-column. `help_style` can be set to `two-column`
-so that in the two-column layout, argument names are in the left column
-and descriptions are in the second column.
+The default style is one-column. `help_style` can be set to
+`"two-column"` so that in the two-column layout, argument names are in
+the left column and descriptions are in the second column.
 
 ``` r
 
 argitect(
-    "number=i@", "Number of items.",
-    "cutoff=f@", "Cutoff for filtering results.",
-    "verbose!", "Print messages.",
+    "number=i@", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f@", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose!",  "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
     help_style = "two-column"
 )
 ```
@@ -197,9 +215,13 @@ argitect(
     Usage: Rscript foo.R [options]
 
     Options:
-      --number, -n [integer, ...]    Number of items. 
-      --cutoff, -c [numeric, ...]    Cutoff for filtering results. 
-      --verbose, --no-verbose        Print messages.                               
+      --number, -n [integer, ...]    Number of items. Number of items. Number of items.
+                                     Number of items. Number of items. Number of items. 
+      --cutoff, -c [numeric, ...]    Cutoff for filtering results. Cutoff for filtering
+                                     results. Cutoff for filtering results. Cutoff for
+                                     filtering results. 
+      --verbose, --no-verbose        Print messages. Print messages. Print messages.
+                                     Print messages. Print messages. Print messages.                               
                                      [default: off] 
       --help, -h                     Print help message and exit. 
       --version                      Print version information and exit. 
@@ -207,7 +229,39 @@ argitect(
     Type `Rscript foo.R @show` to show a list of directives for reading, exporting
     parameters and integrating into workflow frameworks.
 
-The style can also be set globally:
+When the option names are too many, they are automatically wrapped into
+lines and aligned by the second alias option name.
+
+``` r
+
+argitect(
+    "number|size|count|quantity=i@", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f@", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose|info|message!",  "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
+    help_style = "two-column")
+```
+
+    Usage: Rscript foo.R [options]
+
+    Options:
+      --number, --size,                      Number of items. Number of items. Number of
+                --count,                     items. Number of items. Number of items.
+                --quantity,                  Number of items.
+                -n, -s, -q [integer, ...] 
+      --cutoff [numeric, ...]                Cutoff for filtering results. Cutoff for
+                                             filtering results. Cutoff for filtering
+                                             results. Cutoff for filtering results. 
+      --verbose, --info,                     Print messages. Print messages. Print
+                 --message, -i,              messages. Print messages. Print messages.
+                 -m, --no-verbose            Print messages.                                       
+                                             [default: off] 
+      --help, -h                             Print help message and exit. 
+      --version                              Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
+The two-column style can be set globally:
 
 ``` r
 
@@ -221,9 +275,9 @@ two-column style.
 ``` r
 
 argitect(
-    "number|a|b|c|d|e|f|g|h|i|j|k|l|m|n=i", "Number of items.",
-    "cutoff=f", "Cutoff for filtering results.",
-    "verbose!", "Print messages.",
+    "number|a|b|c|d|e|f|g|h|i|j|k|l|m|n=i", "Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose!", "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
     help_style = "two-column",
     help_width = c(90, 50)
 )
@@ -232,10 +286,16 @@ argitect(
     Usage: Rscript foo.R [options]
 
     Options:
-      --number, -a, -b, -c, -d, -e, -f, -g, -h,    Number of items.
-                -i, -j, -k, -l, -m, -n integer 
-      --cutoff numeric                             Cutoff for filtering results. 
-      --verbose, --no-verbose                      Print messages.                                             
+      --number, -a, -b, -c, -d, -e, -f, -g, -h,    Number of items. Number of items.
+                -i, -j, -k, -l, -m, -n integer     Number of items. Number of items.
+                                                   Number of items. 
+      --cutoff numeric                             Cutoff for filtering results. Cutoff
+                                                   for filtering results. Cutoff for
+                                                   filtering results. Cutoff for
+                                                   filtering results. 
+      --verbose, --no-verbose                      Print messages. Print messages. Print
+                                                   messages. Print messages. Print
+                                                   messages. Print messages.                                             
                                                    [default: off] 
       --help                                       Print help message and exit. 
       --version                                    Print version information and exit. 
@@ -254,33 +314,37 @@ separator line but with no other argument.
 ``` r
 
 argitect(
-    "number=i", "Number of items.",
+    "number=i", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
 
     "-------", "Binary options:",
-    "verbose!", "Print messages.",
-    "quiet!", "Print nothing.",
+    "verbose!", "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
+    "quiet!",   "Print nothing. Print nothing. Print nothing. Print nothing. Print nothing. Print nothing. Print nothing.",
 
     "-------", "Other options:",
-    "cutoff=f", "Cutoff for filtering results."
+    "cutoff=f", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results."
 )
 ```
 
     Usage: Rscript foo.R [options]
 
       --number, -n integer
-        Number of items. 
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. Number of items. 
 
     Binary options:
       --verbose, --no-verbose
-        Print messages.
+        Print messages. Print messages. Print messages. Print messages. Print
+        messages. Print messages.
         [default: off] 
       --quiet, -q, --no-quiet
-        Print nothing.
+        Print nothing. Print nothing. Print nothing. Print nothing. Print nothing.
+        Print nothing. Print nothing.
         [default: off] 
 
     Other options:
       --cutoff, -c numeric
-        Cutoff for filtering results. 
+        Cutoff for filtering results. Cutoff for filtering results. Cutoff for
+        filtering results. Cutoff for filtering results. 
       --help, -h
         Print help message and exit. 
       --version
@@ -291,15 +355,16 @@ argitect(
 
 ## Documenting sub-arguments
 
-For a hash, the description of each sub-argument can be supplied with an
-extra specification in the form `parent$sub`:
+For a hash (a named list), the description of each sub-argument can be
+supplied with an extra specification in the form `parent$sub`:
 
 ``` r
 
 argitect(
-    "arg=i%{foo, bar}", "This is a hash option.",
-    "arg$foo", "The foo part.",  # only for documenting
-    "arg$bar", "The bar part."   # only for documenting
+    "arg=i%{foo, bar}", "This is a hash option. This is a hash option. This is a hash option. This is a hash option.",
+    # only for documenting
+    "arg$foo", "The foo part. The foo part. The foo part. The foo part. The foo part. The foo part. The foo part.",  
+    "arg$bar", "The bar part. The bar part. The bar part. The bar part. The bar part. The bar part. The bar part."
 )
 ```
 
@@ -307,13 +372,16 @@ argitect(
 
     Options:
       --arg, -a {foo=integer, bar=integer}
-        This is a hash option.
+        This is a hash option. This is a hash option. This is a hash option. This is
+        a hash option.
 
         Sub named options:
         foo integer
-            The foo part.
+            The foo part. The foo part. The foo part. The foo part. The foo part.
+            The foo part. The foo part.
         bar integer
-            The bar part. 
+            The bar part. The bar part. The bar part. The bar part. The bar part.
+            The bar part. The bar part. 
       --help, -h
         Print help message and exit. 
       --version, -v
@@ -327,10 +395,12 @@ adjusted.
 
 ``` r
 
+# also with a default value
+arg = list(foo = 2:3, bar = 4:6)
 argitect(
-    "arg=%{foo=i@{2,3}, bar=f@{,2}}", "This is a hash option.",
-    "arg$foo", "The foo part.",
-    "arg$bar", "The bar part."
+    "arg=%{foo=i@{2,3}, bar=f@{,2}}", "This is a hash option. This is a hash option. This is a hash option. This is a hash option. This is a hash option.",
+    "arg$foo", "The foo part. The foo part. The foo part. The foo part. The foo part. The foo part. The foo part.",
+    "arg$bar", "The bar part. The bar part. The bar part. The bar part. The bar part. The bar part. The bar part."
 )
 ```
 
@@ -338,13 +408,17 @@ argitect(
 
     Options:
       --arg, -a {foo=[integer, 2-3], bar=[numeric, 1-2]}
-        This is a hash option.
+        This is a hash option. This is a hash option. This is a hash option. This is
+        a hash option. This is a hash option.
+        [default: foo=[2, 3], bar=[4, 5, 6]]
 
         Sub named options:
         foo [integer, 2-3]
-            The foo part.
+            The foo part. The foo part. The foo part. The foo part. The foo part.
+            The foo part. The foo part.
         bar [numeric, 1-2]
-            The bar part. 
+            The bar part. The bar part. The bar part. The bar part. The bar part.
+            The bar part. The bar part. 
       --help, -h
         Print help message and exit. 
       --version, -v
@@ -353,10 +427,52 @@ argitect(
     Type `Rscript foo.R @show` to show a list of directives for reading, exporting
     parameters and integrating into workflow frameworks.
 
+The two-column style:
+
+``` r
+
+# also with a default value
+arg = list(foo = 2:3, bar = 4:6)
+argitect(
+    "arg=%{foo=i@{2,3}, bar=f@{,2}}", "This is a hash option. This is a hash option. This is a hash option. This is a hash option. This is a hash option.",
+    "arg$foo", "The foo part. The foo part. The foo part. The foo part. The foo part. The foo part. The foo part.",
+    "arg$bar", "The bar part. The bar part. The bar part. The bar part. The bar part. The bar part. The bar part.",
+    help_style = "two-column"
+)
+```
+
+    Usage: Rscript foo.R [options]
+
+    Options:
+      --arg, -a {foo=[integer, 2-3],    This is a hash option. This is a hash option.
+                 bar=[numeric, 1-2]}    This is a hash option. This is a hash option.
+                                        This is a hash option.                                  
+                                        [default: foo=[2, 3], bar=[4, 5, 6]]                                  
+                                        Sub named options:
+                                        foo=[int, 2-3] The foo part. The foo part. The
+                                                       foo part. The foo part. The foo
+                                                       part. The foo part. The foo part.
+                                        bar=[num, 1-2] The bar part. The bar part. The
+                                                       bar part. The bar part. The bar
+                                                       part. The bar part. The bar part. 
+      --help, -h                        Print help message and exit. 
+      --version, -v                     Print version information and exit. 
+
+    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+    parameters and integrating into workflow frameworks.
+
+Note only `%` has sub-arguments. `@` and `#` have named vector as
+values.
+
 ## Template
 
 A single string is treated as a template, where each command is marked
-by the `template_tag` (default `<CODE>`).
+by the `argitect_options("template_tag")` (default `<CODE>`).
+
+The width of the argument column is computed per section, so arguments
+that are not separated by a blank line are aligned together. If enough
+space is preserved before the second line of the description text block,
+the text is automatically aligned.
 
 ``` r
 
@@ -366,14 +482,16 @@ This is a demonstration of using a template as the option specification.
 Usage: Rscript foo.R [options]
 
 Binary options
-  <verbose!> Whether to show messages
-  <quiet!> A non-sense option
+  <verbose!> Whether to show messages. Whether to show messages. Whether to show messages. Whether to show messages. Whether to show messages.
+  <quiet!> A non-sense option. A non-sense option. A non-sense option. A non-sense option. 
+     A non-sense option. A non-sense option.
 
 Single-value options:
-  <count=i> This is a count. This is a count.
-  <number=f> This is a number. This is a number.
+  <number|size|count|quantity=i> This is a count. This is a count. This is a count. This is a count. 
+          This is a count. This is a count. This is a count.
+  <cutoff=f> This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff.
 
-Questions, please contact your.name@email
+Questions, please please please please please please please please contact your.name@email.
 ")
 ```
 
@@ -382,59 +500,54 @@ Questions, please contact your.name@email
     Usage: Rscript foo.R [options] 
      
     Binary options 
-      --verbose, --no-verbose    Whether to show messages
-      --quiet, -q, --no-quiet    A non-sense option
+      --verbose, --no-verbose    Whether to show messages. Whether to show messages.
+                                 Whether to show messages. Whether to show messages.
+                                 Whether to show messages.
+      --quiet, --no-quiet        A non-sense option. A non-sense option. A non-sense
+                                 option. A non-sense option.  A non-sense option. A
+                                 non-sense option.
      
     Single-value options: 
-      --count, -c integer     This is a count. This is a count.
-      --number, -n numeric    This is a number. This is a number.
+      --number, --size, --count, --quantity       This is a count. This is a count.
+      -n, -s integer                              This is a count. This is a count.
+                                                  This is a count. This is a count.
+                                                  This is a count.
+      --cutoff numeric                            This is a cutoff. This is a
+                                                  cutoff. This is a cutoff. This is
+                                                  a cutoff. This is a cutoff. This
+                                                  is a cutoff. This is a cutoff.
      
-    Questions, please contact your.name@email 
+    Questions, please please please please please please please please contact
+    your.name@email. 
 
 Template allows `{{...}}` to contain executable code to interpolate and
-to insert into the template.
+to insert into the template. The **cli** package can be used here to add
+more text effects.
 
 ``` r
 
 argitect("
+{{ rule(center = 'TITLE', line = '~-', line_col = 'blue', width = 60) }}
 This is a demonstration of using a template as the option specification.
 
 Usage: Rscript foo.R [options]
 
 {{ cli_h2('Binary options') }}
-  <verbose!> Whether to show messages
-  <quiet!> A non-sense option
+    <verbose!> Whether to show messages. Whether to show messages. Whether to show messages. Whether to show messages. Whether to show messages.
+  <quiet!> A non-sense option. A non-sense option. A non-sense option. A non-sense option. 
+     A non-sense option. A non-sense option.
 
-Single-value options:
-  <count=i> This is a count. This is a count.
-  <number=f> This is a number. This is a number.
+{{ bg_cyan('Single-value options') }}
+  <number|size|count|quantity=i> This is a count. This is a count. This is a count. This is a count. This is a count. This is a count. This is a count.
+  <cutoff=f> This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff.
 
-Questions, please contact {{ col_magenta(style_underline(style_italic('your.name@email'))) }}
+{{ boxx('By Zuguang Gu', border_style = 'double') }}
+
+Questions, please please please please please please please please please please contact {{ col_magenta(style_underline(style_italic('your.name@email'))) }}.
 ")
 ```
 
 ![](output.png)
-
-The width of the argument column is computed per section, so arguments
-that are not separated by a blank line are aligned together.
-
-If enough space is preserved before the second line of the description
-text block, the text is automatically aligned.
-
-``` r
-
-argitect("
-Usage: Rscript foo.R [options]
-
-  <count=i@{2,}> This is a count. This is a count. This is a count.
-         This is a count. This is a count.
-")
-```
-
-    Usage: Rscript foo.R [options] 
-     
-      --count, -c [integer, 2+]    This is a count. This is a count. This is a
-                                   count. This is a count. This is a count.
 
 ## Head and foot
 
@@ -444,19 +557,21 @@ list, in the template as well as in the generated layout.
 ``` r
 
 argitect(
-    help_head = "This is the head of the help message.",
-    "number=i", "Number of items.",
-    help_foot = "This is the foot of the help message."
+    help_head = "This is the head of the help message. This is the head of the help message. This is the head of the help message.",
+    "number=i", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    help_foot = "This is the foot of the help message. This is the foot of the help message. This is the foot of the help message."
 )
 ```
 
-    This is the head of the help message.
+    This is the head of the help message. This is the head of the help message. This
+    is the head of the help message.
 
     Usage: Rscript foo.R [options]
 
     Options:
       --number, -n integer
-        Number of items. 
+        Number of items. Number of items. Number of items. Number of items. Number
+        of items. Number of items. 
       --help, -h
         Print help message and exit. 
       --version, -v
@@ -465,7 +580,8 @@ argitect(
     Type `Rscript foo.R @show` to show a list of directives for reading, exporting
     parameters and integrating into workflow frameworks.
 
-    This is the foot of the help message.
+    This is the foot of the help message. This is the foot of the help message. This
+    is the foot of the help message.
 
 ## –-help and –-version
 
@@ -482,8 +598,7 @@ argitect(
 
     ~\> Rscript foo.R --version
 
-    0.0.1
-    R 4.6.0; argitect 0.2.0; GlobalOptions 0.1.4; cli 3.6.6; glue 1.8.1
+    0.0.1, under R 4.6.0
 
 Their help message can be self-defined.
 
@@ -491,7 +606,7 @@ Their help message can be self-defined.
 
 argitect(
     "size=i", "Size.",
-    "help!", "Help!",
+    "help!", "Help me if you can, I'm feeling down, And I do appreciate you being 'round, Help me get my feet back on the ground, Won't you please, please help me?",
     "version!", "Print version number."
 )
 ```
@@ -502,7 +617,8 @@ argitect(
       --size, -s integer
         Size. 
       --help, -h, --no-help
-        Help!
+        Help me if you can, I'm feeling down, And I do appreciate you being 'round,
+        Help me get my feet back on the ground, Won't you please, please help me?
         [default: off] 
       --version, -v, --no-version
         Print version number.

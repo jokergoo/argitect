@@ -9,31 +9,30 @@
 #   @import_yaml=conf.yaml
 #   @export=params.json       (same as @export_json)
 #   @export_yaml=params.yaml
-#   @template_json_schema=schema.json
+#   @template_nf_core=nextflow_schema.json
 #   @template_galaxy=tool.xml
 #   @template_snakemake=rule.smk
 #   @template_nextflow=main.nf
 
 # canonical name, alias, description
 DIRECTIVE_INFO = data.frame(
-    name = c("import_json", "import_yaml", "export_json", "export_yaml",
-             "template_json_schema", "template_nf_core", "template_galaxy",
+    name = c("import_json", "import_yaml", "export_json", "export_yaml", "env",
+             "template_nf_core", "template_galaxy",
              "template_snakemake", "template_nextflow", "template_cwl",
-             "wrapper", "show_directives", "env"),
-    alias = c("import", "", "export", "", "", "", "", "", "", "", "", "show", ""),
-    desc = c("Read all parameters from a JSON file.",
-             "Read all parameters from a YAML file.",
-             "Write the effective parameters as JSON and stop.",
-             "Write the effective parameters as YAML and stop.",
-             "Write a JSON Schema of the parameters.",
+             "wrapper", "show_directives"),
+    alias = c("import", "", "export", "", "", "", "", "", "", "", "", "show"),
+    desc = c("Read parameters from a JSON file (the command line wins).",
+             "Read parameters from a YAML file (the command line wins).",
+             "Write the effective parameters as JSON.",
+             "Write the effective parameters as YAML.",
+             "Read parameters from system environment variables.",
              "Write an nf-core style nextflow_schema.json.",
              "Write a Galaxy tool wrapper.",
              "Write a Snakemake rule skeleton.",
              "Write a Nextflow process skeleton.",
              "Write a Common Workflow Language tool.",
              "Write a shell wrapper script.",
-             "Show this message.",
-             "Read parameters from environment variables."),
+             "Show this message."),
     stringsAsFactors = FALSE
 )
 
@@ -70,16 +69,17 @@ print_directives = function(file = stdout()) {
         }
         if(nzchar(al)) lab = paste0(lab, "  (alias: @", al, ")")
         cat("  ", lab, "\n", sep = "", file = file)
-        cat("      ", DIRECTIVE_INFO$desc[i], "\n\n", sep = "", file = file)
+        cat("      ", DIRECTIVE_INFO$desc[i], "\n", sep = "", file = file)
     }
-    cat("`file` is a path; `-`/`stdin` reads standard input and `-`/`stdout`",
-        "\nwrites standard output. An import needs a file, while the export,",
-        "\ntemplate and wrapper directives print to the terminal when no file is",
-        "\ngiven. A directive without a value ('@export', '@env', '@show') is",
-        "\nonly recognised as the last token, and an escaped '\\@export' is a",
-        "\nplain string. Names with a value may be abbreviated as long as the",
-        "\nabbreviation is unique.\n",
-        sep = "", file = file)
+    foot = paste0(format_text(
+"`file` is a path, `-`/`stdin` that reads standard input and `-`/`stdout`
+that writes standard output. An import needs a file, while the export,
+template and wrapper directives print to the terminal when no file is,
+given. A directive without a value ('@export', '@env', '@show') is,
+only recognised as the last token, and an escaped '\\@export' is a,
+plain string. Names with a value may be abbreviated as long as the,
+abbreviation is unique.", prefix = NULL))
+    cat("\n", foot, "\n", sep = "", file = file)
     invisible(NULL)
 }
 
@@ -293,23 +293,6 @@ schema_property = function(a) {
     }
     if(a$has_default && !is.null(a$default)) p$default = a$default
     p
-}
-
-template_json_schema = function(arguments) {
-    props = list()
-    required = character(0)
-    for(a in arguments) {
-        nm = a$arg_name[1]
-        if(nm %in% DEFAULT_ARGUMENTS) next
-        props[[nm]] = schema_property(a)
-        if(a$is_mandatory) required = c(required, nm)
-    }
-    schema = list(`$schema` = "https://json-schema.org/draft/2020-12/schema",
-                  title = tool_name(), type = "object",
-                  additionalProperties = FALSE)
-    if(length(required)) schema$required = as.list(unname(required))
-    schema$properties = props
-    as.character(jsonlite::toJSON(schema, auto_unbox = TRUE, pretty = TRUE, null = "null"))
 }
 
 # nf-core style nextflow_schema.json: "$defs" groups plus "allOf"
@@ -593,7 +576,6 @@ template_cwl = function(arguments) {
 # generate one template as a string
 template_output = function(arguments, kind) {
     switch(kind,
-        json_schema = template_json_schema(arguments),
         nf_core = template_nf_core(arguments),
         cwl = template_cwl(arguments),
         wrapper = template_wrapper(arguments),

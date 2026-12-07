@@ -3,10 +3,11 @@
 ------------------------------------------------------------------------
 
 **argitect** (a phonetic approximation of “architect”) is a pure-R
-command-line argument parser. It reimplements the functionality of the
-Perl module [**Getopt::Long**](https://metacpan.org/pod/Getopt::Long)
-without any external dependency, and additionally supports positional
-arguments and flexible help messages.
+command-line argument parser. aims to build architecture of command-line
+options. It reimplements the functionality of the Perl module
+[**Getopt::Long**](https://metacpan.org/pod/Getopt::Long) without any
+external dependency, and additionally supports positional arguments and
+flexible help messages.
 
 ## A quick example
 

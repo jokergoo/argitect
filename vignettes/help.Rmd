@@ -2,12 +2,7 @@
 title: "Customizing help messages"
 author: "Zuguang Gu (guzuguang@suat-sz.edu.cn)"
 date: '`r Sys.Date()`'
-output:
-  html_document:
-    fig_caption: true
-    toc: true
-    toc_depth: 3
-    toc_float: true
+output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Customizing help messages}
   %\VignetteEngine{knitr::rmarkdown}
@@ -47,11 +42,16 @@ The following code shows the help message from scalar arguments.
 
 ```{r default, eval = FALSE}
 argitect(
-    "number=i", "Number of items.",
-    "cutoff=f", "Cutoff for filtering results.",
-    "verbose!", "Print messages.",
-    "file=s#",  "Input file."
+    "number=i", "Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose!", "Print messages. Print messages. Print messages. Print messages. Print messages.",
+    "file=s#",  "Input file. Input file. Input file. Input file. Input file. Input file. Input file. Input file."
 )
+```
+
+
+```{r, echo = FALSE}
+run_code("default", "--help")
 ```
 
 For each argument, it prints the full argumnet name (as well as the alias names if they are
@@ -62,17 +62,14 @@ or the last option specified in `argitect()`.
 
 Two additional arguments `help` and `verbose` are inserted to the end.
 
-```{r, echo = FALSE}
-run_code("default", "--help")
-```
 
 For the vector or hash arguments, the data mode text is adjusted accordingly.
 
 ```{r default_array1, eval = FALSE}
 argitect(
-    "number=i@", "Number of items.",
-    "cutoff=f%", "Cutoff for filtering results.",
-    "file=s#{}", "Input files."
+    "number=i@", "Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f%", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "file=s#{}", "Input file. Input file. Input file. Input file. Input file. Input file. Input file. Input file."
 )
 ```
 
@@ -84,10 +81,10 @@ When there are constraints on the vector arguments, the range is added to the da
 
 ```{r default_array2, eval = FALSE}
 argitect(
-    "number1=i@{2,3}", "Number of items.",
-    "number2=i@{,3}",  "Number of items.",
-    "number3=i@{2,}",  "Number of items.",
-    "file=s#{3}",      "Input files."
+    "number1=i@{2,3}", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "number2=i@{,3}",  "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "number3=i@{2,}",  "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "file=s#{3}",      "Input files. Input files. Input files. Input files. Input files. Input files."
 )
 ```
 
@@ -100,9 +97,9 @@ For `@` and `#`, a pre-defined set of names can be added.
 
 ```{r default_array3, eval = FALSE}
 argitect(
-    "number1=i@{foo,bar}",  "Number of items.",
-    "number2=i@{foo,bar,}", "Number of items.",
-    "file=s#{foo,bar}",     "Input files."
+    "number1=i@{foo,bar}",  "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "number2=i@{foo,bar,}", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "file=s#{foo,bar}",     "Input files. Input files. Input files. Input files. Input files. Input files."
 )
 ```
 
@@ -111,7 +108,7 @@ argitect(
 run_code("default_array3", "--help")
 ```
 
-For `%` with pre-defined names, see [Documenting sub-arguments](#Documenting_sub-arguments) section.
+For `%` with pre-defined names, see [Documenting sub-arguments](#documenting_sub-arguments) section.
 
 
 If default values for some arguments are already provided, they are also added
@@ -119,13 +116,13 @@ to the help message.
 
 ```{r default2, eval = FALSE}
 number = 2L
-cutoff = 0.05
+cutoff = c(a = 0.05, b = 0.01)
 file = "foo.txt"
 argitect(
-    "number=i", "Number of items.",
-    "cutoff=f", "Cutoff for filtering results.",
-    "verbose!", "Print messages.",
-    "file=s#",  "Input file."
+    "number=i", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f@{a,b}", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose!", "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
+    "file=s#",  "Input file. Input file. Input file. Input file. Input file. Input file. Input file. Input file. Input file."
 )
 ```
 
@@ -136,15 +133,15 @@ run_code("default2", "--help")
 
 ## One-column and two-column styles
 
-The default style is one-column. `help_style` can be set to `two-column` so
+The default style is one-column. `help_style` can be set to `"two-column"` so
 that in the two-column layout, argument names are in the left column and
 descriptions are in the second column.
 
 ```{r two-column, eval = FALSE}
 argitect(
-    "number=i@", "Number of items.",
-    "cutoff=f@", "Cutoff for filtering results.",
-    "verbose!", "Print messages.",
+    "number=i@", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f@", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose!",  "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
     help_style = "two-column"
 )
 ```
@@ -153,7 +150,21 @@ argitect(
 run_code("two-column", "--help")
 ```
 
-The style can also be set globally:
+When the option names are too many, they are automatically wrapped into lines and aligned by the second alias option name.
+
+```{r two-column2, eval = FALSE}
+argitect(
+    "number|size|count|quantity=i@", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f@", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose|info|message!",  "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
+    help_style = "two-column")
+```
+
+```{r, echo = FALSE}
+run_code("two-column2", "--help")
+```
+
+The two-column style can be set globally:
 
 ```{r, eval = FALSE}
 argitect_options("help_style" = "two-column")
@@ -162,18 +173,18 @@ argitect_options("help_style" = "two-column")
 The argument name column can be controlled by adding a second value to
 `help_width`, which controls the width of the first column in the two-column style.
 
-```{r two-column2, eval = FALSE}
+```{r two-column3, eval = FALSE}
 argitect(
-    "number|a|b|c|d|e|f|g|h|i|j|k|l|m|n=i", "Number of items.",
-    "cutoff=f", "Cutoff for filtering results.",
-    "verbose!", "Print messages.",
+    "number|a|b|c|d|e|f|g|h|i|j|k|l|m|n=i", "Number of items. Number of items. Number of items. Number of items. Number of items.",
+    "cutoff=f", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results.",
+    "verbose!", "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
     help_style = "two-column",
     help_width = c(90, 50)
 )
 ```
 
 ```{r, echo = FALSE}
-run_code("two-column2", "--help")
+run_code("two-column3", "--help")
 ```
 
 ## Sections
@@ -186,14 +197,14 @@ no other argument.
 
 ```{r grouping, eval = FALSE}
 argitect(
-    "number=i", "Number of items.",
+    "number=i", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
 
     "-------", "Binary options:",
-    "verbose!", "Print messages.",
-    "quiet!", "Print nothing.",
+    "verbose!", "Print messages. Print messages. Print messages. Print messages. Print messages. Print messages.",
+    "quiet!",   "Print nothing. Print nothing. Print nothing. Print nothing. Print nothing. Print nothing. Print nothing.",
 
     "-------", "Other options:",
-    "cutoff=f", "Cutoff for filtering results."
+    "cutoff=f", "Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results. Cutoff for filtering results."
 )
 ```
 
@@ -203,14 +214,16 @@ run_code("grouping", "--help")
 
 ## Documenting sub-arguments
 
-For a hash, the description of each sub-argument can be supplied with an
+
+For a hash (a named list), the description of each sub-argument can be supplied with an
 extra specification in the form `parent$sub`:
 
 ```{r sub-argument, eval = FALSE}
 argitect(
-    "arg=i%{foo, bar}", "This is a hash option.",
-    "arg$foo", "The foo part.",  # only for documenting
-    "arg$bar", "The bar part."   # only for documenting
+    "arg=i%{foo, bar}", "This is a hash option. This is a hash option. This is a hash option. This is a hash option.",
+    # only for documenting
+    "arg$foo", "The foo part. The foo part. The foo part. The foo part. The foo part. The foo part. The foo part.",  
+    "arg$bar", "The bar part. The bar part. The bar part. The bar part. The bar part. The bar part. The bar part."
 )
 ```
 
@@ -221,10 +234,12 @@ run_code("sub-argument", "--help")
 If sub-argument is a vector, the corresponding mode description is adjusted.
 
 ```{r sub-argument2, eval = FALSE}
+# also with a default value
+arg = list(foo = 2:3, bar = 4:6)
 argitect(
-    "arg=%{foo=i@{2,3}, bar=f@{,2}}", "This is a hash option.",
-    "arg$foo", "The foo part.",
-    "arg$bar", "The bar part."
+    "arg=%{foo=i@{2,3}, bar=f@{,2}}", "This is a hash option. This is a hash option. This is a hash option. This is a hash option. This is a hash option.",
+    "arg$foo", "The foo part. The foo part. The foo part. The foo part. The foo part. The foo part. The foo part.",
+    "arg$bar", "The bar part. The bar part. The bar part. The bar part. The bar part. The bar part. The bar part."
 )
 ```
 
@@ -232,11 +247,38 @@ argitect(
 run_code("sub-argument2", "--help")
 ```
 
+The two-column style:
+
+```{r sub-argument3, eval = FALSE}
+# also with a default value
+arg = list(foo = 2:3, bar = 4:6)
+argitect(
+    "arg=%{foo=i@{2,3}, bar=f@{,2}}", "This is a hash option. This is a hash option. This is a hash option. This is a hash option. This is a hash option.",
+    "arg$foo", "The foo part. The foo part. The foo part. The foo part. The foo part. The foo part. The foo part.",
+    "arg$bar", "The bar part. The bar part. The bar part. The bar part. The bar part. The bar part. The bar part.",
+    help_style = "two-column"
+)
+```
+
+```{r, echo = FALSE}
+run_code("sub-argument3", "--help")
+```
+
+<div> <p style="padding:9.5px;border:1px solid #FF0000;background-color:#FFEEEE;border-radius:4px;">
+Note only <code>%</code> has sub-arguments. <code>@</code> and <code>#</code> have named vector as values.
+</p> </div>
+
 
 ## Template
 
 A single string is treated as a template, where each command is marked by the
-`template_tag` (default `<CODE>`). 
+`argitect_options("template_tag")` (default `<CODE>`). 
+
+The width of the argument column is computed per section, so arguments that
+are not separated by a blank line are aligned together. 
+If enough space is preserved before the second line of the description text
+block, the text is automatically aligned.
+
 
 ```{r template1, eval = FALSE}
 argitect("
@@ -245,14 +287,16 @@ This is a demonstration of using a template as the option specification.
 Usage: Rscript foo.R [options]
 
 Binary options
-  <verbose!> Whether to show messages
-  <quiet!> A non-sense option
+  <verbose!> Whether to show messages. Whether to show messages. Whether to show messages. Whether to show messages. Whether to show messages.
+  <quiet!> A non-sense option. A non-sense option. A non-sense option. A non-sense option. 
+     A non-sense option. A non-sense option.
 
 Single-value options:
-  <count=i> This is a count. This is a count.
-  <number=f> This is a number. This is a number.
+  <number|size|count|quantity=i> This is a count. This is a count. This is a count. This is a count. 
+          This is a count. This is a count. This is a count.
+  <cutoff=f> This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff.
 
-Questions, please contact your.name@email
+Questions, please please please please please please please please contact your.name@email.
 ")
 ```
 
@@ -261,47 +305,32 @@ run_code("template1", "--help")
 ```
 
 Template allows `{{...}}` to contain executable code to interpolate
-and to insert into the template.
+and to insert into the template. The **cli** package can be used here to add more text effects.
 
 ```{r template2, eval = FALSE}
 argitect("
+{{ rule(center = 'TITLE', line = '~-', line_col = 'blue', width = 60) }}
 This is a demonstration of using a template as the option specification.
 
 Usage: Rscript foo.R [options]
 
 {{ cli_h2('Binary options') }}
-  <verbose!> Whether to show messages
-  <quiet!> A non-sense option
+    <verbose!> Whether to show messages. Whether to show messages. Whether to show messages. Whether to show messages. Whether to show messages.
+  <quiet!> A non-sense option. A non-sense option. A non-sense option. A non-sense option. 
+     A non-sense option. A non-sense option.
 
-Single-value options:
-  <count=i> This is a count. This is a count.
-  <number=f> This is a number. This is a number.
+{{ bg_cyan('Single-value options') }}
+  <number|size|count|quantity=i> This is a count. This is a count. This is a count. This is a count. This is a count. This is a count. This is a count.
+  <cutoff=f> This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff. This is a cutoff.
 
-Questions, please contact {{ col_magenta(style_underline(style_italic('your.name@email'))) }}
+{{ boxx('By Zuguang Gu', border_style = 'double') }}
+
+Questions, please please please please please please please please please please contact {{ col_magenta(style_underline(style_italic('your.name@email'))) }}.
 ")
 ```
 
-```{r, echo = FALSE, out.width = "70%"}
+```{r, echo = FALSE, out.width = "100%"}
 knitr::include_graphics("output.png")
-```
-
-The width of the argument column is computed per section, so arguments that
-are not separated by a blank line are aligned together. 
-
-If enough space is preserved before the second line of the description text
-block, the text is automatically aligned.
-
-```{r placeholder2, eval = FALSE}
-argitect("
-Usage: Rscript foo.R [options]
-
-  <count=i@{2,}> This is a count. This is a count. This is a count.
-         This is a count. This is a count.
-")
-```
-
-```{r, echo = FALSE}
-run_code("placeholder2", "--help")
 ```
 
 
@@ -313,9 +342,9 @@ in the template as well as in the generated layout.
 
 ```{r head-foot, eval = FALSE}
 argitect(
-    help_head = "This is the head of the help message.",
-    "number=i", "Number of items.",
-    help_foot = "This is the foot of the help message."
+    help_head = "This is the head of the help message. This is the head of the help message. This is the head of the help message.",
+    "number=i", "Number of items. Number of items. Number of items. Number of items. Number of items. Number of items.",
+    help_foot = "This is the foot of the help message. This is the foot of the help message. This is the foot of the help message."
 )
 ```
 
@@ -348,7 +377,7 @@ Their help message can be self-defined.
 ```{r version2, eval = FALSE}
 argitect(
     "size=i", "Size.",
-    "help!", "Help!",
+    "help!", "Help me if you can, I'm feeling down, And I do appreciate you being 'round, Help me get my feet back on the ground, Won't you please, please help me?",
     "version!", "Print version number."
 )
 ```
@@ -369,12 +398,28 @@ sessionInfo()
 <script>
 var elements = document.getElementsByTagName("pre");
 for(var i = 0; i < elements.length; i ++ ) {
-    if(!elements[i].hasAttribute("class")) {
-        code = elements[i].children[0];
-        code.style.color = "white";
-        code.style.background = "rgb(38,38,38)";
-        elements[i].style.background = "hsl(70, 0%, 15%)";
+    if(elements[i].hasAttribute("class")) continue;
+    // rmarkdown marks the tokens of a code block with <span class="...">, and
+    // those classes carry their own colour; drop them so that the text takes
+    // the colour of the block
+    var spans = elements[i].getElementsByTagName("span");
+    for(var j = 0; j < spans.length; j ++ ) {
+        spans[j].removeAttribute("class");
+        spans[j].removeAttribute("style");
     }
+    // the same for the <code> element and its inline styles
+    var codes = elements[i].getElementsByTagName("code");
+    for(var j = 0; j < codes.length; j ++ ) {
+        codes[j].removeAttribute("class");
+        codes[j].removeAttribute("style");
+    }
+    var codeEl = elements[i].children[0];
+    if(codeEl) {
+        codeEl.style.color = "white";
+        codeEl.style.background = "rgb(38,38,38)";
+    }
+    elements[i].style.color = "white";
+    elements[i].style.background = "hsl(70, 0%, 15%)";
 }
 </script>
 

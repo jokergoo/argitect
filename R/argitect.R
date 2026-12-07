@@ -7,11 +7,11 @@
 #'
 #' A pure-R command-line argument parser that reimplements the functionality
 #' of the Perl module `Getopt::Long` without any external dependency, and
-#' additionally supports positional arguments.
+#' additionally supports many new features.
 #'
 #' @param ... Argument specifications. They can be given as
 #'   specification-description pairs, or a single
-#'   text template. See Details.
+#'   text template. See Details and vignettes.
 #' @param help_head Head of the help message shown by `--help`.
 #' @param help_foot Foot of the help message shown by `--help`.
 #' @param envir Environment where default values are looked up and parsed
@@ -26,35 +26,51 @@
 #' @param help_style The style of the help message: `"one-column"` or
 #'   `"two-column"`.
 #' @param help_width The width of the help message. A vector of one or two
-#'   numbers; the second number is only used by the two-column style. Defaults
+#'   numbers. The second number is only used by the two-column style. Defaults
 #'   to `argitect_options("help_width")`.
 #' @param transform A named list of transform functions, one per argument, that
-#'   rewrite a parsed value before it is validated and exported (for example a
-#'   wildcard expanded to a file list). Each function is called as
-#'   `f(name, value)` and returns the new value. See [`transform`].
-#' @param deprecated A named list of deprecated options, in the form
-#'   `list(old = "new")`. When `old` is given it is replaced by `new` and a
-#'   warning is emitted. Both options have to be declared in the specification
-#'   with the same mode and type.
+#'   reformat a parsed value before it is validated and exported (for example a
+#'   wildcard expanded to a file list). See the vignette **"Validate and transform 
+#'   option values"** for details.
+#' @param deprecated A named list of deprecated option names, in the form
+#'   `list(old = "new")`. Only the new option is declared in the specification;
+#'   the old name shares it. When `old` is given on the command line, a warning
+#'   is emitted and the value is taken as `new`. The old name is not shown in
+#'   the help message and never exported as a variable.
 #' @param validate A named list of validator functions, one per argument, used
-#'   to check the meaning of a value (allowed values, existing files, mutual
-#'   exclusion, ...). Each function is called as `f(name, value, values)` and
-#'   returns `NULL` when the value is fine, or a character string with the
-#'   error message. See [`validate`].
+#'   to check the validity of a value (allowed values, existing files, mutual
+#'   exclusion, ...). See the vignette **"Validate and transform option values"**
+#'   for details.
 #' @param value_sep The separator used to split multiple values inside a
 #'   single `name=value` pair for a vector sub-argument. The default `"auto"`
-#'   detects the separator among `","`, `";"`, `":"`, `"|"` and `"/"` by
-#'   picking the one that satisfies the type and count constraints.
+#'   detects the separator among `","`, `";"`, `":"`, `"|"` and `"/"`
+#'   (whitespace last) by picking the one that satisfies the type and count
+#'   constraints. In a shell, `;`, `|`, and whitespace are
+#'   metacharacters, so a value that uses one of them as the separator has to be
+#'   quoted, e.g. `--arg tag=a,b 'count=1;2;3'`.
 #'
 #' @details
-#' Each argument specification is `name[|alias...]=spec`. The value part
-#' `spec` consists of an optional *mode* (`i` integer, `f` numeric, `s`
-#' character, `l` logical) and an optional *type* (`$`
-#' scalar, `#` positional, `@` vector, `%` hash), optionally followed by a
-#' bracketed range or sub-argument list. The `i` mode also accepts extended
+#' There are two kinds of arguments. A *switch* takes no value and is declared by
+#' its names followed by a marker: `!` makes it a logical switch (negatable with
+#' `--no-verbose`), `?` is the same as `!`, and `+` makes it a counting switch
+#' (`-vvv` gives 3, `--no-verbose` resets it to 0). An option that takes a value
+#' is declared as `names?mode[type]`: the markers `!`, `?` and `+` are written
+#' with the names, on the left of the value part, so `?` makes the option
+#' optional and `+` makes it counting. The value part consists of an optional
+#' *mode* (`i` integer, `f` numeric, `s` character, `l` logical) and an optional
+#' *type* (`$` scalar, `#` positional, `@` vector, `%` hash), optionally followed
+#' by a bracketed range or sub-argument list. The `i` mode also accepts extended
 #' integer notation: `0x`/`0X` hexadecimal, `0b`/`0B` binary, `0`/`0o`/`0O`
-#' octal (e.g. `0123`), and decimal.
-#' 
+#' octal (e.g. `0123`), and decimal. Both numeric modes (`i` and `f`) accept
+#' `Inf` and `-Inf` (in any case) as an unbounded limit; such a value is stored
+#' as a double, so e.g. a maximum count can be set to `Inf` while other values
+#' stay integers. A token such as `-Inf` is read as a value where a value is
+#' expected, i.e. after an option that takes a value or for a positional
+#' argument with a numeric mode, so `--x -Inf` and `--tag a -Inf` give the
+#' value `-Inf`; at the position of a new option it is an option name, or a
+#' bundle of one-letter names such as `-I -n -f`, so a bare `-Inf` is reported
+#' as an unknown option.
+#'
 #' Examples are:
 #'
 #' - `"number=i"`: a single integer scalar.
@@ -66,106 +82,25 @@
 #' - `"input=s#"`: one positional argument.
 #' - `"files=s#{}"`: one or more positional arguments.
 #' - `"verbose!"`: a logical option, negatable with `--no-verbose`.
-#' - `"vcf=s?"`: an optional character scalar (no default).
+#' - `"verbose|v+"`: a counting option, `-vvv` gives 3.
+#' - `"vcf?=s"`: an optional character scalar.
 #'
 #' If a variable with the first name already exists in `envir` (and is not a
-#' function), it is used as the default value and the option becomes optional.
-#' Logical options always default to `FALSE`.
-#'
-#' Everything after the terminating token is left to the script: it is not
-#' parsed as an option and is not assigned to a positional argument, so that a
-#' script can forward extra arguments (read them with `commandArgs()`). The
-#' token is `"--"` by default and can be changed with
-#' `argitect_options("end_of_options")`; an empty string disables it.
-#'
-#' A trailing `?` makes an argument optional without a default value: it may be
-#' omitted, and when it is omitted the variable is `NULL` in `envir` (so
-#' `is.null(vcf)` is `TRUE`). This is what makes `validate_exclude()` and
-#' `validate_pair()` usable for arguments that are not logical switches. A
-#' variable that exists but is `NULL` in the calling environment has the same
-#' effect.
+#' function), it is used as the default value and the option becomes optional;
+#' the value is type checked against the specification. This looks at the R
+#' calling environment (the `envir` argument), not at the operating-system
+#' environment variables, which are only read when the `@env` directive is given.
+#' The `?` marker only says that the option does not have to be given: an existing variable is
+#' still used as the default, and when there is neither a variable nor a value
+#' on the command line the variable is `NULL`.
+#' Logical options always default to `FALSE` if it is not pre-set.
 #' 
-#' ## Environment variables
-#'
-#' Values are taken from the environment only when the `@env` directive is
-#' given, e.g. `Rscript foo.R @env` or `Rscript foo.R --threads 8 @env`. When it
-#' is given, an argument that was not given on the command line is looked up in
-#' the environment as `<prefix><NAME>`. A bare `@env` uses
-#' `argitect_options("env_prefix")` (default `"ARGITECT_"`), and `@env=MYAPP_`
-#' sets the prefix for that call, so that `min_count` is read from
-#' `ARGITECT_MIN_COUNT` or `MYAPP_MIN_COUNT`. The lookup ignores the case of the
-#' variable name, and the command line always wins. An imported configuration
-#' file (`@import_json`/`@import_yaml`) replaces the environment entirely.
-#'
-#' The value is written like a command-line value:
-#'
-#' - a scalar (`i`, `f`, `s`) is used as it is, e.g. `ARGITECT_NUMBER=4`;
-#' - a vector (`@`) is split on `argitect_options("value_sep")`, which by
-#'   default detects `","`, `";"`, `":"`, `"|"` or `"/"`, e.g.
-#'   `ARGITECT_TAG=a,b,c` (a space does not split);
-#' - a named vector (`@{x,y}`) or a hash (`%`) is a list of `key=value` pairs
-#'   separated by `","`, `";"`, `"|"` or `"/"`, e.g. `ARGITECT_COORD=x=1,y=2`
-#'   or `ARGITECT_ARG=foo=1;bar=1.5`;
-#' - a logical (`l`) accepts `true`/`yes`/`1`/`on` and `false`/`no`/`0`/`off`;
-#' - a positional argument (`#`) is also taken from the environment, but only
-#'   through its explicit variable name, e.g. `ARGITECT_FILES=a.txt,b.txt`
-#'   (values of a fixed-key positional argument are given in key order).
-#'
-#' For more details, please refer to the vignette.
-#'
-#' ## `@` directives
-#'
-#' Besides giving every option on the command line, argitect understands a few
-#' `@name=file` directives. `file` is a path, or `-`/`stdin` for standard input
-#' and `-`/`stdout` for standard output; an `@import` needs a file, while the
-#' `@export`, `@template` and `@wrapper` directives print to the terminal when
-#' no file is given.
-#'
-#' A directive without a value (`@export`, `@env`, `@show`) is recognised only
-#' when it is the last command-line token and its name exactly matches a
-#' directive (or an alias), so that a value such as `--sample a @export` is
-#' unambiguous. Escape it as `\@export` (in a shell, `'\@export'`) to force a
-#' literal string. A directive with a value (`@import_json=conf.json`) can be
-#' abbreviated as long as the abbreviation is unique.
-#'
-#' - `@import_json=conf.json` (alias `@import=conf.json`) and
-#'   `@import_yaml=conf.yaml` read all parameters from that file, which must
-#'   contain an object whose keys are the argument names. An import must be the
-#'   only command-line argument; it replaces the environment lookup.
-#' - `@export_json=params.json` (alias `@export=params.json`) and
-#'   `@export_yaml=params.yaml` write the effective parameters (command line,
-#'   environment or defaults) and stop the script. Use `@export_json=stdout`
-#'   to print them.
-#' - `@template_json_schema=schema.json`, `@template_nf_core=schema.json`,
-#'   `@template_galaxy=tool.xml`, `@template_snakemake=rule.smk`,
-#'   `@template_nextflow=main.nf` and `@template_cwl=tool.cwl` write a starting
-#'   template derived from the specification. Templates only need the
-#'   specification, so they are generated before any parsing.
-#' - `@wrapper=step` writes a shell wrapper that calls the script with all its
-#'   arguments, e.g. a `#!/usr/bin/env bash` script on Unix (made executable) or
-#'   an `@echo off` batch file on Windows.
-#' - `@show_directives` (alias `@show`) prints the help message of the
-#'   directives. It takes no value.
-#'
-#' Directive names may be abbreviated as long as the abbreviation is unique
-#' (`@import_j=conf.json` is `@import_json=conf.json`).
-#'
-#' ```
-#' Rscript foo.R @import_json=conf.json
-#' Rscript foo.R --threads 8 @export=params.json
-#' Rscript foo.R @template_json_schema=stdout
-#' ```
-#'
-#' The `jsonlite` and `yaml` packages are needed for the JSON and YAML
-#' directives, respectively.
-#'
 #' ## help and version
 #'
 #' `--help` and `--version` are added automatically. Defining `help` or
-#' `version` in the specification replaces the generated one. The version
-#' string is taken from the `version` variable in `envir`, then from `VERSION`,
-#' and a second line reports the versions of R and of the packages used by
-#' argitect (see `argitect_options("version_meta")`).
+#' `version` in the specification replaces the generated one. `--version`
+#' prints the version of the script (the `version` variable in `envir`, then
+#' `VERSION`) followed by the version of R it runs on.
 #'
 #' @return Invisibly, a list of the parsed argument objects. Parsed values are
 #'   also exported to `envir` as variables named after the first specification
@@ -311,7 +246,16 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
             nm = nms[i]
             if(!nzchar(nm) || !nm %in% names(arguments)) next
             con = attr(validate[[i]], "constraint")
-            if(!is.null(con)) arguments[[nm]]$constraint = con
+            if(!is.null(con)) {
+                arguments[[nm]]$constraint = con
+                # "cannot be used with" is symmetric, so the other side of an
+                # exclusion shows the note too (a dependency is not)
+                if(identical(con$type, "exclude") && length(con$other) == 1 &&
+                   !is.na(con$other) && con$other %in% names(arguments)) {
+                    arguments[[con$other]]$constraint =
+                        list(type = "exclude", other = nm)
+                }
+            }
             info = attr(validate[[i]], "argitect")
             if(!is.null(info)) {
                 # validate_compose() attaches a list of infos, one per part
@@ -370,16 +314,30 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
         }
     }
 
-    # "@import=file": all options are read from that file instead
-    from_config = FALSE
+    config = argitect_options("config")
+
+    # "@import=file": the values from that file are used for the arguments that
+    # the command line does not give, so the command line always wins; a
+    # parameter file and the system environment variables are two alternative
+    # sources and cannot be combined
+    cfg = NULL
     if(!is.null(dir$import)) {
-        from_config = TRUE
         err = NULL
         tryCatch({
-            if(length(argv)) {
-                stop_wrap("When an '@import' directive is used, it must be the only command-line argument.")
+            if(isTRUE(dir$env)) {
+                stop_wrap("'@import' and '@env' cannot be used at the same time; ",
+                          "they are two alternative sources for the arguments that ",
+                          "the command line does not give.")
             }
-            argv = config_to_argv(read_config(dir$import$type, dir$import$target), arguments)
+            cfg_argv = config_to_argv(read_config(dir$import$type, dir$import$target), arguments)
+            cfg_argv = rewrite_deprecated(cfg_argv, deprecated, arguments)$argv
+            parse_argv(arguments, cfg_argv, config = config, value_sep = value_sep)
+            cfg = lapply(arguments, function(a) list(value = a$value, given = a$given))
+            # the command line starts from a clean state and overrides the file
+            for(a in arguments) {
+                a$value = NULL
+                a$given = FALSE
+            }
         }, error = function(e) err <<- conditionMessage(e))
         if(!is.null(err)) {
             if(IS_UNDER_COMMAND_LINE && is.null(argitect_options("__script_name__"))) {
@@ -390,7 +348,10 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
         }
     }
 
-    config = argitect_options("config")
+    # deprecated option names are rewritten to their replacement and warn; they
+    # are not part of the specification and do not appear in the help message
+    dep = rewrite_deprecated(argv, deprecated, arguments)
+    argv = dep$argv
 
     err = NULL
     tryCatch({
@@ -435,24 +396,30 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
         }
     }
 
-    # deprecated options: warn and forward their value to the replacement
-    err = NULL
-    tryCatch({
-        apply_deprecated(deprecated, arguments)
-    }, error = function(e) {
-        err <<- conditionMessage(e)
-    })
-    if(!is.null(err)) {
-        if(IS_UNDER_COMMAND_LINE && is.null(argitect_options("__script_name__"))) {
-            report_error(err, arguments, spec_info, help_head, help_foot, help_style)
-        } else {
-            stop_wrap(err)
+    # what the command line did not give comes from the configuration file; a
+    # hash is merged key by key, so the command line can override single keys
+    if(!is.null(cfg)) {
+        for(nm in names(arguments)) {
+            a = arguments[[nm]]
+            c1 = cfg[[nm]]
+            if(is.list(c1$value) &&
+               identical(a$spec_value$arg_type, "%")) {
+                cur = a$value
+                a$value = utils::modifyList(c1$value, if(is.list(cur)) cur else list())
+                if(!length(a$value)) a$value = cur
+                a$given = isTRUE(a$given) || isTRUE(c1$given) || length(cur) > 0
+                next
+            }
+            if(isTRUE(a$given)) next
+            a$value = c1$value
+            a$given = isTRUE(c1$given)
         }
     }
 
     # "@env[=prefix]": fill the arguments that were not given on the command
-    # line from the environment variables; an imported configuration file wins
-    if(isTRUE(dir$env) && !from_config) {
+    # line from the system environment variables; they cannot be combined with
+    # an imported configuration file
+    if(isTRUE(dir$env)) {
         err = NULL
         tryCatch({
             apply_env_options(arguments, value_sep = value_sep, prefix = dir$env_prefix)
@@ -481,16 +448,6 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
         } else {
             stop_wrap(err)
         }
-    }
-
-    # parameter export requested with @export=...: write the effective values
-    # and stop here (the script body is not run)
-    if(length(dir$exports)) {
-        for(e in dir$exports) write_export(arguments, e$type, e$target)
-        if(IS_UNDER_COMMAND_LINE && is.null(argitect_options("__script_name__"))) {
-            q(save = "no", status = 0)
-        }
-        return(invisible(arguments))
     }
 
     # validate mandatory / ranges
@@ -523,6 +480,17 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
         } else {
             stop_wrap(err)
         }
+    }
+
+    # parameter export requested with @export=...: write the effective values
+    # (defaults included, sub-arguments filled in) and stop here; the script
+    # body is not run
+    if(length(dir$exports)) {
+        for(e in dir$exports) write_export(arguments, e$type, e$target)
+        if(IS_UNDER_COMMAND_LINE && is.null(argitect_options("__script_name__"))) {
+            q(save = "no", status = 0)
+        }
+        return(invisible(arguments))
     }
 
     export_to_env(arguments, envir = envir)
@@ -734,12 +702,20 @@ try_negation = function(name, arguments, lookup, ignore_case) {
 }
 
 
-looks_like_option = function(tok) {
+# does a token look like an option rather than a value? "values" says that
+# values are being collected for an option, and "numeric_value" that a numeric
+# positional argument is declared; in both cases "-Inf" (in any case) is a
+# value, while at the position of a new option it is an option name or a bundle
+# of one-letter names (e.g. -I -n -f)
+looks_like_option = function(tok, values = FALSE, numeric_value = FALSE) {
     if(identical(tok, "-")) return(FALSE)  # "-" means standard input (a value)
     if(grepl("^-", tok)) {
         # a negative number is a value, not an option: -1, -1.5, -1e-3, -.5
         if(grepl("^-[0-9]", tok)) return(FALSE)
         if(grepl("^-\\.[0-9]", tok)) return(FALSE)
+        if((values || numeric_value) && grepl("^-inf$", tok, ignore.case = TRUE)) {
+            return(FALSE)
+        }
         return(TRUE)
     }
     FALSE
@@ -844,7 +820,7 @@ gather_values = function(arguments, idx, first_values, argv, i, ignore_case, for
     vals = first_values
     while(length(vals) < maxv && i + 1 <= length(argv)) {
         nxt = argv[[i + 1]]
-        if(looks_like_option(nxt) && length(vals) >= force_min) break
+        if(looks_like_option(nxt, values = TRUE) && length(vals) >= force_min) break
         vals = c(vals, nxt)
         i = i + 1
     }
@@ -938,11 +914,37 @@ consume = function(arguments, idx, negate, inline, has_inline, argv, i, ignore_c
 
 
 # find a sub-argument by name or alias
-find_sub = function(subs, nm) {
+find_sub = function(subs, nm, partial = FALSE, hash = NULL) {
     for(s in subs) {
         if(nm %in% s$arg_name) return(s)
     }
+    if(partial && nzchar(nm)) {
+        keys = unique(unlist(lapply(subs, function(s) s$arg_name)))
+        hit = keys[startsWith(keys, nm)]
+        if(length(hit) > 1) {
+            stop_wrap("Sub-argument '", nm, "' of option '", hash,
+                      "' is ambiguous; it could be '", paste(hit, collapse = "', '"), "'.")
+        }
+        if(length(hit) == 1) {
+            for(s in subs) {
+                if(hit %in% s$arg_name) return(s)
+            }
+        }
+    }
     NULL
+}
+
+# a "did you mean" hint for an unknown sub-argument name
+suggest_sub = function(nm, subs) {
+    keys = unique(unlist(lapply(subs, function(s) s$arg_name)))
+    if(length(keys) == 0 || !nzchar(nm)) return("")
+    d = utils::adist(nm, keys)[1, ]
+    k = which.min(d)
+    if(length(k) && d[k] <= max(1, nchar(nm) %/% 3)) {
+        paste0(" Did you mean '", keys[k], "'?")
+    } else {
+        ""
+    }
 }
 
 
@@ -955,10 +957,14 @@ matches_type = function(x, mode) {
 
 # auto-detect the separator of a vector value among c(",", ";", ":", "|", "/")
 # returns the first separator whose split satisfies the type and count, or NULL
-detect_value_sep = function(val, mode, rng) {
+detect_value_sep = function(val, mode, rng, allow_space = FALSE) {
     seps = c(",", ";", ":", "|", "/")
+    # whitespace is only a candidate where it cannot be part of a value: for the
+    # values of a sub-argument (see split_value()) and for numbers, which never
+    # contain a space
+    if(allow_space || mode %in% c("i", "f")) seps = c(seps, " ")
     for(sep in seps) {
-        parts = strsplit(val, sep, fixed = TRUE)[[1]]
+        parts = split_value(val, sep)
         if(length(parts) < 2) next
         if(!all(vapply(parts, function(p) matches_type(p, mode), logical(1)))) next
         if(is.numeric(rng) && length(rng) == 2) {
@@ -969,6 +975,16 @@ detect_value_sep = function(val, mode, rng) {
     NULL
 }
 
+
+# split a value by a separator; " " means any whitespace
+split_value = function(val, sep) {
+    if(identical(sep, " ")) {
+        parts = strsplit(val, "\\s+")[[1]]
+        parts = trimws(parts)
+        return(parts[nzchar(parts)])
+    }
+    strsplit(val, sep, fixed = TRUE)[[1]]
+}
 
 # assign key=value pairs to a fixed-key array (stored as a named vector)
 assign_named_vector = function(a, vals, value_sep = ",") {
@@ -996,7 +1012,7 @@ assign_named_vector = function(a, vals, value_sep = ",") {
         if(!nm %in% keys && !isTRUE(attr(keys, "open"))) {
             stop_wrap("Unknown key '", nm, "' for option '", a$arg_name[1], "'.")
         }
-        cur[nm] = convert_value(val, sv$arg_mode, name = paste0(a$arg_name[1], "$", nm))
+        cur[nm] = convert_value(val, sv$arg_mode, name = paste0(a$arg_name[1], " ", nm))
     }
     a$value = cur
 }
@@ -1010,38 +1026,70 @@ assign_hash = function(a, vals, value_sep = ",") {
 
     bare = character(0)
 
+    # a closed key set allows a unique prefix of a sub-argument name, like an
+    # option name; a set closed by a trailing comma accepts any key
+    closed = length(subs) > 0 && !isTRUE(attr(sv$arg_range, "open"))
+
     for(v in vals) {
         if(grepl("=", v, fixed = TRUE)) {
             pos = regexpr("=", v, fixed = TRUE)[1]
             nm = substr(v, 1, pos - 1)
             val = substr(v, pos + 1, nchar(v))
 
-            sub = find_sub(subs, nm)
+            sub = find_sub(subs, nm, partial = closed, hash = a$arg_name[1])
             if(is.null(sub)) {
-                if(length(subs) == 0 || isTRUE(attr(sv$arg_range, "open"))) {
-                    cur[[nm]] = convert_value(val, sv$arg_mode, name = paste0(a$arg_name[1], "$", nm))
+                if(!closed) {
+                    cur[[nm]] = convert_value(val, sv$arg_mode, name = paste0(a$arg_name[1], " ", nm))
                 } else {
-                    stop_wrap("Unknown key '", nm, "' for hash option '", a$arg_name[1], "'.")
+                    stop_wrap("Unknown key '", nm, "' for hash option '", a$arg_name[1], "'.",
+                              suggest_sub(nm, subs))
                 }
+            } else if(isTRUE(sub$counting)) {
+                # a counting sub-argument: "key=3" sets 3, "key" adds one and
+                # "no-key" resets it to 0
+                n = suppressWarnings(as.integer(val))
+                if(is.na(n)) {
+                    stop_wrap("Sub-argument '", sub$arg_name[1], "' of option '",
+                              a$arg_name[1], "' should be an integer.")
+                }
+                cur[[sub$arg_name[1]]] = n
             } else {
                 m = if(is.na(sub$arg_mode)) sv$arg_mode else sub$arg_mode
-                if(sub$arg_type == "@") {
-                    # a vector sub-argument: split the value by the separator
+                if(sub$arg_type %in% c("@", "#")) {
+                    # a vector sub-argument: split the value by the separator;
+                    # "#" is treated like "@" here, since the key is already
+                    # given by the hash and cannot be positional
                     sep = value_sep
-                    if(identical(sep, "auto")) sep = detect_value_sep(val, m, sub$arg_range)
-                    vals2 = if(is.null(sep)) val else strsplit(val, sep, fixed = TRUE)[[1]]
-                    cv = convert_value(vals2, m, name = paste0(a$arg_name[1], "$", sub$arg_name[1]))
+                    if(identical(sep, "auto")) {
+                        sep = detect_value_sep(val, m, sub$arg_range, allow_space = TRUE)
+                    }
+                    vals2 = if(is.null(sep)) val else split_value(val, sep)
+                    cv = convert_value(vals2, m, name = paste0(a$arg_name[1], " ", sub$arg_name[1]),
+                                       expand_range = TRUE)
                     cur[[sub$arg_name[1]]] = c(cur[[sub$arg_name[1]]], cv)
                 } else {
-                    cv = convert_value(val, m, name = paste0(a$arg_name[1], "$", sub$arg_name[1]))
+                    cv = convert_value(val, m, name = paste0(a$arg_name[1], " ", sub$arg_name[1]))
                     cur[[sub$arg_name[1]]] = cv
                 }
             }
         } else {
-            # bare token: a logical sub-argument name, its negation, or a positional value
-            sub = find_sub(subs, v)
+            # bare token: a logical sub-argument name, its negation, a bundle
+            # of one-letter names ("vvv"), or a positional value; a prefix is
+            # only accepted for a logical or counting sub-argument, since a
+            # bare token may also be a positional value
+            sub = find_sub(subs, v, hash = a$arg_name[1])
+            if(is.null(sub) && closed) {
+                p = find_sub(subs, v, partial = TRUE, hash = a$arg_name[1])
+                if(!is.null(p) && (isTRUE(p$counting) ||
+                   (p$arg_type == "$" && p$arg_mode == "l"))) {
+                    sub = p
+                }
+            }
             if(!is.null(sub)) {
-                if(sub$arg_type == "$" && sub$arg_mode == "l") {
+                if(isTRUE(sub$counting)) {
+                    cur[[sub$arg_name[1]]] =
+                        (if(is.null(cur[[sub$arg_name[1]]])) 0L else cur[[sub$arg_name[1]]]) + 1L
+                } else if(sub$arg_type == "$" && sub$arg_mode == "l") {
                     cur[[sub$arg_name[1]]] = TRUE
                 } else {
                     stop_wrap("Key '", v, "' for hash option '", a$arg_name[1], "' requires a value.")
@@ -1053,7 +1101,16 @@ assign_hash = function(a, vals, value_sep = ",") {
                     if(startsWith(v, prefix)) {
                         base = substr(v, nchar(prefix) + 1, nchar(v))
                         sub2 = find_sub(subs, base)
-                        if(!is.null(sub2) && sub2$arg_type == "$" && sub2$arg_mode == "l") {
+                        if(is.null(sub2) && closed) {
+                            p = find_sub(subs, base, partial = TRUE, hash = a$arg_name[1])
+                            if(!is.null(p) && (isTRUE(p$counting) ||
+                               (p$arg_type == "$" && p$arg_mode == "l"))) {
+                                sub2 = p
+                                base = p$arg_name[1]
+                            }
+                        }
+                        if(!is.null(sub2) && (isTRUE(sub2$counting) ||
+                            (sub2$arg_type == "$" && sub2$arg_mode == "l"))) {
                             neg_base = base
                             break
                         }
@@ -1061,9 +1118,30 @@ assign_hash = function(a, vals, value_sep = ",") {
                 }
                 if(!is.null(neg_base)) {
                     sub2 = find_sub(subs, neg_base)
-                    cur[[sub2$arg_name[1]]] = FALSE
+                    cur[[sub2$arg_name[1]]] = if(isTRUE(sub2$counting)) 0L else FALSE
                 } else {
-                    bare = c(bare, v)
+                    # a bundle of one-letter names, e.g. "vvv" for a counting
+                    # sub-argument or "av" for a logical one followed by it
+                    chars = strsplit(v, "")[[1]]
+                    subs2 = if(closed && length(chars) > 1) {
+                        lapply(chars, function(ch) find_sub(subs, ch, hash = a$arg_name[1]))
+                    } else {
+                        list()
+                    }
+                    if(length(subs2) && !any(vapply(subs2, is.null, logical(1))) &&
+                       all(vapply(subs2, function(s) isTRUE(s$counting) ||
+                           (s$arg_type == "$" && s$arg_mode == "l"), logical(1)))) {
+                        for(s2 in subs2) {
+                            if(isTRUE(s2$counting)) {
+                                cur[[s2$arg_name[1]]] =
+                                    (if(is.null(cur[[s2$arg_name[1]]])) 0L else cur[[s2$arg_name[1]]]) + 1L
+                            } else {
+                                cur[[s2$arg_name[1]]] = TRUE
+                            }
+                        }
+                    } else {
+                        bare = c(bare, v)
+                    }
                 }
             }
         }
@@ -1073,7 +1151,8 @@ assign_hash = function(a, vals, value_sep = ",") {
     if(length(bare)) {
         pos_idx = which(vapply(subs, function(s) identical(s$arg_type, "#"), logical(1)))
         if(length(pos_idx) == 0) {
-            stop_wrap("Option '", a$arg_name[1], "' expects name=value pairs.")
+            stop_wrap("Option '", a$arg_name[1], "' expects name=value pairs.",
+                      suggest_sub(bare[1], subs))
         }
         # a multi-value positional sub-argument may be given either as
         # separate tokens ("a b c") or as one comma-separated token ("a,b,c")
@@ -1094,7 +1173,7 @@ assign_hash = function(a, vals, value_sep = ",") {
             last = (j == n_pos)
             if(k > length(bare)) break
             if(single) {
-                cur[[sub$arg_name[1]]] = convert_value(bare[k], m, name = paste0(a$arg_name[1], "$", sub$arg_name[1]))
+                cur[[sub$arg_name[1]]] = convert_value(bare[k], m, name = paste0(a$arg_name[1], " ", sub$arg_name[1]))
                 k = k + 1L
             } else if(last) {
                 taken = character(0)
@@ -1102,7 +1181,7 @@ assign_hash = function(a, vals, value_sep = ",") {
                     taken = c(taken, split_bare(bare[k], m, rng))
                     k = k + 1L
                 }
-                cur[[sub$arg_name[1]]] = convert_value(taken, m, name = paste0(a$arg_name[1], "$", sub$arg_name[1]))
+                cur[[sub$arg_name[1]]] = convert_value(taken, m, name = paste0(a$arg_name[1], " ", sub$arg_name[1]))
             } else {
                 # variable positional, not last: greedily take values matching the type
                 mx = if(is.numeric(rng)) rng[2] else MAX_NV
@@ -1113,7 +1192,7 @@ assign_hash = function(a, vals, value_sep = ",") {
                     taken = c(taken, cand)
                     k = k + 1L
                 }
-                cur[[sub$arg_name[1]]] = convert_value(taken, m, name = paste0(a$arg_name[1], "$", sub$arg_name[1]))
+                cur[[sub$arg_name[1]]] = convert_value(taken, m, name = paste0(a$arg_name[1], " ", sub$arg_name[1]))
             }
         }
         if(k <= length(bare)) {
@@ -1196,6 +1275,13 @@ parse_argv = function(arguments, argv, config = NULL, value_sep = ",") {
 
     lookup = build_lookup(arguments, ignore_case)
 
+    # with a numeric positional argument, "-Inf" is one of its values rather
+    # than an option (see looks_like_option())
+    has_numeric_positional = any(vapply(arguments, function(a) {
+        identical(a$spec_value$arg_type, "#") &&
+            a$spec_value$arg_mode %in% c("i", "f")
+    }, logical(1)))
+
     n = length(argv)
     i = 1L
     positional = character(0)
@@ -1241,7 +1327,8 @@ parse_argv = function(arguments, argv, config = NULL, value_sep = ",") {
             m = resolve_long(name, arguments, lookup, ignore_case)
             i = consume(arguments, m$index, m$negate, inline, has_inline, argv, i, ignore_case, value_sep = value_sep)
 
-        } else if(grepl("^-", tok) && nchar(tok) > 1 && looks_like_option(tok)) {
+        } else if(grepl("^-", tok) && nchar(tok) > 1 &&
+                  looks_like_option(tok, numeric_value = has_numeric_positional)) {
             body = substr(tok, 2, nchar(tok))
             eq = regexpr("=", body, fixed = TRUE)[1]
             if(eq > 0) {
@@ -1497,14 +1584,16 @@ validate_all = function(arguments) {
                     a$value = c(a$value, a$default[old_nm])
                 }
             }
-            # declared sub-arguments are required; logical sub-arguments
-            # default to FALSE when not specified
+            # declared sub-arguments are required; a logical one defaults to
+            # FALSE, a counting one to 0, and "?" makes one optional
             for(sub in sv$arg_sub) {
                 nm = sub$arg_name[1]
                 if(!nm %in% names(a$value)) {
-                    if(sub$arg_type == "$" && sub$arg_mode == "l") {
+                    if(isTRUE(sub$counting)) {
+                        a$value[[nm]] = 0L
+                    } else if(sub$arg_type == "$" && sub$arg_mode == "l") {
                         a$value[[nm]] = FALSE
-                    } else {
+                    } else if(!isTRUE(sub$optional)) {
                         stop_wrap("Missing value for sub-argument '", nm, "' of option '",
                                   a$arg_name[1], "'.")
                     }
@@ -1630,6 +1719,8 @@ split_argv = function(str) {
 }
 
 
+# "--version": the VERSION of the script and the version of R it runs on; the
+# version of argitect itself is not relevant to the script
 print_version_msg = function(envir, file = stdout()) {
     v = NULL
     for(nm in c("version", "VERSION")) {
@@ -1642,63 +1733,72 @@ print_version_msg = function(envir, file = stdout()) {
         }
     }
     if(is.null(v)) {
-        cat("No version information is found in the script.", file = file)
+        cat("No version found in the script", file = file)
     } else {
         cat(as.character(v), file = file)
     }
-    cat("\n", file = file)
-
-    # a second line with the R and package versions, which is what makes a run
-    # reproducible
-    if(isTRUE(argitect_options("version_meta"))) {
-        items = paste0("R ", as.character(getRversion()))
-        for(pkg in c("argitect", "GlobalOptions", "cli", "glue")) {
-            ver = tryCatch(as.character(utils::packageVersion(pkg)),
-                           error = function(e) NA_character_)
-            if(!is.na(ver)) items = c(items, paste0(pkg, " ", ver))
-        }
-        cat(paste(items, collapse = "; "), "\n", sep = "", file = file)
-    }
+    cat(", under R ", as.character(getRversion()), "\n", sep = "", file = file)
 }
 
-# fill the deprecated arguments and warn about them
-apply_deprecated = function(deprecated, arguments) {
-    if(length(deprecated) == 0) return(invisible(NULL))
+# rewrite a deprecated option name to its replacement, warning each time; the
+# old name is only listed in `deprecated` and shares the specification of the
+# new option
+rewrite_deprecated = function(argv, deprecated, arguments) {
+    if(length(deprecated) == 0) return(list(argv = argv, used = FALSE))
     if(is.null(names(deprecated)) || any(!nzchar(names(deprecated)))) {
         stop_wrap("`deprecated` should be a named list, e.g. list(old = \"new\").")
     }
     for(old in names(deprecated)) {
-        if(!old %in% names(arguments)) {
-            stop_wrap("`deprecated` refers to '", old, "', which is not an argument.")
-        }
         new = deprecated[[old]]
         if(!new %in% names(arguments)) {
             stop_wrap("`deprecated` maps '", old, "' to '", new,
                       "', which is not an argument.")
         }
-        a = arguments[[old]]
-        if(is.null(a$value) || (is_logical(a) && !isTRUE(a$value))) next
-        warning_wrap("Option '--", gsub("_", "-", old), "' is deprecated, use '--",
-                     gsub("_", "-", new), "' instead.")
-        b = arguments[[new]]
-        if(is.null(b$value) || (is_logical(b) && !isTRUE(b$value))) {
-            b$value = a$value
+        if(old %in% names(arguments)) {
+            stop_wrap("`deprecated` names '", old, "', which is also declared in ",
+                      "the specification. Declare only '", new, "'; '", old,
+                      "' is then accepted as a deprecated alias of it.")
         }
     }
-    invisible(NULL)
+    used = FALSE
+    for(i in seq_along(argv)) {
+        tok = argv[i]
+        if(!startsWith(tok, "-")) next
+        for(old in names(deprecated)) {
+            new = deprecated[[old]]
+            n = nchar(old)
+            hit = identical(tok, paste0("--", old)) ||
+                  startsWith(tok, paste0("--", old, "="))
+            if(!hit && n == 1) {
+                hit = identical(tok, paste0("-", old)) ||
+                      startsWith(tok, paste0("-", old, "="))
+            }
+            if(!hit) next
+            argv[i] = if(identical(tok, paste0("--", old)) || identical(tok, paste0("-", old))) {
+                paste0("--", gsub("_", "-", new))
+            } else {
+                paste0("--", gsub("_", "-", new), substring(tok, n + 3))
+            }
+            warning_wrap("Option '", sub("=.*$", "", tok), "' is deprecated, use '--",
+                         gsub("_", "-", new), "' instead.")
+            used = TRUE
+            break
+        }
+    }
+    list(argv = argv, used = used)
 }
 
 
 # ============================================================
-# Values from environment variables
+# Values from system environment variables
 # ============================================================
 #
 # A command-line argument that is not given on the command line (and no
-# configuration file was used) is looked up in the environment as
-# <env_prefix><NAME>, with argitect_options("env_prefix") defaulting to
-# "ARGITECT_". The lookup ignores the case of the variable name and of the
-# "ignore_case" setting of argitect_options("config"). An argument is only
-# taken from the environment when the variable actually exists.
+# configuration file was used) is looked up among the system environment
+# variables as <env_prefix><NAME>, with argitect_options("env_prefix")
+# defaulting to "ARGITECT_". The lookup ignores the case of the variable name
+# and of the "ignore_case" setting of argitect_options("config"). An argument
+# is only taken from the system environment when the variable actually exists.
 
 # name of the environment variable of an argument
 env_variable_name = function(name, prefix = argitect_options("env_prefix")) {
@@ -1726,10 +1826,48 @@ env_logical = function(v, name, prefix = argitect_options("env_prefix")) {
 }
 
 # separator of "key=value" pairs: the first one for which every part contains "="
-detect_keyed_sep = function(v) {
-    for(s in c(",", ";", "|", "/")) {
-        parts = strsplit(v, s, fixed = TRUE)[[1]]
-        if(length(parts) >= 2 && all(grepl("=", parts, fixed = TRUE))) return(s)
+# split "key=value" pairs, also on whitespace
+split_keyed = function(v, sep) {
+    parts = if(identical(sep, " ")) {
+        strsplit(v, "\\s+")[[1]]
+    } else {
+        strsplit(v, sep, fixed = TRUE)[[1]]
+    }
+    parts = trimws(parts)
+    parts[nzchar(parts)]
+}
+
+# detect the separator of "key=value" pairs in a system environment variable;
+# when the sub-argument names are known (a hash with declared sub-arguments), a
+# part may also be a bare logical or counting name, which lets "a=1;verbose"
+# work even though "verbose" has no "="
+detect_keyed_sep = function(v, subs = NULL) {
+    is_bare_switch = function(nm) {
+        if(!length(subs)) return(FALSE)
+        for(s in subs) {
+            if(nm %in% s$arg_name) {
+                return(isTRUE(s$counting) ||
+                       (s$arg_type == "$" && s$arg_mode == "l"))
+            }
+        }
+        base = sub("^(no-|not-)", "", nm)
+        if(!identical(base, nm)) return(is_bare_switch(base))
+        FALSE
+    }
+    # a hash that declares a positional ("#") sub-argument also accepts bare
+    # values among the pairs, e.g. "1,2 y=a"
+    has_positional = any(vapply(subs, function(s) identical(s$arg_type, "#"), logical(1)))
+    is_pair = function(part) {
+        if(length(subs) == 0) return(grepl("=", part, fixed = TRUE))
+        if(grepl("=", part, fixed = TRUE)) {
+            key = sub("=.*$", "", part)
+            return(any(vapply(subs, function(s) key %in% s$arg_name, logical(1))))
+        }
+        has_positional || is_bare_switch(part)
+    }
+    for(s in c(",", ";", "|", "/", " ")) {
+        parts = split_keyed(v, s)
+        if(length(parts) >= 2 && all(vapply(parts, is_pair, logical(1)))) return(s)
     }
     NULL
 }
@@ -1763,12 +1901,14 @@ env_tokens = function(a, v, value_sep = ",", prefix = argitect_options("env_pref
     keyed = identical(type, "%") || (identical(type, "@") && is.character(sv$arg_range))
     sep = value_sep
     if(identical(sep, "auto")) {
-        sep = if(keyed) detect_keyed_sep(v) else detect_value_sep(v, mode, sv$arg_range)
+        sep = if(keyed) {
+            detect_keyed_sep(v, if(identical(type, "%")) sv$arg_sub else NULL)
+        } else {
+            detect_value_sep(v, mode, sv$arg_range)
+        }
     }
     if(is.null(sep)) return(c(paste0("--", nm), trimws(v)))
-    parts = trimws(strsplit(v, sep, fixed = TRUE)[[1]])
-    parts = parts[nzchar(parts)]
-    c(paste0("--", nm), parts)
+    c(paste0("--", nm), split_keyed(v, sep))
 }
 
 # fill the arguments that were not given on the command line from the

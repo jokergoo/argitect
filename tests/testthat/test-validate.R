@@ -451,3 +451,127 @@ test_that("validate_compose() chains validators for one argument", {
 
     expect_error(validate_compose(validate_file(), 1), "takes validator functions")
 })
+
+test_that("validate_group() accepts a group of options", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = list("a=s?", "A.", "b=s?", "B.", "c=s?", "C.", "d=s?", "D.")
+    v = list(a = validate_group(c("b", "c")))
+
+    run = function(argv, validate = v, defaults = list()) {
+        e = list2env(defaults)
+        for(nm in c("a", "b", "c", "d")) {
+            if(!nm %in% names(defaults)) {
+                if(exists(nm, envir = e, inherits = FALSE)) rm(list = nm, envir = e)
+            }
+        }
+        do.call(argitect, c(spec, list(envir = e, argv_str = argv, validate = validate)))
+        e
+    }
+
+    # all or none
+    expect_equal(run("")$a, NULL)
+    expect_error(run("--a 1"), "requires options '--b' and '--c'")
+    expect_error(run("--a 1 --b 2"), "Options '--a' and '--b' require option '--c'")
+    expect_error(run("--b 2 --c 3"), "Options '--b' and '--c' require option '--a'")
+    expect_equal(run("--a 1 --b 2 --c 3")$c, "3")
+
+    # a concrete default counts as present, a NULL one does not
+    expect_error(run("--c 3", defaults = list(a = "x")),
+        "Options '--a' and '--c' require option '--b'")
+    expect_equal(run("--b 2 --c 3", defaults = list(a = "x"))$a, "x")
+
+    # the group may list the attached option itself, and two members keep the
+    # original wording
+    expect_error(run("--a 1", validate = list(a = validate_group(c("a", "b")))),
+        "Option '--a' requires option '--b'")
+    expect_error(run("--a 1", validate = list(a = validate_pair("b"))),
+        "Option '--a' requires option '--b'")
+
+    # a member that is not an argument is reported
+    expect_error(run("--a 1", validate = list(a = validate_group(c("b", "zz")))),
+        "not an argument")
+
+    # four members
+    v4 = list(a = validate_group(c("b", "c", "d")))
+    expect_error(run("--a 1 --c 3", validate = v4),
+        "Options '--a' and '--c' require options '--b' and '--d'")
+    expect_equal(run("--a 1 --b 2 --c 3 --d 4", validate = v4)$d, "4")
+})
+
+test_that("a validator can address one key of a hash", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = list("arg=i%{a=i, b=i}", "Hash.")
+    run = function(validate, argv) {
+        e = new.env()
+        do.call(argitect, c(spec, list(envir = e, argv_str = argv, validate = validate)))
+        e
+    }
+
+    # a range on one key, an enumeration on another
+    v = list(`arg$a` = validate_range(c(1, 10)))
+    expect_error(run(v, "--arg a=99 b=2"), "Option '--arg a' should be between 1 and 10")
+    expect_equal(run(v, "--arg a=5 b=2")$arg, list(a = 5L, b = 2L))
+
+    v = list(`arg$b` = validate_enum(c(1, 2, 3)))
+    expect_error(run(v, "--arg a=1 b=9"), "Option '--arg b' should be one of: 1, 2, 3")
+    expect_equal(run(v, "--arg a=1 b=3")$arg, list(a = 1L, b = 3L))
+
+    # a key that is missing is skipped
+    expect_equal(run(v, "--arg a=1 b=3")$arg$b, 3L)
+
+    # a free hash addresses any key
+    expect_error(argitect("arg=i%", "Hash.", envir = new.env(), argv_str = "--arg x=99",
+        validate = list(`arg$x` = validate_range(c(1, 10)))),
+        "Option '--arg x' should be between 1 and 10")
+
+    # a vector sub-argument is checked as a whole
+    expect_error(argitect("arg=i%{tag=@}", "Hash.", envir = new.env(), argv_str = "--arg tag=1,99",
+        validate = list(`arg$tag` = validate_range(c(1, 10)))),
+        "Option '--arg tag' should be between 1 and 10")
+
+    # an unknown key and a non-hash argument are reported
+    expect_error(run(list(`arg$zz` = validate_range(c(1, 10))), "--arg a=1 b=2"),
+        "not a sub-argument of 'arg'")
+    expect_error(argitect("arg=i", "Scalar.", envir = new.env(), argv_str = "--arg 1",
+        validate = list(`arg$x` = validate_range(c(1, 10)))),
+        "is not a hash")
+
+    # the name without $ still addresses the whole hash
+    e = new.env()
+    argitect("arg=i%{a=i}", "Hash.", envir = e, argv_str = "--arg a=1",
+        validate = list(arg = function(name, value, values) {
+            if(!identical(names(value), "a")) "Option '--arg' should have one key 'a'."
+        }))
+    expect_equal(e$arg, list(a = 1L))
+})
+
+test_that("an exclusion is shown on both sides of the help message", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    spec = list("vcf?=s", "VCF file.", "bam?=s", "BAM file.")
+    help_text = function(validate) {
+        paste(capture.output(do.call(argitect, c(spec, list(envir = new.env(),
+            argv_str = "--help", validate = validate)))), collapse = "\n")
+    }
+
+    # whichever side carries the validator, both options mention it
+    for(v in list(list(vcf = validate_exclude("bam")), list(bam = validate_exclude("vcf")))) {
+        h = help_text(v)
+        expect_match(h, "[cannot be used with --bam]", fixed = TRUE)
+        expect_match(h, "[cannot be used with --vcf]", fixed = TRUE)
+    }
+
+    # and the check itself is symmetric
+    for(v in list(list(vcf = validate_exclude("bam")), list(bam = validate_exclude("vcf")))) {
+        expect_error(do.call(argitect, c(spec, list(envir = new.env(),
+            argv_str = "--vcf a.vcf --bam b.bam", validate = v))),
+            "cannot be used together")
+    }
+
+    # a dependency is one-directional and is only shown on the requiring side
+    h = help_text(list(vcf = validate_dependencies("bam")))
+    expect_match(h, "[requires --bam]", fixed = TRUE)
+    expect_false(grepl("[requires --vcf]", h, fixed = TRUE))
+})

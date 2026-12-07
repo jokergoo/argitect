@@ -14,11 +14,12 @@
 #
 # Validators only look at the values that were finally obtained (from the
 # command line or from defaults); they never need to know where a value came
-# from. "Presence" for validate_pair()/validate_exclude() is therefore also
+# from. "Presence" for validate_group()/validate_exclude() is therefore also
 # judged from the effective values, see is_set().
 
 # "min_count" -> "--min-count"
-flag_name = function(name) paste0("--", gsub("_", "-", name))
+# "arg" -> "--arg", and the name of a hash key "arg$a" -> "--arg a"
+flag_name = function(name) paste0("--", gsub("_", "-", gsub("$", " ", name, fixed = TRUE)))
 
 # a human-readable rendering of any parsed value: scalar, vector, named
 # vector, hash (list) or nested list
@@ -49,9 +50,9 @@ is_set = function(x) {
     TRUE
 }
 
-# whether an argument was explicitly given (on the command line, in the
-# environment, or in a configuration file); a value that only comes from a
-# default does not count as given
+# whether an argument was explicitly given (on the command line, in the system
+# environment variables via "@env", or in a configuration file); a value that
+# only comes from a default does not count as given
 is_given = function(values, nm) {
     if(is.null(values)) return(FALSE)
     if(!nm %in% attr(values, "given")) return(FALSE)
@@ -92,10 +93,47 @@ run_validators = function(validators, arguments) {
         # an unnamed entry (or one named "") is a cross-argument check that is
         # not tied to a single option, e.g. validate_one_of()
         global = !nzchar(nm)
-        if(!global && !nm %in% names(arguments)) {
+
+        # a name of the form "arg$key" applies the validator to one key of a
+        # hash, like the "arg$key" specifications that describe the keys
+        parent = NULL
+        key = NULL
+        if(!global && grepl("$", nm, fixed = TRUE)) {
+            pos = regexpr("$", nm, fixed = TRUE)[1]
+            parent = substr(nm, 1, pos - 1)
+            key = substr(nm, pos + 1, nchar(nm))
+        }
+
+        value = NULL
+        if(!is.null(parent)) {
+            if(!parent %in% names(arguments)) {
+                stop_wrap("`validate` refers to '", parent, "', which is not an argument.")
+            }
+            if(!identical(arguments[[parent]]$spec_value$arg_type, "%")) {
+                stop_wrap("`validate` refers to '", nm, "', but '", parent,
+                          "' is not a hash.")
+            }
+            subs = arguments[[parent]]$spec_value$arg_sub
+            if(length(subs)) {
+                keys = unlist(lapply(subs, function(s) s$arg_name))
+                if(!key %in% keys) {
+                    stop_wrap("`validate` refers to '", nm, "', which is not a ",
+                              "sub-argument of '", parent, "'.", suggest_sub(key, subs))
+                }
+            }
+            h = all[[parent]]
+            if(is.list(h)) value = h[[key]]
+        } else if(!global && !nm %in% names(arguments)) {
             stop_wrap("`validate` refers to '", nm, "', which is not an argument.")
         }
-        msg = if(global) call_validator(f, "", NULL, all) else call_validator(f, nm, all[[nm]], all)
+
+        msg = if(global) {
+            call_validator(f, "", NULL, all)
+        } else if(!is.null(parent)) {
+            call_validator(f, nm, value, all)
+        } else {
+            call_validator(f, nm, all[[nm]], all)
+        }
         if(is.null(msg) || isTRUE(msg) || length(msg) == 0) next
         stop_wrap(paste(as.character(msg), collapse = " "))
     }
@@ -112,42 +150,6 @@ run_validators = function(validators, arguments) {
 #' the file exist? are two options mutually exclusive?) rather than on its
 #' type.
 #'
-#' Several validators can be combined for one argument with
-#' `validate_compose()`: they are checked in the order given, and the first
-#' failure is reported, e.g.
-#' `list(input = validate_compose(validate_file(extensions = ".bam"), validate_exclude("sam")))`.
-#'
-#' An entry named after an argument is called with that argument's value. An
-#' entry without a name (or with the name `""`) is a cross-argument check that
-#' is not tied to a single option: `validate_one_of()`, `validate_exclude()` and
-#' the other validators that look at several options belong there, e.g.
-#' `list(validate_one_of(c("vcf", "bam")))`.
-#'
-#' A validator that only looks at its own argument has the signature
-#' `function(name, value)`, where `name` is the argument name and `value` is
-#' the value of that argument (the parsed value, or its default). A
-#' cross-argument validator adds a third parameter, `values`, a named list of
-#' the values of all arguments. `values` holds the effective values (a
-#' default is used when an argument was not given), and it carries a `"given"`
-#' attribute with the names of the arguments that were given explicitly on the
-#' command line, in the environment, or in a configuration file.
-#' `validate_exclude()` decides presence from that attribute, so that a value
-#' that only comes from a default does not count: `--foo a` is fine when `bar`
-#' has a default and `--foo` and `--bar` exclude each other, and only an
-#' explicitly given `--bar` conflicts.
-#'
-#' The other validators use the effective value instead. A variable in the
-#' calling environment gives the argument a default: a concrete value (a
-#' scalar, a vector or a list) counts as present, while a variable that is
-#' `NULL` makes the argument truly optional and counts as absent, exactly like
-#' a trailing `?`. So `--bar b` satisfies `validate_pair("foo")` when `foo` has
-#' a concrete default, but not when `foo` is `NULL`.
-#'
-#' A validator returns `NULL`, `TRUE` or a length-zero vector when the value
-#' is acceptable. Any other return value is used as the error message, so a
-#' validator has complete freedom over the wording. The `validate_*()`
-#' functions below create such validators.
-#'
 #' @param all Allowed values.
 #' @param range Numeric range, `c(lower, upper)`.
 #' @param pattern A regular expression the value should match.
@@ -155,10 +157,11 @@ run_validators = function(validators, arguments) {
 #' @param extensions Allowed file extensions, e.g. `c(".bam", ".cram")`.
 #' @param readable Whether the file must be readable.
 #' @param create Whether to create the directory when it is missing.
-#' @param other The name of the other argument (for `validate_pair()`,
-#'   `validate_exclude()`, `validate_dependencies()`, `validate_le()` and
-#'   `validate_ge()`).
-#' @param names The argument names for `validate_one_of()`.
+#' @param other The name of the other argument (for `validate_exclude()`,
+#'   `validate_dependencies()`, `validate_le()` and `validate_ge()`).
+#' @param names The argument names for `validate_group()` (the option the
+#'   validator is attached to may be included, e.g.
+#'   `a = validate_group(c("a", "b", "c"))`) and for `validate_one_of()`.
 #' @param required,types For `validate_table()`: the columns that must be
 #'   present, and a named character vector of the expected column types
 #'   (`"character"`, `"numeric"`, `"integer"` or `"logical"`).
@@ -184,24 +187,55 @@ run_validators = function(validators, arguments) {
 #' @return A function to be used in the `validate` list of [`argitect()`].
 #'
 #' @details
-#' `validate_enum()` checks that all values are in `all`;
-#' `validate_range()` checks that they lie inside `range`;
-#' `validate_pattern()` checks a regular expression; `validate_file()` and
-#' `validate_dir()` check paths (existence, readability, extension) and can
-#' create the directory; `validate_pair()` requires two options to be given
-#' together; `validate_exclude()` forbids giving them together;
-#' `validate_dependencies()` requires `other` to be given whenever this one
-#' is (but not the other way around); `validate_le()` and `validate_ge()`
-#' compare this value with another argument; `validate_one_of()` requires at
-#' least one of the named arguments to be set;
-#' `validate_genomic_regions()` checks that the value looks like a genomic
-#' region (`"chr1"`, `"chr1:1000"`, `"chr1:1000-2000"`, `"chr1:1000-"`,
-#' `"chr1:-2000"`), without changing its storage (it stays a character).
-#' `validate_table()` checks that a table has the required columns with the
-#' expected types (it reads the table with [read.table()], the arguments of
-#' which can be given, e.g. `quote` or `comment.char`), and `validate_bed()`
-#' checks the first records of a BED file
-#' (at least three columns, numeric coordinates in order, and a valid strand).
+#' ## Addressing a key of a hash
+#'
+#' A validator named `"arg$key"` is applied to one key of a hash, using the same
+#' syntax as the `"arg$key"` specifications that describe the keys:
+#'
+#' ```r
+#' argitect(
+#'     "arg=i%{a=i, b=i}", "Hash.",
+#'     validate = list(
+#'         "arg$a" = validate_range(c(1, 10)),
+#'         "arg$b" = validate_enum(c(1, 2, 3))
+#'     )
+#' )
+#' ```
+#'
+#' The message names the key, e.g. `Option '--arg$a' should be between 1 and
+#' 10`. This works for a declared key set and for a free hash (`arg=i%`), and for
+#' scalar, positional and vector sub-arguments; a key that is not given is
+#' skipped, like an argument that is not given. The name without `$`
+#' (`list(arg = ...)`) still addresses the whole hash, whose value is a list.
+#'
+#' ## Single option validator
+#' 
+#' - `validate_enum()` checks that all values are in `all`;
+#' - `validate_range()` checks that they lie inside `range`;
+#' - `validate_pattern()` checks a regular expression; `validate_file()` and
+#' - `validate_dir()` check paths (existence, readability, extension) and can
+#'   create the directory; 
+#' - `validate_genomic_regions()` checks that the value looks like a genomic
+#'   region (`"chr1"`, `"chr1:1000"`, `"chr1:1000-2000"`, `"chr1:1000-"`,
+#'   `"chr1:-2000"`), without changing its storage (it stays a character).
+#' - `validate_table()` checks that a table has the required columns with the
+#'   expected types (it reads the table with [read.table()], the arguments of
+#'   which can be given, e.g. `quote` or `comment.char`),;
+#' - `validate_bed()` checks the first records of a BED file
+#'   (at least three columns, numeric coordinates in order, and a valid strand).
+#' 
+#' ## Cross-argument validator
+#' 
+#' - `validate_group()` requires a group of options to be
+#'   given together (the group is the argument the validator is attached to plus
+#'   `names`, so `a = validate_group(c("a", "b", "c"))` and
+#'   `a = validate_group(c("b", "c"))` both make `a`, `b` and `c` go together);
+#' - `validate_exclude()` forbids giving them together;
+#' - `validate_dependencies()` requires `other` to be given whenever this one
+#'   is (but not the other way around); 
+#' - `validate_le()` and `validate_ge()`
+#'   compare this value with another argument; `validate_one_of()` requires at
+#'   least one of the named arguments to be set;
 #'
 #' @examples
 #' e = new.env()
@@ -215,12 +249,13 @@ run_validators = function(validators, arguments) {
 #'     )
 #' )
 #'
-#' # a hand-written validator returns a message, or NULL
-#' e = new.env()
-#' try(argitect("size=i", "Size.", envir = e, argv_str = "--size 100",
-#'     validate = list(size = function(name, value) {
-#'         if(value > 10) paste0("--", name, " must be <= 10 (got ", value, ").")
-#'     })))
+#' # an invalid value is reported (here wrapped in try() so that the example
+#' # does not stop with an error)
+#' try(argitect(
+#'     "genome=s", "Reference genome.",
+#'     envir = new.env(), argv_str = "--genome hg100",
+#'     validate = list(genome = validate_enum(c("hg19", "hg38")))
+#' ))
 #'
 #' @name validate
 NULL
@@ -238,7 +273,7 @@ validate_enum = function(all) {
                " (got '", format_value(value[bad]), "').")
         # suggest a close match for a single wrong value; a transposition
         # (same characters, e.g. "hg83" vs "hg38") counts as very close
-        if(length(value) == 1 && length(all)) {
+        if(length(value) == 1 && length(all) && is.character(value) && is.character(all)) {
             d = utils::adist(value, all)
             key = function(x) paste(sort(strsplit(x, "")[[1]]), collapse = "")
             same = vapply(all, function(x) identical(key(x), key(value)), logical(1))
@@ -334,22 +369,50 @@ validate_dir = function(must_exist = TRUE, create = FALSE) {
 
 #' @rdname validate
 #' @export
-validate_pair = function(other) {
-    force(other)
+validate_group = function(names) {
+    force(names)
     function(name, value, values) {
-        # a concrete default (a scalar, a vector or a list) counts as present,
-        # while a NULL default (a variable that exists but has no value) does not
-        a = is_set(value)
-        b = is_set(values[[other]])
-        if(a == b) return(NULL)
-        if(a) {
-            paste0("Option '", flag_name(name), "' requires option '",
-                   flag_name(other), "'.")
-        } else {
-            paste0("Option '", flag_name(other), "' requires option '",
-                   flag_name(name), "'.")
+        # the group is the argument the validator is attached to plus `names`,
+        # so `a = validate_group(c("a", "b", "c"))` and
+        # `a = validate_group(c("b", "c"))` are the same; a concrete default
+        # counts as present, while a NULL one does not
+        grp = unique(c(name, names))
+        # report the options in their declaration order
+        grp = grp[order(match(grp, c(names(values), grp)))]
+        unknown = setdiff(grp, names(values))
+        if(length(unknown)) {
+            stop_wrap("`validate_group()` refers to '", unknown[1],
+                      "', which is not an argument.")
         }
+        given = vapply(grp, function(nm) is_set(values[[nm]]), logical(1))
+        if(all(given) || !any(given)) return(NULL)
+        set = grp[given]
+        missing = grp[!given]
+        if(length(grp) == 2) {
+            return(paste0("Option '", flag_name(set), "' requires option '",
+                   flag_name(missing), "'."))
+        }
+        paste0(if(length(set) == 1) "Option " else "Options ",
+               join_names(flag_name(set)),
+               if(length(set) == 1) " requires " else " require ",
+               if(length(missing) == 1) "option " else "options ",
+               join_names(flag_name(missing)), ".")
     }
+}
+
+#' @rdname validate
+#' @export
+# the old name of validate_group(), kept for compatibility
+validate_pair = validate_group
+
+# "'a', 'b' and 'c'"
+join_names = function(x) {
+    n = length(x)
+    if(n == 0) return("")
+    x = paste0("'", x, "'")
+    if(n == 1) return(x)
+    if(n == 2) return(paste0(x[1], " and ", x[2]))
+    paste0(paste0(x[-n], collapse = ", "), " and ", x[n])
 }
 
 #' @rdname validate
@@ -410,13 +473,16 @@ is_valid_region = function(r) {
 #' @export
 validate_dependencies = function(other) {
     force(other)
-    function(name, value, values) {
+    f = function(name, value, values) {
         if(!is_set(value)) return(NULL)
         missing = other[!vapply(other, function(o) is_set(values[[o]]), logical(1))]
         if(!length(missing)) return(NULL)
         paste0("Option '", flag_name(name), "' requires ",
                paste(flag_name(missing), collapse = ", "), ".")
     }
+    # shown in the help message as "[requires --other]"
+    attr(f, "constraint") = list(type = "require", other = other)
+    f
 }
 
 #' @rdname validate

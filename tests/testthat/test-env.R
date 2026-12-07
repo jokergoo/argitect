@@ -63,19 +63,22 @@ test_that("environment values are parsed like command-line values", {
     expect_error(spec(""), "should be TRUE or FALSE")
 })
 
-test_that("a configuration file replaces the environment", {
+test_that("a configuration file and the environment cannot be combined", {
     skip_if_not_installed("jsonlite")
 
     old = options(cli.num_colors = 1); on.exit(options(old))
-    Sys.setenv(ARGITECT_MIN_COUNT = "99", ARGITECT_THREADS = "8")
-    on.exit(Sys.unsetenv(c("ARGITECT_MIN_COUNT", "ARGITECT_THREADS")), add = TRUE)
+    Sys.setenv(ARGITECT_MIN_COUNT = "99")
+    on.exit(Sys.unsetenv("ARGITECT_MIN_COUNT"), add = TRUE)
 
     cfg = tempfile(fileext = ".json")
     writeLines('{"min_count": 3}', cfg)
 
-    e = spec(paste0("@import_json=", cfg))
+    # the two are alternative sources
+    expect_error(spec(paste0("@import_json=", cfg)), "cannot be used at the same time")
+
+    # the configuration file alone works and wins over the environment
+    e = spec(paste0("@import_json=", cfg), directive = "")
     expect_equal(e$min_count, 3L)
-    expect_null(e$threads)
 })
 
 test_that("environment values go through transforms and validators", {
@@ -148,4 +151,77 @@ test_that("positional arguments are taken from the environment by name", {
     e = new.env()
     argitect("files=s#{}", "Files.", envir = e, argv_str = "c.txt @env")
     expect_equal(e$files, "c.txt")
+})
+
+test_that("the environment is not used as a default without @env", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+    Sys.setenv(ARGITECT_FOO = "5")
+    on.exit(Sys.unsetenv("ARGITECT_FOO"), add = TRUE)
+
+    # "?" takes the default from the R calling environment only
+    e = list2env(list(foo = 1))
+    argitect("foo?=i", "Foo.", envir = e, argv_str = "")
+    expect_equal(e$foo, 1)
+
+    # the operating-system variable is ignored ...
+    e = new.env()
+    argitect("foo?=i", "Foo.", envir = e, argv_str = "")
+    expect_null(e$foo)
+
+    # ... unless @env is given
+    e = new.env()
+    argitect("foo?=i", "Foo.", envir = e, argv_str = "@env")
+    expect_equal(e$foo, 5L)
+
+    # and the command line always wins
+    e = list2env(list(foo = 1))
+    argitect("foo?=i", "Foo.", envir = e, argv_str = "--foo 9 @env")
+    expect_equal(e$foo, 9L)
+})
+
+test_that("hash sub-arguments are written as key=value pairs in the environment", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    run = function(spec, value, nm = "ARGITECT_ARG") {
+        do.call(Sys.setenv, setNames(list(value), nm))
+        on.exit(Sys.unsetenv(nm), add = TRUE)
+        e = new.env()
+        argitect(spec, "D.", envir = e, argv_str = "@env")
+        e[[gsub("[!+?]", "", sub("=.*", "", spec))]]
+    }
+
+    # pairs are separated by ";", "," or "|", and a value may itself be a list
+    expect_equal(run("arg=i%{foo=i, bar=f}", "foo=1;bar=1.5"),
+        list(foo = 1L, bar = 1.5))
+    expect_equal(run("arg=i%{foo=i, bar=f}", "foo=1,bar=1.5"),
+        list(foo = 1L, bar = 1.5))
+    expect_equal(run("arg=%{tag=s@, x=i}", "tag=a,b;x=1"),
+        list(tag = c("a", "b"), x = 1L))
+    expect_equal(run("arg=%{tag=s@}", "tag=a,b,c"),
+        list(tag = c("a", "b", "c")))
+
+    # a logical or counting sub-argument is given by its bare name
+    expect_equal(run("arg=s%{name=s, verbose!}", "name=x;verbose"),
+        list(name = "x", verbose = TRUE))
+    expect_equal(run("arg=s%{name=s, verbose!}", "name=x;no-verbose"),
+        list(name = "x", verbose = FALSE))
+    expect_equal(run("arg=s%{name=s, verbose+}", "name=x;verbose=3"),
+        list(name = "x", verbose = 3L))
+
+    # a fixed key set is written the same way
+    expect_equal(run("coord=i@{x,y}", "x=1;y=2", nm = "ARGITECT_COORD"),
+        c(x = 1L, y = 2L))
+
+    # pairs may also be separated by whitespace
+    expect_equal(run("arg=%{tag=s@, x=i}", "tag=a,b x=1"),
+        list(tag = c("a", "b"), x = 1L))
+    expect_equal(run("arg=i%{foo=i, bar=f}", "foo=1 bar=1.5"),
+        list(foo = 1L, bar = 1.5))
+    expect_equal(run("arg=s%{name=s, verbose!}", "name=x verbose"),
+        list(name = "x", verbose = TRUE))
+
+    # a space inside a value is kept when the parts are not all pairs
+    expect_equal(run("arg=s%{name=s}", "name=x y"), list(name = "x y"))
+    expect_equal(run("arg=s%{name=s, other=i}", "name=x y;other=1"),
+        list(name = "x y", other = 1L))
 })

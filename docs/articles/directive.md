@@ -1,107 +1,73 @@
-# Import and export directives
+# Import, export and template directives
 
 ------------------------------------------------------------------------
 
-The command line of a script can become long when many parameters are
-used, and the exact set of values that produced a result is easy to
-lose. Besides the ordinary options, **argitect** understands a small set
-of `@` *directives* that read the values from a file, write them out, or
-describe the script for other tools.
+One of the major purpose of developing command-line interface is to
+integrate into automatic workflows. Besides the ordinary options,
+**argitect** supports a small set of `@` *directives* that read from a
+configuration file or from the system environment, export the complete
+set of configurations, and generate templates for commonly used workflow
+frameworks.
 
-Every directive has the form `@name=file`, where `file` is a file name,
-or `-` and `stdin` for standard input, or `-` and `stdout` for standard
-output. An import needs a file, while the export, template and wrapper
-directives print to the terminal when no file is given (`@export_json`,
-`@template_galaxy`, `@wrapper`). The directives are stripped from the
-command line before the options are parsed, so they do not appear in the
-specification.
-
-A directive without a value (`@export`, `@env`, `@show`) is only taken
-when it is the last token and its name exactly matches a directive, so a
-value such as `--sample a @export` is unambiguous. Escape it
-(`'\@export'` in a shell) when the literal string is needed. Their names
-may be abbreviated as long as the abbreviation is unique
-(`@import_j=conf.json` is `@import_json=conf.json`), and
-`@show_directives` lists all of them:
-
-``` r
-
-argitect(
-    "counts=s#", "Count matrix.",
-    "threads=i?", "Number of threads."
-)
-```
-
-    Directives
-
-      @import_json=file  (alias: @import)
-          Read all parameters from a JSON file.
-
-      @import_yaml=file
-          Read all parameters from a YAML file.
-
-      @export_json[=file]  (alias: @export)
-          Write the effective parameters as JSON and stop.
-
-      @export_yaml[=file]
-          Write the effective parameters as YAML and stop.
-
-      @template_json_schema[=file]
-          Write a JSON Schema of the parameters.
-
-      @template_nf_core[=file]
-          Write an nf-core style nextflow_schema.json.
-
-      @template_galaxy[=file]
-          Write a Galaxy tool wrapper.
-
-      @template_snakemake[=file]
-          Write a Snakemake rule skeleton.
-
-      @template_nextflow[=file]
-          Write a Nextflow process skeleton.
-
-      @template_cwl[=file]
-          Write a Common Workflow Language tool.
-
-      @wrapper[=file]
-          Write a shell wrapper script.
-
-      @show_directives  (alias: @show)
-          Show this message.
-
-      @env[=prefix]
-          Read parameters from environment variables.
-
-    `file` is a path; `-`/`stdin` reads standard input and `-`/`stdout`
-    writes standard output. An import needs a file, while the export,
-    template and wrapper directives print to the terminal when no file is
-    given. A directive without a value ('@export', '@env', '@show') is
-    only recognised as the last token, and an escaped '\@export' is a
-    plain string. Names with a value may be abbreviated as long as the
-    abbreviation is unique.
-
-## Import parameters
-
-`@import_json=` and `@import_yaml=` read *all* parameters from one file,
-so that the script is called with a single argument. `@import=` is an
-alias of `@import_json=`.
+For example, for the following specification,
 
 ``` r
 
 library(argitect)
-
 argitect(
-    "counts=s#", "Count matrix.",
-    "threads=i?", "Number of threads.",
-    "genome=s?", "Reference genome."
+    "counts=s#", "File of count matrix.",
+    "threads=i", "Number of threads.",
+    "genome=s",  "Reference genome."
 )
-if(!is.null(get0("counts"))) print(counts)
-if(!is.null(get0("threads"))) print(threads)
-if(!is.null(get0("genome"))) print(genome)
+cat("counts =", counts, "\n")
+cat("threads =", threads, "\n")
+cat("genome =", genome, "\n")
 ```
 
-The file is a JSON object whose keys are the argument names:
+all directives can be printed via:
+
+    Rscript foo.R @show_directives
+
+    Directives
+
+      @import_json=file  (alias: @import)
+          Read parameters from a JSON file (the command line wins).
+      @import_yaml=file
+          Read parameters from a YAML file (the command line wins).
+      @export_json[=file]  (alias: @export)
+          Write the effective parameters as JSON.
+      @export_yaml[=file]
+          Write the effective parameters as YAML.
+      @env[=prefix]
+          Read parameters from system environment variables.
+      @template_nf_core[=file]
+          Write an nf-core style nextflow_schema.json.
+      @template_galaxy[=file]
+          Write a Galaxy tool wrapper.
+      @template_snakemake[=file]
+          Write a Snakemake rule skeleton.
+      @template_nextflow[=file]
+          Write a Nextflow process skeleton.
+      @template_cwl[=file]
+          Write a Common Workflow Language tool.
+      @wrapper[=file]
+          Write a shell wrapper script.
+      @show_directives  (alias: @show)
+          Show this message.
+
+    `file` is a path, `-`/`stdin` that reads standard input and `-`/`stdout` that
+    writes standard output. An import needs a file, while the export, template and
+    wrapper directives print to the terminal when no file is, given. A directive
+    without a value ('@export', '@env', '@show') is, only recognised as the last
+    token, and an escaped '\@export' is a, plain string. Names with a value may be
+    abbreviated as long as the, abbreviation is unique.
+
+## Import configurations via files
+
+The command-line arguments can be presented in a JSON file or a YAML
+file, and imported by the `@import_json=` or `@import_yaml=` directives.
+
+In the JSON file, keys are the argument names:
 
     {
       "counts": "counts.tsv",
@@ -111,9 +77,9 @@ The file is a JSON object whose keys are the argument names:
 
     ~\> Rscript foo.R @import_json=conf.json
 
-    [1] "counts.tsv"
-    [1] 8
-    [1] "hg19"
+    counts = counts.tsv 
+    threads = 8 
+    genome = hg19 
 
 A YAML file works in the same way:
 
@@ -121,36 +87,94 @@ A YAML file works in the same way:
     threads: 8
     genome: hg19
 
-    [1] "counts.tsv"
-    [1] 8
-    [1] "hg19"
+    ~\> Rscript foo.R @import_yaml=conf.yaml
 
-The values can also be piped into the script, which is convenient inside
-a workflow:
+    counts = counts.tsv 
+    threads = 8 
+    genome = hg19 
 
+The JSON and YAML syntax for different argument specifications are
+listed in the next table.
+
+| Specification | JSON | YAML |
+|----|----|----|
+| `arg=i` | `{"arg": 1}` | `arg: 1` |
+| `arg=i@` | `{"arg": [1, 2]}` | `arg: [1, 2]` |
+| `arg=i@{x,y}` | `{"arg": {"x": 1, "y": 2}}` | `arg: {x: 1, "y": 2}` |
+| `arg=i%` | `{"arg": {"x": 1, "y": 2}}` | `arg: {x: 1, "y": 2}` |
+| `arg=i%{x=@,y!}` | `{"arg": {"x": [1, 2], "y": true}}` | `arg: {x: [1, 2], "y": true}` |
+| `arg=i%{x=#{},y=s}` | `{"arg": {"x": [1, 2], "y": "a"}}` | `arg: {x: [1, 2], "y": "a"}` |
+| `arg=i#{}` | `{"arg": [1, 2]}` | `arg: [1, 2]` |
+| `verbose!` | `{"verbose": true}` | `verbose: true` |
+| `verbose+` | `{"verbose": 2}` | `verbose: 2` |
+
+The name for positional argument needs to be explicitely specified.
+Counting options should be specified as integers.
+
+In YAML, quote `y`, `Y`, `yes`, `no`, `on` and `off`, which YAML 1.1
+reads as logical values (a chromosome named `Y` is a common case).
+
+Individual options can be specified in the command-line which have
+higher priority than the one in the configuration file.
+
+    Rscript foo.R --threads 2 --genome mm10 @import_json=conf.json
+
+    counts = counts.tsv 
+    threads = 2 
+    genome = mm10 
+
+The configuration file can be supplied from standard input.
+
+    ~\> cat conf.json | Rscript foo.R @import_json=-
     ~\> cat conf.json | Rscript foo.R @import_json=stdin
 
-Note that an import replaces the whole command line: it must be the only
-argument besides other directives, and it also replaces the environment
-variables that [`argitect()`](../reference/argitect.md) would otherwise
-consult.
+## Import configurations via environment variables
+
+When directive `@env` is turned on, arguments are looked up from system
+environment variables. The variable names are encoded as
+`prefix_optname`. The default prefix is `ARGITECT_` and names for the
+environment variables are case insensitive. So for the previous example,
+in the command-line, it can be specified as:
+
+    ~\> export ARGITECT_COUNTS="count.txt" ARGITECT_THREADS=10 ARGITECT_GENOME=hg19
+    ~\> Rscript foo.R @env
+
+    counts = count.txt 
+    threads = 10 
+    genome = hg19 
+
+Individual options can also be specified to overwrite the ones from
+environment variables.
+
+    ~\> Rscript foo.R --threads 2 @env
+
+Prefix can be set as a value after `@env`, or set in the R script by
+e.g. `argitect_options("env_prefix" = "APP_")`.
+
+    ~\> export APP_COUNTS="count.txt" APP_THREADS=10 APP_GENOME=hg19
+    ~\> Rscript foo.R @env=APP
+
+How to set the values of environment variables for different argument
+specifications are listed in the next table (assuming the prefix is
+`ARGITECT_`).
+
+[TABLE]
+
+Just be careful with those special characters in shell (`;`, `|`, and
+whitespace). If you want them to be normal characters, remember to quote
+the whole string.
 
 ## Export parameters
 
-`@export_json=` and `@export_yaml=` write the *effective* values (from
-the command line, from the environment, or from the defaults) and stop
-the script. `@export=` is an alias of `@export_json=`.
+All command-line options with their values (i.e. from the command-line,
+from the environment, or from the defaults) can be exported by directive
+`@export_json` and `@export_yaml`.
 
-``` r
+    ~\> Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export_json=params.json
 
-argitect(
-    "counts=s#", "Count matrix.",
-    "threads=i?", "Number of threads.",
-    "genome=s?", "Reference genome."
-)
-```
+With no value after `@export_json` prints to the standard output.
 
-    ~\> Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export=params.json
+    ~\> Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export_json
 
     {
       "counts": "counts.tsv",
@@ -158,33 +182,29 @@ argitect(
       "genome": "hg19"
     }
 
-The two directives are complementary: a run can be recorded and replayed
-verbatim, without editing the script:
+Export in YAML format.
 
-    [1] "counts.tsv"
-    [1] 8
-    [1] "hg19"
+    ~\> Rscript foo.R --counts counts.tsv --threads 8 --genome hg19 @export_yaml
 
-Because the export is a snapshot of the effective values, an optional
-argument that was not given appears as `null`, and it stays unset when
-the file is imported again.
-
-When no file is given, the values are printed to the terminal, which is
-the same as writing `@export=stdout`.
+    counts: counts.tsv
+    threads: 8
+    genome: hg19
 
 ## Templates for workflow frameworks
 
-The same specification can also describe the script to other tools.
-These directives need only the specification, so they are handled before
-any parsing and no option has to be given.
+To seamlessly integrate into morden workflow frameworks, **argitect**
+provides several `@template_*` directives to generate templates of
+configuration files. Validation can also be set in
+[`argitect()`](../reference/argitect.md) so that ranges of values are
+also automatically generated in the configuration templates.
 
 ``` r
 
 argitect(
     "counts=s#", "Count matrix.",
-    "outdir=s?", "Output directory.",
-    "threads=i?", "Number of threads.",
-    "genome=s?", "Reference genome.",
+    "outdir?=s", "Output directory.",
+    "threads?=i", "Number of threads.",
+    "genome?=s", "Reference genome.",
     validate = list(
         counts  = validate_file(must_exist = FALSE, extensions = ".tsv"),
         outdir  = validate_dir(must_exist = FALSE),
@@ -194,52 +214,10 @@ argitect(
 )
 ```
 
-### JSON Schema
-
-`@template_json_schema=` writes a JSON Schema of the parameters, which
-editors and continuous integration can use to validate the files read by
-`@import_json=`:
-
-    {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "title": "tool",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "counts"
-      ],
-      "properties": {
-        "counts": {
-          "description": "Count matrix.",
-          "type": "string"
-        },
-        "outdir": {
-          "description": "Output directory.",
-          "type": "string"
-        },
-        "threads": {
-          "description": "Number of threads.",
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 64
-        },
-        "genome": {
-          "description": "Reference genome.",
-          "type": "string",
-          "enum": [
-            "hg19",
-            "hg38",
-            "mm10"
-          ]
-        }
-      }
-    }
-
 ### nf-core schema
 
 `@template_nf_core=` writes the same information in the layout of an
-nf-core `nextflow_schema.json`, where the arguments are grouped into
-`$defs` sections:
+nf-core `nextflow_schema.json`:
 
     {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -386,9 +364,8 @@ to complete. What the templates do provide is a starting point whose
 argument names, types, defaults and constraints always agree with the
 parser, because both are generated from the same specification.
 
-## See also
-
-- [`vignette("validate", package = "argitect")`](../articles/validate.md)
-  for validating and transforming the values before they are exported.
-- [`vignette("argitect", package = "argitect")`](../articles/argitect.md)
-  for the specification language.
+\
+\
+\
+\
+\
