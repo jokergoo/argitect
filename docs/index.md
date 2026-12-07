@@ -1,4 +1,4 @@
-# argitect
+# argitect ![logo](https://github.com/user-attachments/assets/f57040dd-e8c6-422c-9261-b1482b530d34)
 
 “argitect” is a phonetic approximation of “architect”.
 
