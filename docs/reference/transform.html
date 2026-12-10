@@ -18,7 +18,6 @@ for each argument, that are called after parsing and before validation."></head>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Introduction</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
@@ -59,6 +58,10 @@ for each argument, that are called after parsing and before validation.</p>
 <span></span>
 <span><span class="fu">transform_upper</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
+<span><span class="fu">transform_unit</span><span class="op">(</span>to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bytes"</span>, <span class="st">"seconds"</span><span class="op">)</span>, base <span class="op">=</span> <span class="fl">1024</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">transform_natural_sort</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
 <span><span class="fu">transform_add_prefix</span><span class="op">(</span><span class="va">prefix</span>, ignore.case <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">transform_lower</span><span class="op">(</span><span class="op">)</span></span>
@@ -82,8 +85,8 @@ for each argument, that are called after parsing and before validation.</p>
 
 <dl><dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>For <code>transform_compose()</code>, two or more transform functions (as
-returned by the other <code>transform_*()</code> functions, or functions of
-<code>(name, value)</code>).</p></dd>
+returned by the other <code>transform_*()</code> functions, or functions in the form of
+<code>function(name, value)</code>/<code>function(name, value, values)</code>).</p></dd>
 
 
 <dt id="arg-extensions">extensions<a class="anchor" aria-label="anchor" href="#arg-extensions"></a></dt>
@@ -106,6 +109,16 @@ in <code>transform_range()</code> and can be set to another value (e.g. <code>"c
 to <code>""</code> for a genome whose chromosomes have no prefix.</p></dd>
 
 
+<dt id="arg-to">to<a class="anchor" aria-label="anchor" href="#arg-to"></a></dt>
+<dd><p>For <code>transform_unit()</code>, the kind of unit to convert: <code>"bytes"</code>
+(<code>"1.5G"</code>, <code>"10MB"</code>, <code>"512k"</code>) or <code>"seconds"</code> (<code>"30min"</code>, <code>"2h"</code>, <code>"1d"</code>).</p></dd>
+
+
+<dt id="arg-base">base<a class="anchor" aria-label="anchor" href="#arg-base"></a></dt>
+<dd><p>For <code>transform_unit()</code>, the size of one <code>k</code> (default 1024, i.e.
+<code>k</code> is a kibibyte).</p></dd>
+
+
 <dt id="arg-ignore-case">ignore.case<a class="anchor" aria-label="anchor" href="#arg-ignore-case"></a></dt>
 <dd><p>For <code>transform_add_prefix()</code>, whether the prefix is
 matched case-insensitively; the values that already start with it are then
@@ -123,55 +136,15 @@ to <code><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub()
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-
-<div class="section">
-<h3 id="range-transform">Range transform<a class="anchor" aria-label="anchor" href="#range-transform"></a></h3>
-
-<ul><li><p><code>transform_glob()</code> expands shell wildcards (<code>"*"</code>, <code>"?"</code>, <code>"[...]"</code>) into
-the matching file names with <code><a href="https://rdrr.io/r/base/Sys.glob.html" class="external-link">Sys.glob()</a></code>; values without a wildcard are
-kept as they are (whether they exist is checked by <code><a href="validate.html">validate_file()</a></code>).</p></li>
-<li><p><code>transform_range()</code> expands <code>"1-7"</code> into <code>1, 2, ..., 7</code> and <code>"chr1-chr7"</code>
-into <code>chr1, ..., chr7</code>. A reversed range (<code>"7-1"</code>)
-and leading zeros (<code>"01-07"</code>) are accepted. For an integer or numeric vector
-(<code>foo=i@</code>), the range is expanded during parsing, so <code>--foo 1-10</code> gives
-<code>1:10</code> with or without <code>transform_range()</code>.</p></li>
-</ul></div>
-
-<div class="section">
-<h3 id="text-transform">Text transform<a class="anchor" aria-label="anchor" href="#text-transform"></a></h3>
-
-<ul><li><p><code>transform_add_prefix()</code> prepends <code>prefix</code> to the values that do not
-start with it already (<code>ignore.case</code> makes the check case-insensitive),</p></li>
-<li><p><code>transform_upper()</code> and <code>transform_lower()</code> change the case,</p></li>
-<li><p><code>transform_trim()</code> removes surrounding whitespace,</p></li>
-<li><p><code>transform_replace()</code> substitutes a regular expression,</p></li>
-<li><p><code>transform_normalize_path()</code> turns paths into absolute ones (paths that
-do not exist are returned unchanged); <code>transform_sort()</code> and</p></li>
-<li><p><code>transform_unique()</code> sort and deduplicate;</p></li>
-<li><p><code>transform_chr_sort()</code> sorts
-chromosomes in the conventional genomic order (<code>1, 2, ..., 10, X, Y, M</code>,
-with the <code>prefix</code> allowed and stripped case-insensitively, and the remaining
-names afterwards), where <code>prefix</code> is <code>"chr"</code> by default.</p></li>
-</ul><p>An argument can have more than one transform: <code>transform_compose()</code> chains
-them in the order given, e.g.</p>
-<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>transform <span class="ot">=</span> <span class="fu">list</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>    <span class="at">name =</span> <span class="fu">transform_compose</span>(</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>        <span class="fu">transform_trim</span>(),</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>        <span class="fu">transform_upper</span>()</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>    )</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>)</span></code></pre><p></p></div>
-<p>applies <code>transform_trim()</code> first and <code>transform_upper()</code> second. Several
-entries with the same name in the list (<code>list(name = f1, name = f2)</code>) are
-also applied in order, but <code>transform_compose()</code> is clearer.</p>
-</div>
-
+    <p>See vignette "Validate and transform option values" for details.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># range expansion</span></span></span>
 <span class="r-in"><span><span class="va">e</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span><span class="st">"chr=s@"</span>, <span class="st">"Chromosomes."</span>, </span></span>
+<span class="r-in"><span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="st">"chr=s@"</span>, <span class="st">"Chromosomes."</span>, </span></span>
 <span class="r-in"><span>    envir <span class="op">=</span> <span class="va">e</span>, argv_str <span class="op">=</span> <span class="st">"--chr 1-3 X"</span>,</span></span>
 <span class="r-in"><span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chr <span class="op">=</span> <span class="fu">transform_range</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">e</span><span class="op">$</span><span class="va">chr</span></span></span>
@@ -179,7 +152,8 @@ also applied in order, but <code>transform_compose()</code> is clearer.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># wildcard expansion (here against the current directory, no R script)</span></span></span>
 <span class="r-in"><span><span class="va">e</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span><span class="st">"input=s@"</span>, <span class="st">"Input files."</span>, </span></span>
+<span class="r-in"><span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="st">"input=s@"</span>, <span class="st">"Input files."</span>, </span></span>
 <span class="r-in"><span>    envir <span class="op">=</span> <span class="va">e</span>, argv_str <span class="op">=</span> <span class="st">"--input *.R"</span>,</span></span>
 <span class="r-in"><span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>input <span class="op">=</span> <span class="fu">transform_glob</span><span class="op">(</span>must_match <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> Insufficient number of values for 'input': expected at least 1, got 0.</span>

@@ -1,7 +1,7 @@
 
 ## 0.2.0
 
-- `argitect()`: add `validate` and `transform`.
+- `argitect()`: add `validate`, `transform`, `default`, `deprecated` arguments.
 - Add directives and templates.
 
 

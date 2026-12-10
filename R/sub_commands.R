@@ -1,7 +1,5 @@
 
-# ============================================================
 # Sub-command dispatch
-# ============================================================
 
 #' Setting sub commands
 #'
@@ -14,17 +12,18 @@
 #' @param help_foot Foot of the help message.
 #' @param argv_str A string containing command-line arguments. Only for
 #'   testing purposes.
+#' @param options Options of the parent script, as a vector of
+#'   specification/description pairs like the specification of [`argitect()`],
+#'   Only scalar options are allowed (`name=s`, `name=i`, `name=f`, `name!`, ...).
+#' @param before A function of one argument, called with the values of the
+#'   parent options just before the sub-script is run, which is the place to set
+#'   up the environment (`setwd()`, `Sys.setenv()`, `options()`, ...).
+#' @param after A function of one argument, called with the values of the parent
+#'   options after the sub-script has finished (also when it fails).
 #'
 #' @details
-#' The specification can be one of the following:
-#'
-#' 1. A vector with length a multiple of two: `(script path, description, ...)`.
-#' 2. A vector with length a multiple of three:
-#'    `(command, script path, description, ...)`.
-#' 3. A single string template where commands are marked by the template tag
-#'    (default `<CODE>`).
-#'
-#' For more details, please refer to the vignette.
+#' 
+#' See vignette "Dispatching to sub-commands" for details.
 #'
 #' @return Invisible `NULL`.
 #'
@@ -47,7 +46,8 @@
 #'     argv_str = "cmd1 --x 5")
 #'
 #' @export
-sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL) {
+sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL,
+                        options = NULL, before = NULL, after = NULL) {
 
     # make local variables of the calling frame visible to "{{ ... }}"
     old_glue_envir = .argitect_ctx$glue_envir
@@ -63,6 +63,16 @@ sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL
     OUT = if(IS_UNDER_COMMAND_LINE || is.null(argv_str)) stderr() else stdout()
 
     spec_info = parse_sub_commands_spec(list(...))
+    spec_info$spec[, "script"] = resolve_sub_script(spec_info$spec[, "script"])
+
+    # the parent-level options; they are parsed after the directives and --help.
+    # They may also be declared in a help template, as "<.opt config=s?>  ..."
+    options = add_template_options(options, spec_info$template)
+
+    # --help and --version are always there, so the help message of the parent
+    # script always has an Options section
+    parent_arguments = build_parent_options(options, envir = parent.frame())
+    parent_values = NULL
 
     script_name = get_scriptname()
     if(is.null(script_name)) script_name = "foo.R" else script_name = basename(script_name)
@@ -89,7 +99,7 @@ sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL
             if(IS_UNDER_COMMAND_LINE) {
                 cat(bold(red(paste0("Error: ", msg, "\n"))), file = OUT)
                 print_help_msg_sub_commands(spec_info, file = OUT, script_name = script_name,
-                    head = help_head, foot = help_foot)
+                    head = help_head, foot = help_foot, parent_arguments = parent_arguments)
                 q(save = "no", status = 127)
             } else {
                 stop_wrap(msg)
@@ -117,7 +127,7 @@ sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL
     # parent script level
     if(length(ARGV) == 0 || ARGV[1] %in% c("--help", "-h")) {
         print_help_msg_sub_commands(spec_info, file = stdout(), script_name = script_name,
-            head = help_head, foot = help_foot)
+            head = help_head, foot = help_foot, parent_arguments = parent_arguments)
         if(IS_UNDER_COMMAND_LINE) {
             q(save = "no", status = 0)
         } else {
@@ -134,6 +144,53 @@ sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL
         }
     }
 
+    # parent-level options: only scalar options are allowed, so that the
+    # position of the sub-command is easy to find (the first token that is not
+    # one of them)
+    {
+        rest = character(0)
+        err = NULL
+        tryCatch({
+            rest = parse_argv(parent_arguments, ARGV,
+                              value_sep = argitect_options("value_sep"),
+                              stop_at_positional = TRUE)
+
+            # the options of the master script may also be given at the end of
+            # the command line, after the terminator: everything from "--" on
+            # belongs to the master script, not to the sub-script
+            end_marker = argitect_options("end_of_options")
+            if(nzchar(end_marker) && length(rest) > 1) {
+                k = which(rest[-1] == end_marker)[1]
+                if(!is.na(k)) {
+                    tail_args = if(k + 2 <= length(rest)) rest[(k + 2):length(rest)] else character(0)
+                    rest = rest[seq_len(k + 1)]     # the command and its own arguments
+                    if(length(tail_args)) {
+                        parse_argv(parent_arguments, tail_args,
+                                   value_sep = argitect_options("value_sep"))
+                    }
+                }
+            }
+            validate_all(parent_arguments)
+        }, error = function(e) err <<- conditionMessage(e))
+        if(!is.null(err)) {
+            if(IS_UNDER_COMMAND_LINE) {
+                cat(bold(red(paste0("Error: ", err, "\n"))), file = OUT)
+                print_help_msg_sub_commands(spec_info, file = OUT, script_name = script_name,
+                    head = help_head, foot = help_foot, parent_arguments = parent_arguments)
+                q(save = "no", status = 127)
+            } else {
+                stop_wrap(err)
+            }
+        }
+
+        parent_values = new_option_values(
+            lapply(parent_arguments, function(a) if(is.null(a$value)) a$default else a$value),
+            parent_arguments)
+        export_to_env(parent_arguments, envir = parent.frame())
+        ARGV = rest
+    }
+
+
     cmd = ARGV[1]
     ARGV_string = paste(ARGV[-1], collapse = " ")
 
@@ -141,7 +198,7 @@ sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL
         if(IS_UNDER_COMMAND_LINE) {
             cat(bold(red(paste0("Error: a command should be specified.\n"))), file = OUT)
             print_help_msg_sub_commands(spec_info, file = OUT, script_name = script_name,
-                head = help_head, foot = help_foot)
+                head = help_head, foot = help_foot, parent_arguments = parent_arguments)
             q(save = "no", status = 127)
         } else {
             stop_wrap("a command should be specified.")
@@ -152,7 +209,7 @@ sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL
         if(IS_UNDER_COMMAND_LINE) {
             cat(bold(red(paste0("Error: wrong command: ", cmd, ".\n"))), file = OUT)
             print_help_msg_sub_commands(spec_info, file = OUT, script_name = script_name,
-                head = help_head, foot = help_foot)
+                head = help_head, foot = help_foot, parent_arguments = parent_arguments)
             q(save = "no", status = 127)
         } else {
             stop_wrap("wrong command: ", cmd, ".")
@@ -167,7 +224,86 @@ sub_commands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL
     argitect_options("__prefix__" = paste0("Rscript ", script_name, " ", cmd))
     on.exit(argitect_options("__prefix__" = NULL), add = TRUE)
 
+    if(!is.null(parent_values) && !is.null(before)) before(parent_values)
+    if(!is.null(parent_values) && !is.null(after)) {
+        on.exit(if(!is.null(after)) after(parent_values), add = TRUE)
+    }
+
     source_script(script, argv_str = ARGV_string)
+}
+
+
+# the parent-level options of sub_commands(): scalar options only
+# the options declared in a help template: a line holding "<.opt spec>" defines
+# one option, and the text after the marker is its description
+parse_template_options = function(template) {
+    tag = argitect_options("template_tag")
+    text = normalize_template_codes(template, ".sub")
+    lines = strsplit(text, "\n")[[1]]
+    out = character(0)
+    for(ln in lines) {
+        lt = find_code(tag, ln)
+        if(length(lt$template) == 0) next
+        code = lt$code[1]
+        if(!grepl("^\\.opt[[:space:]]+", code)) next
+        spec = trimws(sub("^\\.opt[[:space:]]+", "", code))
+        desc = trimws(sub(lt$template[1], "", ln, fixed = TRUE))
+        out = c(out, spec, desc)
+    }
+    out
+}
+
+# merge the options of a help template into the `options` argument; an option
+# that is already declared there is left alone
+add_template_options = function(options, template) {
+    if(is.null(template)) return(options)
+    tpl_opts = parse_template_options(template)
+    if(length(tpl_opts) == 0) return(options)
+
+    existing = if(length(options)) {
+        unlist(lapply(options[seq(1, length(options), by = 2)], function(s) spec_names(s)[1]))
+    } else character(0)
+    for(k in seq(1, length(tpl_opts), by = 2)) {
+        if(spec_names(tpl_opts[k])[1] %in% existing) next
+        options = c(options, tpl_opts[k], tpl_opts[k + 1])
+        existing = c(existing, spec_names(tpl_opts[k])[1])
+    }
+    options
+}
+
+build_parent_options = function(options, envir = parent.frame()) {
+    if(length(options) == 0) {
+        options = character(0)
+    }
+    if(!is.character(options) || length(options) %% 2 != 0) {
+        stop_wrap("`options` should be a vector of specification/description pairs, ",
+                  "e.g. c(\"config=s\", \"Configuration file.\").")
+    }
+    spec_info = parse_specification(list(options))
+    arguments = list()
+    for(i in seq_len(nrow(spec_info$spec))) {
+        a = SingleArgument(spec = spec_info$spec[i, 1], desc = spec_info$spec[i, 2],
+                           envir = envir)
+        sv = a$spec_value
+        if(!identical(sv$arg_type, "$")) {
+            stop_wrap("Only a scalar option (e.g. \"config=s\") is allowed for the ",
+                      "parent script, not '", spec_info$spec[i, 1], "'.")
+        }
+        arguments[[a$arg_name[1]]] = a
+    }
+
+    # the two default options of the parent script. Their short names are given
+    # explicitly, so that "-h" and "-v" always mean help and version, whatever
+    # the names of the other options are
+    if(!"help" %in% names(arguments)) {
+        arguments$help = suppressWarnings(
+            SingleArgument(spec = "help|h", desc = "Print help message and exit.", envir = envir))
+    }
+    if(!"version" %in% names(arguments)) {
+        arguments$version = suppressWarnings(
+            SingleArgument(spec = "version|v", desc = "Print version information and exit.", envir = envir))
+    }
+    add_short_flags(arguments)
 }
 
 
@@ -197,9 +333,25 @@ section_title = function(row) {
 }
 
 # error about script paths in the specification that do not exist
+# resolve the path of a sub-script: as given (relative to the working
+# directory) or, when that does not exist, relative to the directory of the main
+# script, so that a wrapper script can be run from any directory
+resolve_sub_script = function(path) {
+    main = tryCatch(get_scriptname(), error = function(e) NULL)
+    vapply(path, function(p) {
+        if(length(p) != 1 || is.na(p) || !nzchar(p)) return(p)
+        if(file.exists(p)) return(p)
+        if(grepl("^(/|~|[A-Za-z]:)", p)) return(p)
+        if(is.null(main)) return(p)
+        cand = file.path(dirname(main), p)
+        if(file.exists(cand)) return(cand)
+        p
+    }, character(1), USE.NAMES = FALSE)
+}
+
 check_missing_scripts = function(spec) {
     l_group = grepl("^[-=+#%]*$", spec[, 1])
-    scripts = spec[!l_group, 2]
+    scripts = resolve_sub_script(spec[!l_group, 2])
     missing = scripts[!file.exists(scripts)]
     if(length(missing)) {
         stop_wrap("Script path(s) do not exist: ", paste(missing, collapse = ", "), ".")
@@ -238,13 +390,30 @@ parse_sub_commands_spec = function(spec_list) {
         if(length(spec) == 1) {
             template = spec
             template = sub("^\\n", "", template)
+            # "<.sub sub1.R>" is an explicit spelling of "<sub1.R>"
+            template = normalize_template_codes(template, ".sub")
             # evaluate "{{ ... }}" chunks before the template is parsed
             template = render_desc(template, .envir = glue_env())
             code = find_code(argitect_options("template_tag"), template)$code
+            # "<.options>" and "<.opt CODE>" stand for parent options, not commands
+            code = code[code != ".options" & !grepl("^\\.opt\\s", code)]
             lt = lapply(code, split_cmd_script)
             spec = do.call(rbind, lt)
             spec = cbind(spec, description = rep("", nrow(spec)))
             colnames(spec) = c("command", "script", "description")
+
+            # a spec written without the "<.opt ...>" wrapper looks like a
+            # command whose script does not exist; point at the right marker
+            miss = !file.exists(spec[, "script"])
+            if(any(miss)) {
+                c1 = code[miss][1]
+                if(grepl("=", c1, fixed = TRUE)) {
+                    stop_wrap("Cannot use '<", c1, ">' as a sub-command in the help ",
+                              "template: script path(s) do not exist ('",
+                              sub("^[^=]*=", "", c1), "'). An option of the parent script ",
+                              "is written as '<.opt ", c1, ">'.")
+                }
+            }
             check_missing_scripts(spec)
 
         } else if(length(spec) %% 6 == 0) {
@@ -351,7 +520,7 @@ parse_sub_commands_spec = function(spec_list) {
 
 
 print_help_msg_sub_commands = function(spec_info, file = stdout(), script_name = NULL,
-    head = NULL, foot = NULL) {
+    head = NULL, foot = NULL, parent_arguments = NULL, template = NULL) {
 
     spec = spec_info$spec
     opt_group = spec_info$opt_group
@@ -369,8 +538,31 @@ print_help_msg_sub_commands = function(spec_info, file = stdout(), script_name =
             cat("\n\n", file = file)
         }
 
-        cat(bold(paste0("Usage: Rscript ", script_name, " [command] [options]\n")), file = file)
+        # "--help" and "--version" are always there, so there are always parent
+        # options; they go either before the command or, after "--", at the very
+        # end of the command line
+        usage = paste0("Usage: Rscript ", script_name,
+                   " [options] [command] [options for commands]\n",
+                   strrep(" ", nchar("Usage: ")), "Rscript ", script_name,
+                   " [command] [options for commands] [-- [options]]\n")
+        cat(bold(usage), file = file)
         cat("\n", file = file)
+
+        # the parent-level options come first, in the style of help_style
+        if(length(parent_arguments)) {
+            cat(bold("Options:"), "\n", sep = "", file = file)
+            if(identical(argitect_options("help_style"), "two-column")) {
+                print_arg_group_two_columns(parent_arguments,
+                    seq_along(parent_arguments), file = file)
+            } else {
+                for(a in parent_arguments) {
+                    hl = strsplit(a$help_line(), "\n")[[1]]
+                    hl[1] = cyan(hl[1])
+                    cat(paste(hl, collapse = "\n"), "\n", file = file, sep = "")
+                }
+            }
+            cat("\n", file = file)
+        }
 
         for(ig in seq_along(opt_group)) {
             ind = opt_group[[ig]]
@@ -413,6 +605,8 @@ print_help_msg_sub_commands = function(spec_info, file = stdout(), script_name =
         }
 
     } else {
+        # "<.sub sub1.R>" is an explicit spelling of "<sub1.R>"
+        template = normalize_template_codes(template, ".sub")
         lines = strsplit(template, "\n")[[1]]
         lines2 = NULL
         for(i in seq_along(lines)) {
@@ -441,6 +635,21 @@ print_help_msg_sub_commands = function(spec_info, file = stdout(), script_name =
         for(i in seq_len(n_line)) {
             lt = find_code(tag, lines[i])
             if(length(lt$template) == 0) next
+            if(grepl("^\\.opt\\s", lt$code[1])) {
+                # "<.opt arg=i>" is a command-line option of the parent script
+                spec_code = sub("^\\.opt\\s+", "", lt$code[1])
+                k = which(vapply(parent_arguments, function(a) identical(a$spec, spec_code),
+                                 logical(1)))
+                if(length(k) == 0) k = which(vapply(parent_arguments,
+                    function(a) identical(a$arg_name[1], spec_code), logical(1)))
+                if(length(k) == 0) {
+                    stop_wrap("Unknown option '<.opt ", spec_code,
+                              ">' in the help template; it is not in `options`.")
+                }
+                line_cmd[i] = template_opt_line(parent_arguments[[k[1]]])
+                line_tmp[i] = lt$template[1]
+                next
+            }
             line_cmd[i] = split_cmd_script(lt$code[1])[1]
             line_tmp[i] = lt$template[1]
         }
@@ -458,6 +667,23 @@ print_help_msg_sub_commands = function(spec_info, file = stdout(), script_name =
                            section[!is.na(line_cmd)], max)
 
         for(i in seq_len(n_line)) {
+            # "<.options>" is replaced by the parent-level options
+            if(trimws(lines[i]) == "<.options>") {
+                indent = sub("^(\\s*).*$", "\\1", lines[i])
+                if(length(parent_arguments)) {
+                    if(identical(argitect_options("help_style"), "two-column")) {
+                        txt = utils::capture.output(print_arg_group_two_columns(
+                            parent_arguments, seq_along(parent_arguments)))
+                        cat(paste0(indent, txt, collapse = "\n"), "\n", sep = "", file = file)
+                    } else {
+                        for(a in parent_arguments) {
+                            txt = strsplit(a$help_line(prefix = paste0(indent, "  ")), "\n")[[1]]
+                            cat(paste0(indent, txt, collapse = "\n"), "\n", sep = "", file = file)
+                        }
+                    }
+                }
+                next
+            }
             if(is.na(line_cmd[i])) {
                 cat(lines[i], "\n", file = file)
                 next

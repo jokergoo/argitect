@@ -1,7 +1,5 @@
 
-# ============================================================
 # Help messages
-# ============================================================
 
 # human-readable name of a mode
 mode_label = function(mode) {
@@ -477,9 +475,7 @@ SingleArgument$methods(
 )
 
 
-# ============================================================
 # Full help message
-# ============================================================
 
 print_help_msg = function(arguments, file = stdout(), script_name = NULL, head = NULL, foot = NULL,
     template = NULL, style = c("one-column", "two-column"),
@@ -560,38 +556,7 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
                     }
                 }
             } else {
-                opt_line = NULL
-                for(i in ind) {
-                    if(i <= length(arguments)) {
-                        ol = arguments[[i]]$help_line_two_columns(only_opt = TRUE)
-                        opt_line = c(opt_line, strsplit(ol, "\n")[[1]])
-                    }
-                }
-                opt_width = max(nchar(opt_line))
-                hw = help_widths()
-                # the first column is at most `help_width[2]` when given,
-                # otherwise a fraction of the total width
-                limit = if(!is.null(hw$opt)) hw$opt else 0.6 * hw$total
-                wrap_width = max(10L, min(opt_width, limit))
-
-                # after wrapping, use the actual widest line as the first
-                # column so that the gap before the description stays small
-                opt_line = NULL
-                for(i in ind) {
-                    if(i <= length(arguments)) {
-                        ol = arguments[[i]]$help_line_two_columns(only_opt = TRUE,
-                            opt_width = wrap_width)
-                        opt_line = c(opt_line, strsplit(ol, "\n")[[1]])
-                    }
-                }
-                opt_width = max(nchar(opt_line))
-
-                for(i in ind) {
-                    if(i <= length(arguments)) {
-                        cat(arguments[[i]]$help_line_two_columns(opt_width = opt_width,
-                            wrap_width = wrap_width), "\n", file = file)
-                    }
-                }
+                print_arg_group_two_columns(arguments, ind, file = file)
                 cat("\n", file = file)
             }
         }
@@ -628,6 +593,10 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
             }
         }
         lines = lines2
+
+        # "<.opt arg=i>" is an explicit spelling of "<arg=i>"
+        lines = normalize_template_codes(paste(lines, collapse = "\n"), ".opt")
+        lines = strsplit(lines, "\n")[[1]]
 
         # evaluate "{{ ... }}" chunks (e.g. {{ cli_h2("Options") }}) in the template
         lines = render_desc(lines, .envir = glue_env())
@@ -758,9 +727,7 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
 }
 
 
-# ============================================================
 # Specification explanation (argitect(explain = TRUE))
-# ============================================================
 
 # sample R literal for a single hash sub-argument
 sub_r_storage = function(sub, parent_mode) {
@@ -923,6 +890,46 @@ print_explain_msg = function(arguments, file = stdout()) {
     for(a in arguments) {
         if(a$arg_name[1] %in% DEFAULT_ARGUMENTS) next
         cat(paste(explain_argument(a), collapse = "\n"), "\n\n", file = file)
+    }
+    invisible(NULL)
+}
+
+# print one group of arguments in the two-column style; used by argitect() and
+# by the parent-script help of sub_commands()
+print_arg_group_two_columns = function(arguments, ind, file = stdout()) {
+    opt_line = NULL
+    for(i in ind) {
+        if(i <= length(arguments)) {
+            ol = arguments[[i]]$help_line_two_columns(only_opt = TRUE)
+            opt_line = c(opt_line, strsplit(ol, "\n")[[1]])
+        }
+    }
+    if(is.null(opt_line)) return(invisible(NULL))
+
+    opt_width = max(nchar(opt_line))
+    hw = help_widths()
+    # the first column is at most `help_width[2]` when given, otherwise a
+    # fraction of the total width
+    limit = if(!is.null(hw$opt)) hw$opt else 0.6 * hw$total
+    wrap_width = max(10L, min(opt_width, limit))
+
+    # after wrapping, use the actual widest line as the first column so that
+    # the gap before the description stays small
+    opt_line = NULL
+    for(i in ind) {
+        if(i <= length(arguments)) {
+            ol = arguments[[i]]$help_line_two_columns(only_opt = TRUE,
+                opt_width = wrap_width)
+            opt_line = c(opt_line, strsplit(ol, "\n")[[1]])
+        }
+    }
+    opt_width = max(nchar(opt_line))
+
+    for(i in ind) {
+        if(i <= length(arguments)) {
+            cat(arguments[[i]]$help_line_two_columns(opt_width = opt_width,
+                wrap_width = wrap_width), "\n", file = file)
+        }
     }
     invisible(NULL)
 }

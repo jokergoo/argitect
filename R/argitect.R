@@ -1,7 +1,5 @@
 
-# ============================================================
 # argitect(): main entry point
-# ============================================================
 
 #' Parse command-line arguments
 #'
@@ -11,15 +9,13 @@
 #'
 #' @param ... Argument specifications. They can be given as
 #'   specification-description pairs, or a single
-#'   text template. See Details and vignettes.
+#'   text template. 
 #' @param help_head Head of the help message shown by `--help`.
 #' @param help_foot Foot of the help message shown by `--help`.
 #' @param envir Environment where default values are looked up and parsed
 #'   values are exported. A list is also accepted and coerced to an
 #'   environment.
-#' @param argv_str A string containing command-line arguments. It is split on
-#'   whitespace, and single or double quotes group a value that contains spaces
-#'   (`--input 'my file.txt'`). Only for testing purposes.
+#' @param argv_str A string containing command-line arguments. Only for testing purposes.
 #' @param explain If `TRUE`, print an explanation of each argument
 #'   specification (its format and simple examples) and return without
 #'   parsing any command-line arguments.
@@ -32,8 +28,9 @@
 #'   reformat a parsed value before it is validated and exported (for example a
 #'   wildcard expanded to a file list). See the vignette **"Validate and transform 
 #'   option values"** for details.
+#' @param default A named list of default values.
 #' @param deprecated A named list of deprecated option names, in the form
-#'   `list(old = "new")`. Only the new option is declared in the specification;
+#'   `c(old = "new")`. Only the new option is declared in the specification,
 #'   the old name shares it. When `old` is given on the command line, a warning
 #'   is emitted and the value is taken as `new`. The old name is not shown in
 #'   the help message and never exported as a variable.
@@ -50,57 +47,8 @@
 #'   quoted, e.g. `--arg tag=a,b 'count=1;2;3'`.
 #'
 #' @details
-#' There are two kinds of arguments. A *switch* takes no value and is declared by
-#' its names followed by a marker: `!` makes it a logical switch (negatable with
-#' `--no-verbose`), `?` is the same as `!`, and `+` makes it a counting switch
-#' (`-vvv` gives 3, `--no-verbose` resets it to 0). An option that takes a value
-#' is declared as `names?mode[type]`: the markers `!`, `?` and `+` are written
-#' with the names, on the left of the value part, so `?` makes the option
-#' optional and `+` makes it counting. The value part consists of an optional
-#' *mode* (`i` integer, `f` numeric, `s` character, `l` logical) and an optional
-#' *type* (`$` scalar, `#` positional, `@` vector, `%` hash), optionally followed
-#' by a bracketed range or sub-argument list. The `i` mode also accepts extended
-#' integer notation: `0x`/`0X` hexadecimal, `0b`/`0B` binary, `0`/`0o`/`0O`
-#' octal (e.g. `0123`), and decimal. Both numeric modes (`i` and `f`) accept
-#' `Inf` and `-Inf` (in any case) as an unbounded limit; such a value is stored
-#' as a double, so e.g. a maximum count can be set to `Inf` while other values
-#' stay integers. A token such as `-Inf` is read as a value where a value is
-#' expected, i.e. after an option that takes a value or for a positional
-#' argument with a numeric mode, so `--x -Inf` and `--tag a -Inf` give the
-#' value `-Inf`; at the position of a new option it is an option name, or a
-#' bundle of one-letter names such as `-I -n -f`, so a bare `-Inf` is reported
-#' as an unknown option.
-#'
-#' Examples are:
-#'
-#' - `"number=i"`: a single integer scalar.
-#' - `"name=s"`: a single character scalar.
-#' - `"length|size=i"`: an integer scalar with two names.
-#' - `"tag=i@"`: an integer vector.
-#' - `"tag=i@{2,}"`: an integer vector with at least two elements.
-#' - `"param=s%"`: name=value pairs with character values.
-#' - `"input=s#"`: one positional argument.
-#' - `"files=s#{}"`: one or more positional arguments.
-#' - `"verbose!"`: a logical option, negatable with `--no-verbose`.
-#' - `"verbose|v+"`: a counting option, `-vvv` gives 3.
-#' - `"vcf?=s"`: an optional character scalar.
-#'
-#' If a variable with the first name already exists in `envir` (and is not a
-#' function), it is used as the default value and the option becomes optional;
-#' the value is type checked against the specification. This looks at the R
-#' calling environment (the `envir` argument), not at the operating-system
-#' environment variables, which are only read when the `@env` directive is given.
-#' The `?` marker only says that the option does not have to be given: an existing variable is
-#' still used as the default, and when there is neither a variable nor a value
-#' on the command line the variable is `NULL`.
-#' Logical options always default to `FALSE` if it is not pre-set.
 #' 
-#' ## help and version
-#'
-#' `--help` and `--version` are added automatically. Defining `help` or
-#' `version` in the specification replaces the generated one. `--version`
-#' prints the version of the script (the `version` variable in `envir`, then
-#' `VERSION`) followed by the version of R it runs on.
+#' See the main vignette "Parsing command-line arguments with argitect" for more details.
 #'
 #' @return Invisibly, a list of the parsed argument objects. Parsed values are
 #'   also exported to `envir` as variables named after the first specification
@@ -120,8 +68,8 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
     envir = parent.frame(), argv_str = NULL, explain = FALSE,
     help_style = argitect_options("help_style"),
     help_width = argitect_options("help_width"),
-    value_sep = argitect_options("value_sep"), validate = list(),
-    transform = list(), deprecated = list()) {
+    value_sep = argitect_options("value_sep"), default = list(),
+    validate = list(), transform = list(), deprecated = list()) {
 
     if(is.list(envir)) envir = as.environment(envir)
 
@@ -134,6 +82,20 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
     old_help_width = .argitect_ctx$help_width
     .argitect_ctx$help_width = help_width
     on.exit({ .argitect_ctx$help_width = old_help_width }, add = TRUE)
+
+    # `default = list(name = value)`: the same as defining the variable in
+    # `envir` before the call, so the usual default machinery picks it up
+    if(length(default)) {
+        if(!is.list(default) || is.null(names(default)) ||
+           any(!nzchar(names(default)))) {
+            stop_wrap("`default` should be a named list, e.g. ",
+                      "list(genome = \"hg19\", output = function(values) ...).")
+        }
+        for(nm in names(default)) {
+            if(is.function(default[[nm]])) next
+            assign(nm, default[[nm]], envir = envir)
+        }
+    }
 
     # an explicit argv_str means "testing": never quit the R session
     TEST_MODE = !is.null(argv_str)
@@ -235,6 +197,17 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
         spec_info$opt_group[[length(spec_info$opt_group)]] =
             c(spec_info$opt_group[[length(spec_info$opt_group)]],
               which(names(arguments) %in% added))
+    }
+
+    # an argument with a computed default is optional
+    if(length(default)) {
+        for(nm in names(default)) {
+            if(!is.function(default[[nm]])) next
+            cn = canonical_name(nm, arguments)
+            if(is.null(cn)) next
+            arguments[[cn]]$spec_value$optional = TRUE
+            arguments[[cn]]$is_mandatory = FALSE
+        }
     }
 
     # carry the metadata of the validators (constraints, enum values, ranges,
@@ -354,8 +327,9 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
     argv = dep$argv
 
     err = NULL
+    rest = character(0)
     tryCatch({
-        parse_argv(arguments, argv, config = config, value_sep = value_sep)
+        rest = parse_argv(arguments, argv, config = config, value_sep = value_sep)
     }, error = function(e) {
         err <<- conditionMessage(e)
     })
@@ -435,6 +409,27 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
         }
     }
 
+    # `default = list(name = function(values) ...)`: a default computed from the
+    # other arguments, used when the argument is not given on the command line
+    if(length(default)) {
+        for(i in seq_along(default)) {
+            f = default[[i]]
+            if(!is.function(f)) next
+            nm = names(default)[i]
+            cn = canonical_name(nm, arguments)
+            if(is.null(cn)) {
+                stop_wrap("`default` refers to '", nm, "', which is not an argument.")
+            }
+            a = arguments[[cn]]
+            if(!is.null(a$value)) next        # given on the command line
+            vals = lapply(arguments, function(x) if(is.null(x$value)) x$default else x$value)
+            names(vals) = names(arguments)
+            vals = new_option_values(vals, arguments)
+            v = f(vals)
+            if(!is.null(v)) a$value = v
+        }
+    }
+
     # user-supplied transforms (wildcard expansion, range expansion, ...)
     err = NULL
     tryCatch({
@@ -495,14 +490,16 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
 
     export_to_env(arguments, envir = envir)
 
+    # the tokens after the terminating token ("--" by default) are handed to the
+    # script as a variable, so that they can be passed on to another program
+    assign(".argitect_rest", rest, envir = envir)
+
     invisible(arguments)
 }
 
 
 
-# ============================================================
 # Specification parsing
-# ============================================================
 
 # extract all argument names (first name and aliases) from a raw spec string
 spec_names = function(spec) {
@@ -527,6 +524,8 @@ parse_specification = function(spec_list) {
         if(length(spec) == 1) {
             template = spec
             template = sub("^\\n", "", template)
+            # "<.opt arg=i>" is an explicit spelling of "<arg=i>"
+            template = normalize_template_codes(template, ".opt")
             # evaluate "{{ ... }}" chunks before the template is parsed
             template = render_desc(template, .envir = glue_env())
             spec = parse_spec_template(template)
@@ -594,9 +593,7 @@ parse_spec_template = function(template, tag = argitect_options("template_tag"))
 }
 
 
-# ============================================================
 # Short-flag detection
-# ============================================================
 
 add_short_flags = function(arguments) {
     # explicit single-letter aliases are already taken
@@ -631,9 +628,7 @@ add_short_flags = function(arguments) {
 }
 
 
-# ============================================================
 # Native command-line parser
-# ============================================================
 
 norm_key = function(x, ignore_case = FALSE) {
     x = gsub("[-_]", "", x)
@@ -895,8 +890,13 @@ consume = function(arguments, idx, negate, inline, has_inline, argv, i, ignore_c
         return(g$i)
 
     } else if(type == "#") {
-        # positional option should not appear; but tolerate as array-like
+        # a positional option may also be given as an option; with a fixed key
+        # set it behaves exactly like "@{...}"
         g = gather_values(arguments, idx, first, argv, i, ignore_case)
+        if(is.character(sv$arg_range)) {
+            assign_named_vector(a, g$values, value_sep = value_sep, positional = TRUE)
+            return(g$i)
+        }
         if(length(g$values)) {
             cv = convert_value(g$values, mode, name = a$arg_name[1], expand_range = TRUE)
             a$value = c(a$value, cv)
@@ -950,6 +950,9 @@ suggest_sub = function(nm, subs) {
 
 # whether a raw value can be converted to a mode without error
 matches_type = function(x, mode) {
+    # a numeric range such as "1-3" or "-1 - 3" counts as a numeric value when
+    # a separator is being detected
+    if(mode %in% c("i", "f") && length(x) == 1 && grepl(NUM_RANGE_RX, x)) return(TRUE)
     res = tryCatch(convert_value(x, mode), error = function(e) e)
     !inherits(res, "error")
 }
@@ -958,6 +961,10 @@ matches_type = function(x, mode) {
 # auto-detect the separator of a vector value among c(",", ";", ":", "|", "/")
 # returns the first separator whose split satisfies the type and count, or NULL
 detect_value_sep = function(val, mode, rng, allow_space = FALSE) {
+    # a value that is a range in itself ("1:3", "1-3", "1..3") must not be split
+    # on the ":" separator, so that it is expanded as a whole
+    if(mode %in% c("i", "f") && grepl(NUM_RANGE_RX, val)) return(NULL)
+
     seps = c(",", ";", ":", "|", "/")
     # whitespace is only a candidate where it cannot be part of a value: for the
     # values of a sub-argument (see split_value()) and for numbers, which never
@@ -987,7 +994,7 @@ split_value = function(val, sep) {
 }
 
 # assign key=value pairs to a fixed-key array (stored as a named vector)
-assign_named_vector = function(a, vals, value_sep = ",") {
+assign_named_vector = function(a, vals, value_sep = ",", positional = FALSE) {
     sv = a$spec_value
     keys = sv$arg_range
     alias = attr(keys, "alias")
@@ -1001,9 +1008,15 @@ assign_named_vector = function(a, vals, value_sep = ",") {
         }
     } else a$value
 
+    bare = character(0)
     for(v in vals) {
         if(!grepl("=", v, fixed = TRUE)) {
-            stop_wrap("Option '", a$arg_name[1], "' expects key=value pairs.")
+            # only a positional argument takes bare values, in declaration order
+            if(!positional) {
+                stop_wrap("Option '", a$arg_name[1], "' expects key=value pairs.")
+            }
+            bare = c(bare, v)
+            next
         }
         pos = regexpr("=", v, fixed = TRUE)[1]
         nm = substr(v, 1, pos - 1)
@@ -1013,6 +1026,18 @@ assign_named_vector = function(a, vals, value_sep = ",") {
             stop_wrap("Unknown key '", nm, "' for option '", a$arg_name[1], "'.")
         }
         cur[nm] = convert_value(val, sv$arg_mode, name = paste0(a$arg_name[1], " ", nm))
+    }
+
+    # bare values are assigned to the keys in declaration order, so that
+    # "--foo 1 2" and "--foo a=1 b=2" mean the same for "foo=i#{a,b}"
+    if(length(bare)) {
+        left = keys[!keys %in% names(cur)]
+        cv = convert_value(bare, sv$arg_mode, name = a$arg_name[1], expand_range = TRUE)
+        if(length(cv) > length(left)) {
+            stop_wrap("Too many values for '", a$arg_name[1], "': expected at most ",
+                      length(keys), ", got ", length(cv), ".")
+        }
+        for(i in seq_along(cv)) cur[left[i]] = cv[i]
     }
     a$value = cur
 }
@@ -1092,7 +1117,10 @@ assign_hash = function(a, vals, value_sep = ",") {
                 } else if(sub$arg_type == "$" && sub$arg_mode == "l") {
                     cur[[sub$arg_name[1]]] = TRUE
                 } else {
-                    stop_wrap("Key '", v, "' for hash option '", a$arg_name[1], "' requires a value.")
+                    # a sub-argument that takes a value cannot be given by its
+                    # bare name: the token is a positional value, e.g.
+                    # "--arg 1 2 3 a" for "arg=%{a=i#{}, b=s#}"
+                    bare = c(bare, v)
                 }
             } else {
                 # negation of a logical sub-argument: no-bar / not-bar
@@ -1263,7 +1291,11 @@ config_to_argv = function(cfg_list, arguments) {
 }
 
 
-parse_argv = function(arguments, argv, config = NULL, value_sep = ",") {
+# parse command-line tokens; with `stop_at_positional = TRUE` the parsing stops
+# at the first token that is not an option and the remaining tokens are returned
+# (used by sub_commands() to split the parent options from the sub-command)
+parse_argv = function(arguments, argv, config = NULL, value_sep = ",",
+                      stop_at_positional = FALSE) {
     if(is.null(config)) config = character(0)
 
     bundling = !("no_bundling" %in% config)
@@ -1285,14 +1317,17 @@ parse_argv = function(arguments, argv, config = NULL, value_sep = ",") {
     n = length(argv)
     i = 1L
     positional = character(0)
+    rest = character(0)
 
     while(i <= n) {
         tok = argv[[i]]
 
         # everything after the terminating token (argitect_options("end_of_options"),
         # "--" by default) is left to the script: it is neither parsed as an
-        # option nor assigned to a positional argument
+        # option nor assigned to a positional argument, and it is exported to
+        # `envir` as ".argitect_rest" (see argitect())
         if(end_marker != "" && identical(tok, end_marker)) {
+            rest = if(i < n) argv[(i + 1):n] else character(0)
             break
         }
 
@@ -1391,20 +1426,24 @@ parse_argv = function(arguments, argv, config = NULL, value_sep = ",") {
             }
 
         } else {
+            if(stop_at_positional) {
+                rest = argv[i:length(argv)]
+                break
+            }
             positional = c(positional, tok)
         }
 
         i = i + 1
     }
 
-    assign_positional(arguments, positional)
+    assign_positional(arguments, positional, value_sep = value_sep)
 
-    invisible(NULL)
+    invisible(rest)
 }
 
 
 # assign leftover positional tokens to "#" arguments in declaration order
-assign_positional = function(arguments, positional) {
+assign_positional = function(arguments, positional, value_sep = ",") {
     # --help / --version should work even when required positionals are absent
     if(isTRUE(arguments$help$value) || isTRUE(arguments$version$value)) return(invisible(NULL))
 
@@ -1423,46 +1462,43 @@ assign_positional = function(arguments, positional) {
         return(invisible(NULL))
     }
 
+    n = length(idxs)
+
+    # the minimum number of tokens each positional argument needs
+    mins = vapply(idxs, function(i) {
+        rng = arguments[[i]]$spec_value$arg_range
+        if(is.character(rng)) return(length(rng))
+        rng[1]
+    }, numeric(1))
+
     k = 1L
-    for(j in seq_along(idxs)) {
+    for(j in seq_len(n)) {
         a = arguments[[idxs[j]]]
         rng = a$spec_value$arg_range
+        avail = np - k + 1L
+        if(avail <= 0) next   # no token: use the default / mandatory check
 
-        # a fixed key set: take exactly one positional token per key and build
-        # a named vector, just like "i@{a, b}" but filled from positional tokens
+        # enough tokens are kept back for the positionals that come after, so
+        # that "a#{} b#" gives a = head and b = tail
+        reserved = if(j < n) sum(mins[(j + 1):n]) else 0
+        fixed = is.character(rng) || rng[1] == rng[2]
+        take = if(fixed) mins[j] else avail - reserved
+        mx = if(is.character(rng)) mins[j] else rng[2]
+        if(take > mx) take = mx
+        if(take > avail || take < mins[j]) {
+            stop_wrap("Insufficient positional arguments for '", a$arg_name[1],
+                      "': expected at least ", mins[j], ", got ", avail, ".")
+        }
+
+        vals = positional[k:(k + take - 1)]
         if(is.character(rng)) {
-            nk = length(rng)
-            remaining = np - k + 1L
-            if(remaining == 0) next   # no token: use the default / mandatory check
-            if(remaining < nk) {
-                stop_wrap("Insufficient positional arguments for '", a$arg_name[1], "'.")
-            }
-            cv = convert_value(positional[k:(k + nk - 1)], a$spec_value$arg_mode,
-                               name = a$arg_name[1], expand_range = TRUE)
-            names(cv) = rng
-            a$value = cv
-            k = k + nk
-            next
-        }
-
-        mn = rng[1]; mx = rng[2]
-
-        remaining = np - k + 1L
-        last = (j == length(idxs))
-
-        if(last) {
-            take = min(remaining, mx)
-            if(take > 0) {
-                a$value = convert_value(positional[k:(k + take - 1)], a$spec_value$arg_mode, name = a$arg_name[1], expand_range = TRUE)
-                k = k + take
-            }
+            # "a=1 b=2" or plain values in declaration order
+            assign_named_vector(a, vals, value_sep = value_sep, positional = TRUE)
         } else {
-            if(remaining < mn) {
-                stop_wrap("Insufficient positional arguments for '", a$arg_name[1], "'.")
-            }
-            a$value = convert_value(positional[k:(k + mn - 1)], a$spec_value$arg_mode, name = a$arg_name[1], expand_range = TRUE)
-            k = k + mn
+            a$value = convert_value(vals, a$spec_value$arg_mode, name = a$arg_name[1],
+                                    expand_range = TRUE)
         }
+        k = k + take
     }
 
     if(k <= np) {
@@ -1472,9 +1508,7 @@ assign_positional = function(arguments, positional) {
 }
 
 
-# ============================================================
 # Final validation (ranges + mandatory)
-# ============================================================
 
 # check that a default value matches the specification format
 check_default_type = function(d, mode, name) {
@@ -1658,9 +1692,7 @@ check_range = function(v, rng, type, name) {
 }
 
 
-# ============================================================
 # Export values
-# ============================================================
 
 export_to_env = function(arguments, envir = parent.frame()) {
     for(a in arguments) {
@@ -1789,9 +1821,7 @@ rewrite_deprecated = function(argv, deprecated, arguments) {
 }
 
 
-# ============================================================
 # Values from system environment variables
-# ============================================================
 #
 # A command-line argument that is not given on the command line (and no
 # configuration file was used) is looked up among the system environment

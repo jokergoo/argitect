@@ -6,12 +6,10 @@ navbar:
   left:
     - text: "Introduction"
       href: articles/argitect.html
-    - text: "Cheatsheet"
-      href: articles/cheatsheet.html
     - text: "Articles"
       menu:
         - text: "1. Customizing help messages"
-          href: articles/help.html
+          href: "articles/help.html"
         - text: "2. Validate and transform option values"
           href: "articles/validate.html"
         - text: "3. Import, export and template directives"

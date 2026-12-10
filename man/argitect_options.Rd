@@ -59,7 +59,8 @@ Supported options:
 
 For example \code{argitect_options("config" = c("ignore_case", "no_bundling"))}.
 \item \code{template_tag} The tag identifying specifications in a template, in the
-format "\verb{left_tag CODE right_tag}" (default \code{"<CODE>"}).
+format "\verb{left_tag CODE right_tag}" (default \code{"<CODE>"}). Any pair of
+delimiters works, e.g. \code{"[CODE]"} or \code{"<<CODE>>"}.
 \item \code{help_style} The style of the help message: \code{"one-column"} or
 \code{"two-column"}.
 \item \code{help_width} The width of the help message, as a vector of one or two
@@ -79,9 +80,7 @@ quoted.
 (default \code{"ARGITECT_"}), e.g. an argument \code{min_count} is read from
 \code{ARGITECT_MIN_COUNT}. The lookup is case-insensitive.
 \item \code{end_of_options} The token that terminates the parsing (default \code{"--"}).
-Everything after it is left to the script. Set it to \code{""} to disable the
-terminator, or to another string (e.g. \code{"END"}) to use a different one,
-then the conventional \verb{--} then becomes an ordinary (invalid) option name.
+In \code{\link[=sub_commands]{sub_commands()}}, arguments after \code{"--"} are sent to the parent script.
 }
 
 \code{argitect_options(...)} should be put before calling \code{\link[=argitect]{argitect()}} or \code{\link[=sub_commands]{sub_commands()}}.

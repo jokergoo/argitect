@@ -20,7 +20,6 @@ additionally supports many new features."></head><body>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Introduction</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
@@ -64,6 +63,7 @@ additionally supports many new features.</p>
 <span>  help_style <span class="op">=</span> <span class="fu"><a href="argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"help_style"</span><span class="op">)</span>,</span>
 <span>  help_width <span class="op">=</span> <span class="fu"><a href="argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"help_width"</span><span class="op">)</span>,</span>
 <span>  value_sep <span class="op">=</span> <span class="fu"><a href="argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"value_sep"</span><span class="op">)</span>,</span>
+<span>  default <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  deprecated <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -77,7 +77,7 @@ additionally supports many new features.</p>
 <dl><dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Argument specifications. They can be given as
 specification-description pairs, or a single
-text template. See Details and vignettes.</p></dd>
+text template.</p></dd>
 
 
 <dt id="arg-help-head">help_head<a class="anchor" aria-label="anchor" href="#arg-help-head"></a></dt>
@@ -95,9 +95,7 @@ environment.</p></dd>
 
 
 <dt id="arg-argv-str">argv_str<a class="anchor" aria-label="anchor" href="#arg-argv-str"></a></dt>
-<dd><p>A string containing command-line arguments. It is split on
-whitespace, and single or double quotes group a value that contains spaces
-(<code>--input 'my file.txt'</code>). Only for testing purposes.</p></dd>
+<dd><p>A string containing command-line arguments. Only for testing purposes.</p></dd>
 
 
 <dt id="arg-explain">explain<a class="anchor" aria-label="anchor" href="#arg-explain"></a></dt>
@@ -127,6 +125,10 @@ metacharacters, so a value that uses one of them as the separator has to be
 quoted, e.g. <code>--arg tag=a,b 'count=1;2;3'</code>.</p></dd>
 
 
+<dt id="arg-default">default<a class="anchor" aria-label="anchor" href="#arg-default"></a></dt>
+<dd><p>A named list of default values.</p></dd>
+
+
 <dt id="arg-validate">validate<a class="anchor" aria-label="anchor" href="#arg-validate"></a></dt>
 <dd><p>A named list of validator functions, one per argument, used
 to check the validity of a value (allowed values, existing files, mutual
@@ -143,7 +145,7 @@ option values"</strong> for details.</p></dd>
 
 <dt id="arg-deprecated">deprecated<a class="anchor" aria-label="anchor" href="#arg-deprecated"></a></dt>
 <dd><p>A named list of deprecated option names, in the form
-<code>list(old = "new")</code>. Only the new option is declared in the specification;
+<code>c(old = "new")</code>. Only the new option is declared in the specification,
 the old name shares it. When <code>old</code> is given on the command line, a warning
 is emitted and the value is taken as <code>new</code>. The old name is not shown in
 the help message and never exported as a variable.</p></dd>
@@ -157,55 +159,7 @@ name.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>There are two kinds of arguments. A <em>switch</em> takes no value and is declared by
-its names followed by a marker: <code>!</code> makes it a logical switch (negatable with
-<code>--no-verbose</code>), <code>?</code> is the same as <code>!</code>, and <code>+</code> makes it a counting switch
-(<code>-vvv</code> gives 3, <code>--no-verbose</code> resets it to 0). An option that takes a value
-is declared as <code>names?mode[type]</code>: the markers <code>!</code>, <code>?</code> and <code>+</code> are written
-with the names, on the left of the value part, so <code>?</code> makes the option
-optional and <code>+</code> makes it counting. The value part consists of an optional
-<em>mode</em> (<code>i</code> integer, <code>f</code> numeric, <code>s</code> character, <code>l</code> logical) and an optional
-<em>type</em> (<code>$</code> scalar, <code>#</code> positional, <code>@</code> vector, <code>%</code> hash), optionally followed
-by a bracketed range or sub-argument list. The <code>i</code> mode also accepts extended
-integer notation: <code>0x</code>/<code>0X</code> hexadecimal, <code>0b</code>/<code>0B</code> binary, <code>0</code>/<code>0o</code>/<code>0O</code>
-octal (e.g. <code>0123</code>), and decimal. Both numeric modes (<code>i</code> and <code>f</code>) accept
-<code>Inf</code> and <code>-Inf</code> (in any case) as an unbounded limit; such a value is stored
-as a double, so e.g. a maximum count can be set to <code>Inf</code> while other values
-stay integers. A token such as <code>-Inf</code> is read as a value where a value is
-expected, i.e. after an option that takes a value or for a positional
-argument with a numeric mode, so <code>--x -Inf</code> and <code>--tag a -Inf</code> give the
-value <code>-Inf</code>; at the position of a new option it is an option name, or a
-bundle of one-letter names such as <code>-I -n -f</code>, so a bare <code>-Inf</code> is reported
-as an unknown option.</p>
-<p>Examples are:</p><ul><li><p><code>"number=i"</code>: a single integer scalar.</p></li>
-<li><p><code>"name=s"</code>: a single character scalar.</p></li>
-<li><p><code>"length|size=i"</code>: an integer scalar with two names.</p></li>
-<li><p><code>"tag=i@"</code>: an integer vector.</p></li>
-<li><p><code>"tag=i@{2,}"</code>: an integer vector with at least two elements.</p></li>
-<li><p><code>"param=s%"</code>: name=value pairs with character values.</p></li>
-<li><p><code>"input=s#"</code>: one positional argument.</p></li>
-<li><p><code>"files=s#{}"</code>: one or more positional arguments.</p></li>
-<li><p><code>"verbose!"</code>: a logical option, negatable with <code>--no-verbose</code>.</p></li>
-<li><p><code>"verbose|v+"</code>: a counting option, <code>-vvv</code> gives 3.</p></li>
-<li><p><code>"vcf?=s"</code>: an optional character scalar.</p></li>
-</ul><p>If a variable with the first name already exists in <code>envir</code> (and is not a
-function), it is used as the default value and the option becomes optional;
-the value is type checked against the specification. This looks at the R
-calling environment (the <code>envir</code> argument), not at the operating-system
-environment variables, which are only read when the <code>@env</code> directive is given.
-The <code>?</code> marker only says that the option does not have to be given: an existing variable is
-still used as the default, and when there is neither a variable nor a value
-on the command line the variable is <code>NULL</code>.
-Logical options always default to <code>FALSE</code> if it is not pre-set.</p><div class="section">
-<h3 id="help-and-version">help and version<a class="anchor" aria-label="anchor" href="#help-and-version"></a></h3>
-
-
-<p><code>--help</code> and <code>--version</code> are added automatically. Defining <code>help</code> or
-<code>version</code> in the specification replaces the generated one. <code>--version</code>
-prints the version of the script (the <code>version</code> variable in <code>envir</code>, then
-<code>VERSION</code>) followed by the version of R it runs on.</p>
-</div>
-
+    <p>See the main vignette "Parsing command-line arguments with argitect" for more details.</p>
     </div>
 
     <div class="section level2">

@@ -7,7 +7,15 @@ selected script.
 ## Usage
 
 ``` r
-sub_commands(..., help_head = NULL, help_foot = NULL, argv_str = NULL)
+sub_commands(
+  ...,
+  help_head = NULL,
+  help_foot = NULL,
+  argv_str = NULL,
+  options = NULL,
+  before = NULL,
+  after = NULL
+)
 ```
 
 ## Arguments
@@ -28,24 +36,33 @@ sub_commands(..., help_head = NULL, help_foot = NULL, argv_str = NULL)
 
   A string containing command-line arguments. Only for testing purposes.
 
+- options:
+
+  Options of the parent script, as a vector of specification/description
+  pairs like the specification of [`argitect()`](argitect.md), Only
+  scalar options are allowed (`name=s`, `name=i`, `name=f`, `name!`,
+  ...).
+
+- before:
+
+  A function of one argument, called with the values of the parent
+  options just before the sub-script is run, which is the place to set
+  up the environment ([`setwd()`](https://rdrr.io/r/base/getwd.html),
+  [`Sys.setenv()`](https://rdrr.io/r/base/Sys.setenv.html),
+  [`options()`](https://rdrr.io/r/base/options.html), ...).
+
+- after:
+
+  A function of one argument, called with the values of the parent
+  options after the sub-script has finished (also when it fails).
+
 ## Value
 
 Invisible `NULL`.
 
 ## Details
 
-The specification can be one of the following:
-
-1.  A vector with length a multiple of two:
-    `(script path, description, ...)`.
-
-2.  A vector with length a multiple of three:
-    `(command, script path, description, ...)`.
-
-3.  A single string template where commands are marked by the template
-    tag (default `<CODE>`).
-
-For more details, please refer to the vignette.
+See vignette "Dispatching to sub-commands" for details.
 
 ## Examples
 

@@ -1,7 +1,5 @@
 
-# ============================================================
 # "@" directives: import / export / template generation
-# ============================================================
 #
 # All of them have the form @name=file, where file is a path or "-"/"stdin"
 # (for reading) and "-"/"stdout" (for writing):
@@ -72,13 +70,10 @@ print_directives = function(file = stdout()) {
         cat("      ", DIRECTIVE_INFO$desc[i], "\n", sep = "", file = file)
     }
     foot = paste0(format_text(
-"`file` is a path, `-`/`stdin` that reads standard input and `-`/`stdout`
-that writes standard output. An import needs a file, while the export,
-template and wrapper directives print to the terminal when no file is,
-given. A directive without a value ('@export', '@env', '@show') is,
-only recognised as the last token, and an escaped '\\@export' is a,
-plain string. Names with a value may be abbreviated as long as the,
-abbreviation is unique.", prefix = NULL))
+"`file` is a path, `-`/`stdin` and `-`/`stdout`. An 'import' needs a file, 
+while the 'export', 'template' and 'wrapper' directives print to the 
+terminal when no file is given. Names with a value may be abbreviated 
+as long as the abbreviation is unique.", prefix = NULL))
     cat("\n", foot, "\n", sep = "", file = file)
     invisible(NULL)
 }
@@ -259,9 +254,7 @@ arg_meta = function(a, type = NULL) {
     NULL
 }
 
-# ------------------------------------------------------------
 # templates
-# ------------------------------------------------------------
 
 # one JSON Schema property for an argument
 schema_property = function(a) {
@@ -506,11 +499,19 @@ template_nextflow = function(arguments) {
 }
 
 # absolute path of the running script (for generated wrappers)
+# the path of the script as it was given on the command line, used by the
+# wrapper so that it does not hard-code an absolute path
 script_path = function() {
     nm = argitect_options("__script_name__")
-    if(is.null(nm)) nm = tryCatch(get_scriptname(), error = function(e) NULL)
-    if(is.null(nm)) return("script.R")
-    normalizePath(nm, mustWork = FALSE)
+    if(is.null(nm)) {
+        f = grep("^--file=", commandArgs(), value = TRUE)
+        if(length(f)) nm = gsub("^--file=(.*)$", "\\1", f[1])
+    }
+    if(is.null(nm) || !nzchar(nm)) {
+        nm = tryCatch(get_scriptname(), error = function(e) NULL)
+    }
+    if(is.null(nm) || !nzchar(nm)) return("script.R")
+    nm
 }
 
 # a shell wrapper that calls the script with all its arguments

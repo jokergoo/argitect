@@ -34,6 +34,21 @@ run_code = function(code_block, argv_str) {
 }
 ```
 
+<style>
+#toc .nav .nav,
+nav[data-toggle="toc"] .nav .nav {
+  display: block !important;
+}
+
+#toc .collapse:not(.show) {
+  display: block;
+}
+#toc > .nav .nav a.nav-link {
+    margin-left: 0.75rem;
+    font-size:0.9em;
+}
+</style>
+
 ------------------------------------------------------------------------
 
 One of the major purpose of developing command-line interface is to integrate
@@ -136,7 +151,9 @@ The JSON and YAML syntax for different argument specifications are listed in the
 | `verbose!` | `{"verbose": true}` | `verbose: true` |
 | `verbose+` | `{"verbose": 2}` | `verbose: 2` |
 
-The name for positional argument needs to be explicitely specified. Counting options should be specified as integers.
+The name for positional argument needs to be explicitely specified (it becomes
+the same as `@`). Counting options should be specified as integers (it becomes
+the same as `=i`.
 
 In YAML, quote `y`, `Y`, `yes`, `no`, `on` and `off`, which YAML 1.1 reads as
 logical values (a chromosome named `Y` is a common case).
@@ -198,7 +215,7 @@ Prefix can be set as a value after `@env`, or set in the R script by e.g. `argit
 
 ```
 ~\> export APP_COUNTS="count.txt" APP_THREADS=10 APP_GENOME=hg19
-~\> Rscript foo.R @env=APP
+~\> Rscript foo.R @env=APP_
 ```
 
 How to set the values of environment variables for different argument specifications are listed in the next table
@@ -255,8 +272,8 @@ run_code("show0", paste0("--counts counts.tsv --threads 8 --genome hg19 @export_
 
 ## Templates for workflow frameworks
 
-To seamlessly integrate into morden workflow frameworks, **argitect** provides several `@template_*`
-directives to generate templates of configuration files. Validation can also be set in `argitect()`
+To seamlessly integrate into modern workflow frameworks, **argitect** provides several `@template_*`
+directives to generate templates/skeletons of configuration files. Validation can also be set in `argitect()`
 so that ranges of values are also automatically generated in the configuration templates.
 
 ```{r template_spec, eval = FALSE}
@@ -296,6 +313,8 @@ run_code("template_spec", "@template_galaxy=stdout")
 The `<outputs>` and `<tests>` sections are not part of the command-line
 declaration, so they are left as a comment to be filled in by hand.
 
+
+
 ### Snakemake
 
 `@template_snakemake=` writes a rule skeleton with a `params` block that already
@@ -313,11 +332,25 @@ run_code("template_spec", "@template_snakemake=stdout")
 run_code("template_spec", "@template_nextflow=stdout")
 ```
 
-As with Galaxy, the `input`, `output` and container sections describe the
-workflow rather than the command line, so they are left for the user to
-complete. What the templates do provide is a starting point whose argument
-names, types, defaults and constraints always agree with the parser, because
-both are generated from the same specification.
+## The wrapper directive
+
+The `@wrapper` directive generates a simple helper shell script, then the explicite call of `Rscript` can be ommited.
+
+```
+$/> Rscript foo.R @wrapper=foo.sh
+$/> Rscript foo.R @wrapper           # print to the terminal
+```
+
+```{r, echo = FALSE}
+run_code("template_spec", "@wrapper")
+```
+
+Then the script can be run as:
+
+```
+./foo.sh ...
+# instead of Rscript foo.R ...
+```
 
 <br>
 <br>

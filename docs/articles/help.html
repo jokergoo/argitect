@@ -30,7 +30,6 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Introduction</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -64,7 +63,7 @@
       <h1>Customizing help messages</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-07</h4>
+            <h4 data-toc-skip class="date">2026-12-10</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/help.Rmd" class="external-link"><code>vignettes/help.Rmd</code></a></small>
       <div class="d-none name"><code>help.Rmd</code></div>
@@ -72,13 +71,27 @@
 
     
     
+<style>
+#toc .nav .nav,
+nav[data-toggle="toc"] .nav .nav {
+  display: block !important;
+}
+
+#toc .collapse:not(.show) {
+  display: block;
+}
+#toc > .nav .nav a.nav-link {
+    margin-left: 0.75rem;
+    font-size:0.9em;
+}
+</style>
 <hr>
 <div class="section level2">
 <h2 id="automatically-generat-help-message">Automatically generat help message<a class="anchor" aria-label="anchor" href="#automatically-generat-help-message"></a>
 </h2>
-<p>The help message is automatically generated according to the argument
+<p>The help message is automatically generated according to the option
 specifications. The following code shows the help message from scalar
-arguments.</p>
+options.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"number=i"</span>, <span class="st">"Number of items. Number of items. Number of items. Number of items. Number of items."</span>,</span>
@@ -490,7 +503,20 @@ Note only <code>%</code> has sub-arguments. <code>@</code> and
 </h2>
 <p>A single string is treated as a template, where each command is
 marked by the <code>argitect_options("template_tag")</code> (default
-<code>&lt;CODE&gt;</code>).</p>
+<code>&lt;CODE&gt;</code>). The marker can be written as
+<code>&lt;arg=i&gt;</code> or explicitly as
+<code>&lt;.opt arg=i&gt;</code>; both are the same, and the explicit
+form is what makes an option marker distinguishable from a sub-command
+marker (<code>&lt;.sub cmd=cmd1.R&gt;</code>) in the template of
+<code><a href="../reference/sub_commands.html">sub_commands()</a></code>.</p>
+<p>The tag is not restricted to angle brackets: any pair of delimiters
+works, e.g. <code>argitect_options("template_tag" = "[CODE]")</code> or
+<code>"&lt;&lt;CODE&gt;&gt;"</code>, and the delimiters are escaped, so
+regular expression metacharacters are fine. Pick a pair that does not
+appear in the text itself, though: with <code>[CODE]</code>, the
+<code>[options]</code> of a usage line would be read as a code, and with
+<code>{{CODE}}</code> the <code>{{ ... }}</code> chunks would
+collide.</p>
 <p>The width of the argument column is computed per section, so
 arguments that are not separated by a blank line are aligned together.
 If enough space is preserved before the second line of the description

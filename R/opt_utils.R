@@ -1,7 +1,5 @@
 
-# ============================================================
 # Text helpers (cli-backed colors, glue-backed descriptions)
-# ============================================================
 
 red    = function(...) col_red(paste0(...))
 green  = function(...) col_green(paste0(...))
@@ -123,7 +121,10 @@ find_code = function(m, text) {
         stop_wrap("text must be length of 1.")
     }
 
-    m2 = gsub("CODE", ".+?", m, fixed = TRUE)
+    # the edges of the tag may contain regular expression metacharacters, e.g.
+    # "[CODE]" or "{{CODE}}", so they are escaped
+    edge = strsplit(m, "CODE", fixed = TRUE)[[1]]
+    m2 = paste0(regex_escape(edge[1]), ".+?", regex_escape(edge[2]))
 
     reg = gregexpr(m2, text)[[1]]
     v1 = character(0)
@@ -132,8 +133,7 @@ find_code = function(m, text) {
             substr(text, as.numeric(reg)[i], as.numeric(reg)[i] + attr(reg, "match.length")[i] - 1)
         })
     }
-    edge = strsplit(m, "CODE", fixed = TRUE)[[1]]
-    v2 = gsub(paste0("^", edge[1], "|", edge[2], "$"), "", v1)
+    v2 = substring(v1, nchar(edge[1]) + 1, nchar(v1) - nchar(edge[2]))
 
     return(list(template = v1, code = v2))
 }
@@ -144,4 +144,18 @@ find_code = function(m, text) {
 stop_script = function() {
     stop(structure(list(message = "", call = NULL),
         class = c("argitect_exit", "condition")))
+}
+
+# "<.opt arg=i>" and "<.sub sub1.R>" are explicit spellings of the template
+# codes; they are rewritten to the plain form ("<arg=i>", "<sub1.R>") before the
+# template is parsed or rendered
+normalize_template_codes = function(text, markers = c(".opt", ".sub"),
+                                    tag = argitect_options("template_tag")) {
+    if(length(text) != 1 || is.na(text)) return(text)
+    edge = strsplit(tag, "CODE", fixed = TRUE)[[1]]
+    for(mk in markers) {
+        rx = paste0("(", regex_escape(edge[1]), ")", regex_escape(mk), "[[:space:]]+")
+        text = gsub(rx, "\\1", text)
+    }
+    text
 }

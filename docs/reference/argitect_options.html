@@ -20,7 +20,6 @@ argitect_options("name"), argitect_options(name = value) or argitect_options$nam
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Introduction</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
@@ -113,7 +112,8 @@ option list (when setting).</p>
 <code>"ignore_case"</code> and <code>"no_ignore_case"</code> are given, the latter wins.</p></li>
 </ul><p>For example <code>argitect_options("config" = c("ignore_case", "no_bundling"))</code>.</p></li>
 <li><p><code>template_tag</code> The tag identifying specifications in a template, in the
-format "<code>left_tag CODE right_tag</code>" (default <code>"&lt;CODE&gt;"</code>).</p></li>
+format "<code>left_tag CODE right_tag</code>" (default <code>"&lt;CODE&gt;"</code>). Any pair of
+delimiters works, e.g. <code>"[CODE]"</code> or <code>"&lt;&lt;CODE&gt;&gt;"</code>.</p></li>
 <li><p><code>help_style</code> The style of the help message: <code>"one-column"</code> or
 <code>"two-column"</code>.</p></li>
 <li><p><code>help_width</code> The width of the help message, as a vector of one or two
@@ -133,9 +133,7 @@ quoted.</p></li>
 (default <code>"ARGITECT_"</code>), e.g. an argument <code>min_count</code> is read from
 <code>ARGITECT_MIN_COUNT</code>. The lookup is case-insensitive.</p></li>
 <li><p><code>end_of_options</code> The token that terminates the parsing (default <code>"--"</code>).
-Everything after it is left to the script. Set it to <code>""</code> to disable the
-terminator, or to another string (e.g. <code>"END"</code>) to use a different one,
-then the conventional <code>--</code> then becomes an ordinary (invalid) option name.</p></li>
+In <code><a href="sub_commands.html">sub_commands()</a></code>, arguments after <code>"--"</code> are sent to the parent script.</p></li>
 </ul><p><code>argitect_options(...)</code> should be put before calling <code><a href="argitect.html">argitect()</a></code> or <code><a href="sub_commands.html">sub_commands()</a></code>.</p>
     </div>
 

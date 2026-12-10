@@ -1,7 +1,5 @@
 
-# ============================================================
 # User-supplied transforms for parsed values
-# ============================================================
 #
 # `argitect(transform = list(input = transform_glob()))`
 # Each element is a function called as f(name, value) that returns the new
@@ -17,25 +15,40 @@ run_transforms = function(transforms, arguments) {
                   "list(input = transform_glob()).")
     }
 
+    # the effective values of all arguments, so that a transform can derive its
+    # own value from another one
+    all_values = lapply(arguments, function(a) if(is.null(a$value)) a$default else a$value)
+    names(all_values) = names(arguments)
+    all_values = new_option_values(all_values, arguments)
+
     # iterate by position, so that several transforms for the same argument are
     # applied in the order they are given
     for(i in seq_along(transforms)) {
         nm = names(transforms)[i]
-        if(!nm %in% names(arguments)) {
+        # the name may be any of the argument's names, since aliases are unique
+        cn = canonical_name(nm, arguments)
+        if(is.null(cn)) {
             stop_wrap("`transform` refers to '", nm, "', which is not an argument.")
         }
+        nm = cn
         f = transforms[[i]]
         if(!is.function(f)) {
             stop_wrap("`transform$", nm, "` should be a function (use transform_*()).")
         }
-        arguments[[nm]]$value = f(nm, arguments[[nm]]$value)
+        # a transform may declare a third argument to see the other values,
+        # e.g. a transform that derives its value from another option
+        if("values" %in% names(formals(f)) || length(formals(f)) >= 3) {
+            arguments[[nm]]$value = f(nm, arguments[[nm]]$value, all_values)
+        } else {
+            arguments[[nm]]$value = f(nm, arguments[[nm]]$value)
+        }
     }
     invisible(NULL)
 }
 
 #' @param ... For `transform_compose()`, two or more transform functions (as
-#'   returned by the other `transform_*()` functions, or functions of
-#'   `(name, value)`).
+#'   returned by the other `transform_*()` functions, or functions in the form of 
+#'   `function(name, value)`/`function(name, value, values)`).
 #'
 #' @rdname transform
 #' @export
@@ -48,8 +61,15 @@ transform_compose = function(...) {
         }
     }
     force(fs)
-    function(name, value) {
-        for(f in fs) value = f(name, value)
+    function(name, value, values = NULL) {
+        for(f in fs) {
+            # a member of the chain may also look at the other arguments
+            value = if("values" %in% names(formals(f)) || length(formals(f)) >= 3) {
+                f(name, value, values)
+            } else {
+                f(name, value)
+            }
+        }
         value
     }
 }
@@ -77,59 +97,21 @@ has_wildcard = function(x) {
 #'
 #' @details
 #' 
-#' ## Range transform
-#' 
-#' - `transform_glob()` expands shell wildcards (`"*"`, `"?"`, `"[...]"`) into
-#'   the matching file names with [`Sys.glob()`]; values without a wildcard are
-#'   kept as they are (whether they exist is checked by [`validate_file()`]).
-#' - `transform_range()` expands `"1-7"` into `1, 2, ..., 7` and `"chr1-chr7"`
-#'   into `chr1, ..., chr7`. A reversed range (`"7-1"`)
-#'   and leading zeros (`"01-07"`) are accepted. For an integer or numeric vector
-#'   (`foo=i@`), the range is expanded during parsing, so `--foo 1-10` gives
-#'   `1:10` with or without `transform_range()`.
-#'
-#' ## Text transform
-#' 
-#' - `transform_add_prefix()` prepends `prefix` to the values that do not
-#'   start with it already (`ignore.case` makes the check case-insensitive),
-#' - `transform_upper()` and `transform_lower()` change the case,
-#' - `transform_trim()` removes surrounding whitespace,
-#' - `transform_replace()` substitutes a regular expression,
-#' - `transform_normalize_path()` turns paths into absolute ones (paths that
-#'   do not exist are returned unchanged); `transform_sort()` and
-#' - `transform_unique()` sort and deduplicate; 
-#' - `transform_chr_sort()` sorts
-#'   chromosomes in the conventional genomic order (`1, 2, ..., 10, X, Y, M`,
-#'   with the `prefix` allowed and stripped case-insensitively, and the remaining
-#'   names afterwards), where `prefix` is `"chr"` by default.
-#' 
-#' An argument can have more than one transform: `transform_compose()` chains
-#' them in the order given, e.g.
-#' 
-#' ```
-#' transform = list(
-#'     name = transform_compose(
-#'         transform_trim(), 
-#'         transform_upper()
-#'     )
-#' )
-#' ```
-#' 
-#' applies `transform_trim()` first and `transform_upper()` second. Several
-#' entries with the same name in the list (`list(name = f1, name = f2)`) are
-#' also applied in order, but `transform_compose()` is clearer.
+#' See vignette "Validate and transform option values" for details.
 #'
 #' @examples
 #' # range expansion
 #' e = new.env()
-#' argitect("chr=s@", "Chromosomes.", 
+#' argitect(
+#'     "chr=s@", "Chromosomes.", 
 #'     envir = e, argv_str = "--chr 1-3 X",
 #'     transform = list(chr = transform_range()))
 #' e$chr
 #'
 #' # wildcard expansion (here against the current directory, no R script)
 #' e = new.env()
-#' argitect("input=s@", "Input files.", 
+#' argitect(
+#'     "input=s@", "Input files.", 
 #'     envir = e, argv_str = "--input *.R",
 #'     transform = list(input = transform_glob(must_match = FALSE)))
 #' e$input
@@ -172,9 +154,10 @@ regex_escape = function(x) {
     gsub("([][{}()*+?.^$|\\\\])", "\\\\\\1", x)
 }
 
-#' @param ignore.case For `transform_add_prefix()`, whether the prefix is
-#'   matched case-insensitively; the values that already start with it are then
-#'   rewritten with the prefix as it is given here (`"CHR1"` becomes `"chr1"`).
+#' @param to For `transform_unit()`, the kind of unit to convert: `"bytes"`
+#'   (`"1.5G"`, `"10MB"`, `"512k"`) or `"seconds"` (`"30min"`, `"2h"`, `"1d"`).
+#' @param base For `transform_unit()`, the size of one `k` (default 1024, i.e.
+#'   `k` is a kibibyte).
 #' @param prefix For `transform_add_prefix()`, `transform_range()` and
 #'   `transform_chr_sort()`, the prefix
 #'   of a chromosome name (or more general, the sequence name, default `"chr"`). It is matched case-insensitively
@@ -223,6 +206,73 @@ transform_upper = function() {
     }
 }
 
+#' @rdname transform
+#' @export
+transform_unit = function(to = c("bytes", "seconds"), base = 1024) {
+    to = match.arg(to)
+    force(to); force(base)
+    if(to == "bytes") {
+        mult = c(b = 1, k = base, m = base^2, g = base^3, t = base^4, p = base^5)
+        pat = "^([+-]?[0-9.]+([eE][+-]?[0-9]+)?)[[:space:]]*([a-z]*)$"
+    } else {
+        mult = c(s = 1, sec = 1, m = 60, min = 60, h = 3600, hr = 3600,
+                 hour = 3600, d = 86400, day = 86400)
+        pat = "^([+-]?[0-9.]+([eE][+-]?[0-9]+)?)[[:space:]]*([a-z]*)$"
+    }
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        if(is.numeric(value)) return(value)
+        out = vapply(value, function(v) {
+            v = trimws(tolower(v))
+            m = regmatches(v, regexec(pat, v))[[1]]
+            if(length(m) == 0) {
+                stop_wrap("Value '", v, "' given to option '", flag_name(name),
+                          "' is not a ", to, " with a unit (e.g. '",
+                          if(to == "bytes") "1.5G" else "30min", "').")
+            }
+            n = suppressWarnings(as.numeric(m[2]))
+            if(is.na(n)) {
+                stop_wrap("Value '", v, "' given to option '", flag_name(name),
+                          "' is not a number.")
+            }
+            u = m[4]
+            # "kb", "MB" and "GiB" all mean the same as "k", "m" and "g"
+            u = sub("(i)?b$", "", u)
+            if(!nzchar(u)) return(n)
+            if(!u %in% names(mult)) {
+                stop_wrap("Unknown unit '", u, "' in '", v, "' for option '",
+                          flag_name(name), "' (use ",
+                          paste(names(mult), collapse = ", "), ").")
+            }
+            n * unname(mult[u])
+        }, numeric(1), USE.NAMES = FALSE)
+        out
+    }
+}
+
+#' @rdname transform
+#' @export
+transform_natural_sort = function() {
+    # pad the runs of digits with zeros, so that "s2" sorts before "s10"
+    key = function(x) {
+        vapply(x, function(s) {
+            m = gregexpr("[0-9]+", s)[[1]]
+            if(m[1] == -1) return(s)
+            g = regmatches(s, list(m))[[1]]
+            regmatches(s, list(m)) = list(sprintf("%010s", g))
+            gsub(" ", "0", s)
+        }, character(1))
+    }
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        value[order(key(value))]
+    }
+}
+
+#' @param ignore.case For `transform_add_prefix()`, whether the prefix is
+#'   matched case-insensitively; the values that already start with it are then
+#'   rewritten with the prefix as it is given here (`"CHR1"` becomes `"chr1"`).
+#' 
 #' @rdname transform
 #' @export
 transform_add_prefix = function(prefix, ignore.case = FALSE) {

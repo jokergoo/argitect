@@ -149,7 +149,14 @@ test_that("sub-command help matches the expected format", {
     out = strip_trailing(out)
 
     expected = c(
-        "Usage: Rscript foo.R [command] [options]",
+        "Usage: Rscript foo.R [options] [command] [options for commands]",
+        "       Rscript foo.R [command] [options for commands] [-- [options]]",
+        "",
+        "Options:",
+        "  --help, -h",
+        "    Print help message and exit.",
+        "  --version, -v",
+        "    Print version information and exit.",
         "",
         "Commands:",
         "  cmd1    First cmd",

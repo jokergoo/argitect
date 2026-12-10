@@ -1,7 +1,5 @@
 
-# ============================================================
 # User-supplied validators for parsed values
-# ============================================================
 #
 # `argitect(validate = list(genome = validate_enum(c("hg19", "hg38"))))`
 # Each element is a function called as f(name, value) or f(name, value, values):
@@ -18,6 +16,76 @@
 # judged from the effective values, see is_set().
 
 # "min_count" -> "--min-count"
+# map a name or an alias to the first name of its argument; NULL when unknown
+canonical_name = function(nm, arguments) {
+    for(a in arguments) {
+        if(nm %in% a$arg_name) return(a$arg_name[1])
+    }
+    NULL
+}
+
+# the alias -> first name map of all arguments, carried by `values`
+name_map = function(arguments) {
+    m = character(0)
+    for(a in arguments) {
+        for(n in a$arg_name) m[n] = a$arg_name[1]
+    }
+    m
+}
+
+# resolve names or aliases against the map carried by `values`
+ov_name = function(values, nm) {
+    m = attr(values, "canonical")
+    if(is.null(m) || !is.character(nm)) return(nm)
+    hit = m[nm]
+    ok = !is.na(hit)
+    nm[ok] = unname(hit[ok])
+    nm
+}
+
+resolve_names = function(nm, values) ov_name(values, nm)
+
+# the values of all arguments as they are passed to a validator, a transform or
+# a computed default: a list named after the first name of each argument, in
+# which any of the names (aliases included) can be used with [[, [ or $
+new_option_values = function(x, arguments) {
+    attr(x, "given") = names(x)[vapply(arguments, function(a) isTRUE(a$given), logical(1))]
+    attr(x, "canonical") = name_map(arguments)
+    class(x) = c("option_values", "list")
+    x
+}
+
+#' @export
+`[[.option_values` = function(x, i, ...) {
+    unclass(x)[[ov_name(x, i)]]
+}
+
+#' @export
+`$.option_values` = function(x, name) {
+    unclass(x)[[ov_name(x, name)]]
+}
+
+#' @export
+`[.option_values` = function(x, i, ...) {
+    cls = class(x)
+    a = attributes(x)
+    out = unclass(x)[ov_name(x, i)]
+    attr(out, "given") = a$given
+    attr(out, "canonical") = a$canonical
+    class(out) = cls
+    out
+}
+
+#' @export
+print.option_values = function(x, ...) {
+    y = unclass(x)
+    attr(y, "given") = NULL
+    attr(y, "canonical") = NULL
+    attr(y, "class") = NULL
+    print(y, ...)
+    invisible(x)
+}
+
 # "arg" -> "--arg", and the name of a hash key "arg$a" -> "--arg a"
 flag_name = function(name) paste0("--", gsub("_", "-", gsub("$", " ", name, fixed = TRUE)))
 
@@ -55,6 +123,7 @@ is_set = function(x) {
 # only comes from a default does not count as given
 is_given = function(values, nm) {
     if(is.null(values)) return(FALSE)
+    nm = ov_name(values, nm)
     if(!nm %in% attr(values, "given")) return(FALSE)
     is_set(values[[nm]])
 }
@@ -79,8 +148,8 @@ run_validators = function(validators, arguments) {
 
     all = lapply(arguments, function(a) if(is.null(a$value)) a$default else a$value)
     names(all) = names(arguments)
-    # which arguments were explicitly given (instead of taking a default)
-    attr(all, "given") = names(all)[vapply(arguments, function(a) isTRUE(a$given), logical(1))]
+    # the class makes `values[["alias"]]` work as well
+    all = new_option_values(all, arguments)
 
     nms = names(validators)
     if(is.null(nms)) nms = rep("", length(validators))
@@ -93,6 +162,11 @@ run_validators = function(validators, arguments) {
         # an unnamed entry (or one named "") is a cross-argument check that is
         # not tied to a single option, e.g. validate_one_of()
         global = !nzchar(nm)
+        # the name may be any of the argument's names, since aliases are unique
+        if(!global) {
+            cn = canonical_name(nm, arguments)
+            if(!is.null(cn)) nm = cn
+        }
 
         # a name of the form "arg$key" applies the validator to one key of a
         # hash, like the "arg$key" specifications that describe the keys
@@ -106,6 +180,9 @@ run_validators = function(validators, arguments) {
 
         value = NULL
         if(!is.null(parent)) {
+            # the parent may be referred to by an alias as well
+            cn = canonical_name(parent, arguments)
+            if(!is.null(cn)) parent = cn
             if(!parent %in% names(arguments)) {
                 stop_wrap("`validate` refers to '", parent, "', which is not an argument.")
             }
@@ -123,6 +200,8 @@ run_validators = function(validators, arguments) {
             }
             h = all[[parent]]
             if(is.list(h)) value = h[[key]]
+            # report the canonical name, e.g. '--arg x' rather than '--a x'
+            nm = paste0(parent, "$", key)
         } else if(!global && !nm %in% names(arguments)) {
             stop_wrap("`validate` refers to '", nm, "', which is not an argument.")
         }
@@ -154,6 +233,21 @@ run_validators = function(validators, arguments) {
 #' @param range Numeric range, `c(lower, upper)`.
 #' @param pattern A regular expression the value should match.
 #' @param must_exist Whether the file/directory must already exist.
+#' @param gzip For `validate_fasta()` and `validate_fastq()`, whether the file
+#'   has to be gzip-compressed (`TRUE`), uncompressed (`FALSE`), or either
+#'   (`NULL`, the default). The compression is detected from the magic bytes,
+#'   not from the file name.
+#' @param min_len For `validate_fasta()`, the minimum length of the (first)
+#'   sequence.
+#' @param nlines For `validate_fasta()`, `validate_vcf()` and `validate_gff()`,
+#'   how many lines are inspected (default 1000).
+#' @param n_records For `validate_fastq()`, how many records are inspected
+#'   (default 100).
+#' @param index For `validate_vcf()` and `validate_bam()`, whether a sibling
+#'   index (`.tbi`/`.csi`, or `.bai`/`.csi`) must exist.
+#' @param bgzf For `validate_gzip()`, whether the file has to be
+#'   BGZF-compressed (the block-gzip format of BAM and bgzip'ed VCF) rather than
+#'   plain gzip.
 #' @param extensions Allowed file extensions, e.g. `c(".bam", ".cram")`.
 #' @param readable Whether the file must be readable.
 #' @param create Whether to create the directory when it is missing.
@@ -187,55 +281,8 @@ run_validators = function(validators, arguments) {
 #' @return A function to be used in the `validate` list of [`argitect()`].
 #'
 #' @details
-#' ## Addressing a key of a hash
-#'
-#' A validator named `"arg$key"` is applied to one key of a hash, using the same
-#' syntax as the `"arg$key"` specifications that describe the keys:
-#'
-#' ```r
-#' argitect(
-#'     "arg=i%{a=i, b=i}", "Hash.",
-#'     validate = list(
-#'         "arg$a" = validate_range(c(1, 10)),
-#'         "arg$b" = validate_enum(c(1, 2, 3))
-#'     )
-#' )
-#' ```
-#'
-#' The message names the key, e.g. `Option '--arg$a' should be between 1 and
-#' 10`. This works for a declared key set and for a free hash (`arg=i%`), and for
-#' scalar, positional and vector sub-arguments; a key that is not given is
-#' skipped, like an argument that is not given. The name without `$`
-#' (`list(arg = ...)`) still addresses the whole hash, whose value is a list.
-#'
-#' ## Single option validator
 #' 
-#' - `validate_enum()` checks that all values are in `all`;
-#' - `validate_range()` checks that they lie inside `range`;
-#' - `validate_pattern()` checks a regular expression; `validate_file()` and
-#' - `validate_dir()` check paths (existence, readability, extension) and can
-#'   create the directory; 
-#' - `validate_genomic_regions()` checks that the value looks like a genomic
-#'   region (`"chr1"`, `"chr1:1000"`, `"chr1:1000-2000"`, `"chr1:1000-"`,
-#'   `"chr1:-2000"`), without changing its storage (it stays a character).
-#' - `validate_table()` checks that a table has the required columns with the
-#'   expected types (it reads the table with [read.table()], the arguments of
-#'   which can be given, e.g. `quote` or `comment.char`),;
-#' - `validate_bed()` checks the first records of a BED file
-#'   (at least three columns, numeric coordinates in order, and a valid strand).
-#' 
-#' ## Cross-argument validator
-#' 
-#' - `validate_group()` requires a group of options to be
-#'   given together (the group is the argument the validator is attached to plus
-#'   `names`, so `a = validate_group(c("a", "b", "c"))` and
-#'   `a = validate_group(c("b", "c"))` both make `a`, `b` and `c` go together);
-#' - `validate_exclude()` forbids giving them together;
-#' - `validate_dependencies()` requires `other` to be given whenever this one
-#'   is (but not the other way around); 
-#' - `validate_le()` and `validate_ge()`
-#'   compare this value with another argument; `validate_one_of()` requires at
-#'   least one of the named arguments to be set;
+#' See vignette "Validate and transform option values" for details.
 #'
 #' @examples
 #' e = new.env()
@@ -376,6 +423,7 @@ validate_group = function(names) {
         # so `a = validate_group(c("a", "b", "c"))` and
         # `a = validate_group(c("b", "c"))` are the same; a concrete default
         # counts as present, while a NULL one does not
+        names = resolve_names(names, values)
         grp = unique(c(name, names))
         # report the options in their declaration order
         grp = grp[order(match(grp, c(names(values), grp)))]
@@ -420,6 +468,7 @@ join_names = function(x) {
 validate_exclude = function(other) {
     force(other)
     f = function(name, value, values) {
+        other = resolve_names(other, values)
         if(!(is_given(values, name) && is_given(values, other))) return(NULL)
         paste0("Options '", flag_name(name), "' and '", flag_name(other),
                "' cannot be used together.")
@@ -475,6 +524,7 @@ validate_dependencies = function(other) {
     force(other)
     f = function(name, value, values) {
         if(!is_set(value)) return(NULL)
+        other = resolve_names(other, values)
         missing = other[!vapply(other, function(o) is_set(values[[o]]), logical(1))]
         if(!length(missing)) return(NULL)
         paste0("Option '", flag_name(name), "' requires ",
@@ -490,6 +540,7 @@ validate_dependencies = function(other) {
 validate_le = function(other) {
     force(other)
     function(name, value, values) {
+        other = resolve_names(other, values)
         if(is.null(value) || is.null(values[[other]])) return(NULL)
         if(all(value <= values[[other]])) return(NULL)
         paste0("Option '", flag_name(name), "' should be <= '", flag_name(other),
@@ -502,6 +553,7 @@ validate_le = function(other) {
 validate_ge = function(other) {
     force(other)
     function(name, value, values) {
+        other = resolve_names(other, values)
         if(is.null(value) || is.null(values[[other]])) return(NULL)
         if(all(value >= values[[other]])) return(NULL)
         paste0("Option '", flag_name(name), "' should be >= '", flag_name(other),
@@ -514,6 +566,7 @@ validate_ge = function(other) {
 validate_one_of = function(names) {
     force(names)
     function(name, value, values) {
+        names = resolve_names(names, values)
         if(any(vapply(names, function(n) is_set(values[[n]]), logical(1)))) return(NULL)
         paste0("At least one of ", paste(flag_name(names), collapse = ", "),
                " should be given.")
@@ -669,4 +722,345 @@ read_bed_head = function(file, nlines) {
         records = c(records, lns)
     }
     utils::head(records, nlines)
+}
+
+# file-format validators for common bioinformatics formats
+
+# the first `n` bytes of a file as integers (integer(0) when it cannot be read)
+file_magic = function(path, n = 4) {
+    con = file(path, "rb")
+    on.exit(close(con), add = TRUE)
+    suppressWarnings(as.integer(readBin(con, "raw", n)))
+}
+
+# is the file gzip-compressed? (checked by the magic bytes, not by the suffix)
+is_gzip_file = function(path) {
+    m = file_magic(path, 2)
+    length(m) == 2 && identical(m, c(0x1fL, 0x8bL))
+}
+
+# is the file BGZF-compressed (the block-gzip format used by BAM/VCF)?
+is_bgzf_file = function(path) {
+    m = file_magic(path, 4)
+    length(m) == 4 && identical(m, c(0x1fL, 0x8bL, 0x08L, 0x04L))
+}
+
+# the first `n` lines of a text file, transparently decompressing gzip
+head_lines = function(path, n = 1000) {
+    con = if(is_gzip_file(path)) gzfile(path, "rt") else file(path, "rt")
+    on.exit(close(con), add = TRUE)
+    suppressWarnings(readLines(con, n = n, warn = FALSE))
+}
+
+# the sibling index of a BAM/VCF, e.g. x.bam.bai, x.bai or x.csi
+has_index = function(path) {
+    cand = c(paste0(path, ".tbi"), paste0(path, ".csi"), paste0(path, ".bai"),
+             sub("\\.(bam|vcf\\.gz|vcf)$", ".bai", path),
+             sub("\\.(bam|vcf\\.gz|vcf)$", ".csi", path),
+             sub("\\.(bam|vcf\\.gz|vcf)$", ".tbi", path))
+    any(file.exists(cand))
+}
+
+# a message for the common "file missing" case, or NULL
+missing_file_msg = function(name, path) {
+    if(file.exists(path)) return(NULL)
+    paste0("File '", path, "' given to option '", flag_name(name), "' does not exist.")
+}
+
+# check the compression of `path` against `gzip` (NULL: either is fine);
+# returns a message or NULL
+compression_msg = function(name, path, gzip) {
+    if(is.null(gzip)) return(NULL)
+    gz = is_gzip_file(path)
+    if(isTRUE(gzip) && !gz) {
+        return(paste0("File '", path, "' given to option '", flag_name(name),
+                      "' should be gzip-compressed."))
+    }
+    if(isFALSE(gzip) && gz) {
+        return(paste0("File '", path, "' given to option '", flag_name(name),
+                      "' should not be gzip-compressed."))
+    }
+    NULL
+}
+
+#' @rdname validate
+#' @export
+validate_fasta = function(must_exist = TRUE, gzip = NULL, min_len = NULL, nlines = 1000) {
+    force(must_exist); force(gzip); force(min_len); force(nlines)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        for(f in value) {
+            if(must_exist) {
+                m = missing_file_msg(name, f)
+                if(!is.null(m)) return(m)
+            }
+            if(!file.exists(f)) next
+            m = compression_msg(name, f, gzip)
+            if(!is.null(m)) return(m)
+            lines = head_lines(f, nlines)
+            if(length(lines) == 0 || !startsWith(lines[1], ">")) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is not a FASTA file (it does not start with '>')."))
+            }
+            if(!is.null(min_len)) {
+                seqs = lines[!startsWith(lines, ">")]
+                seqs = seqs[nzchar(seqs)]
+                if(length(seqs)) {
+                    n = nchar(seqs[1])
+                    if(n < min_len) {
+                        return(paste0("The sequence in '", f, "' given to option '",
+                            flag_name(name), "' is shorter than ", min_len, " (got ", n, ")."))
+                    }
+                }
+            }
+        }
+        NULL
+    }
+}
+
+#' @rdname validate
+#' @export
+validate_fastq = function(must_exist = TRUE, gzip = NULL, n_records = 100) {
+    force(must_exist); force(gzip); force(n_records)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        for(f in value) {
+            if(must_exist) {
+                m = missing_file_msg(name, f)
+                if(!is.null(m)) return(m)
+            }
+            if(!file.exists(f)) next
+            m = compression_msg(name, f, gzip)
+            if(!is.null(m)) return(m)
+            lines = head_lines(f, 4 * n_records)
+            if(length(lines) == 0 || !startsWith(lines[1], "@")) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is not a FASTQ file (the first line does not start with '@')."))
+            }
+            n = (length(lines) %/% 4) * 4
+            if(n >= 4) {
+                idx = seq(1, n, by = 4)
+                if(!all(startsWith(lines[idx], "@"))) {
+                    return(paste0("File '", f, "' given to option '", flag_name(name),
+                                  "' is not a FASTQ file (a record does not start with '@')."))
+                }
+                seqs = lines[idx + 1]
+                quals = lines[idx + 3]
+                bad = which(nchar(seqs) != nchar(quals))
+                if(length(bad)) {
+                    return(paste0("File '", f, "' given to option '", flag_name(name),
+                                  "' is not a FASTQ file (sequence and quality differ in length in record ",
+                                  bad[1], ")."))
+                }
+            }
+        }
+        NULL
+    }
+}
+
+#' @rdname validate
+#' @export
+validate_vcf = function(must_exist = TRUE, index = FALSE, nlines = 1000) {
+    force(must_exist); force(index); force(nlines)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        for(f in value) {
+            if(must_exist) {
+                m = missing_file_msg(name, f)
+                if(!is.null(m)) return(m)
+            }
+            if(!file.exists(f)) next
+            if(index && !has_index(f)) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' has no index (expected a .tbi or .csi file)."))
+            }
+            lines = head_lines(f, nlines)
+            if(length(lines) == 0 || !any(startsWith(lines, "##fileformat=VCF"))) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is not a VCF file (it has no '##fileformat=VCF' header)."))
+            }
+            h = lines[startsWith(lines, "#CHROM")]
+            if(length(h) == 0) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is not a VCF file (it has no '#CHROM' header line)."))
+            }
+            cols = strsplit(h[1], "\t", fixed = TRUE)[[1]]
+            need = c("#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO")
+            if(length(cols) < 8 || !identical(cols[1:8], need)) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is not a VCF file (the header should start with '",
+                              paste(need, collapse = "\t"), "')."))
+            }
+        }
+        NULL
+    }
+}
+
+#' @rdname validate
+#' @export
+validate_bam = function(must_exist = TRUE, index = FALSE) {
+    force(must_exist); force(index)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        for(f in value) {
+            if(must_exist) {
+                m = missing_file_msg(name, f)
+                if(!is.null(m)) return(m)
+            }
+            if(!file.exists(f)) next
+            if(index && !has_index(f)) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' has no index (expected a .bai or .csi file)."))
+            }
+            magic = tryCatch({
+                con = gzfile(f, "rb")
+                on.exit(close(con), add = TRUE)
+                readBin(con, "raw", 4)
+            }, error = function(e) raw(0))
+            if(!identical(as.integer(magic), c(0x42L, 0x41L, 0x4dL, 0x01L))) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is not a BAM file (it does not start with 'BAM\\1')."))
+            }
+        }
+        NULL
+    }
+}
+
+#' @rdname validate
+#' @export
+validate_gff = function(must_exist = TRUE, nlines = 1000) {
+    force(must_exist); force(nlines)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        for(f in value) {
+            if(must_exist) {
+                m = missing_file_msg(name, f)
+                if(!is.null(m)) return(m)
+            }
+            if(!file.exists(f)) next
+            lines = head_lines(f, nlines)
+            lines = lines[nzchar(lines) & !startsWith(lines, "#")]
+            if(length(lines) == 0) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is not a GFF file (it has no records)."))
+            }
+            bad = NA_character_
+            for(ln in lines) {
+                cols = strsplit(ln, "\t", fixed = TRUE)[[1]]
+                if(length(cols) != 9) { bad = ln; break }
+                if(!cols[7] %in% c("+", "-", ".", "?")) { bad = ln; break }
+                b = suppressWarnings(c(as.integer(cols[4]), as.integer(cols[5])))
+                if(any(is.na(b)) || b[1] > b[2]) { bad = ln; break }
+            }
+            if(!is.na(bad)) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is not a GFF file (bad record: '", bad, "')."))
+            }
+        }
+        NULL
+    }
+}
+
+#' @rdname validate
+#' @export
+validate_gzip = function(must_exist = TRUE, bgzf = FALSE) {
+    force(must_exist); force(bgzf)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        for(f in value) {
+            if(must_exist) {
+                m = missing_file_msg(name, f)
+                if(!is.null(m)) return(m)
+            }
+            if(!file.exists(f)) next
+            if(bgzf) {
+                if(!is_bgzf_file(f)) {
+                    return(paste0("File '", f, "' given to option '", flag_name(name),
+                                  "' should be BGZF-compressed (bgzip)."))
+                }
+            } else if(!is_gzip_file(f)) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' should be gzip-compressed."))
+            }
+        }
+        NULL
+    }
+}
+
+#' @rdname validate
+#' @export
+validate_nonempty = function(must_exist = TRUE) {
+    force(must_exist)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        for(f in value) {
+            if(must_exist) {
+                m = missing_file_msg(name, f)
+                if(!is.null(m)) return(m)
+            }
+            if(!file.exists(f)) next
+            if(dir.exists(f)) {
+                return(paste0("'", f, "' given to option '", flag_name(name),
+                              "' is a directory, not a file."))
+            }
+            if(file.size(f) == 0) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' is empty."))
+            }
+        }
+        NULL
+    }
+}
+
+# look for a checksum of `path`: <path>.md5, <path>.md5sum, or an md5 file next
+# to it that lists the file
+find_checksum = function(path) {
+    cand = c(paste0(path, ".md5"), paste0(path, ".md5sum"))
+    for(f in cand) {
+        if(file.exists(f)) {
+            h = sub("[[:space:]].*$", "", readLines(f, n = 1, warn = FALSE))
+            if(nzchar(h)) return(tolower(h))
+        }
+    }
+    dir = dirname(path)
+    base = basename(path)
+    for(f in c(file.path(dir, "md5sum.txt"), file.path(dir, "checksums.md5"),
+               file.path(dir, "MD5SUMS"), file.path(dir, "md5.txt"))) {
+        if(!file.exists(f)) next
+        lines = readLines(f, warn = FALSE)
+        hit = grep(paste0("[[:space:]]", gsub("([.|()\\^{}+$*?\\[\\]])", "\\\\\\1", base), "$"),
+                   lines)
+        if(length(hit)) {
+            h = sub("[[:space:]].*$", "", lines[hit[1]])
+            if(nzchar(h)) return(tolower(h))
+        }
+    }
+    NULL
+}
+
+#' @rdname validate
+#' @export
+validate_checksum = function(must_exist = TRUE) {
+    force(must_exist)
+    function(name, value) {
+        if(is.null(value)) return(NULL)
+        for(f in value) {
+            if(must_exist) {
+                m = missing_file_msg(name, f)
+                if(!is.null(m)) return(m)
+            }
+            if(!file.exists(f)) next
+            expected = find_checksum(f)
+            if(is.null(expected)) {
+                return(paste0("No checksum found for '", f, "' given to option '",
+                              flag_name(name), "' (expected '", basename(f), ".md5')."))
+            }
+            got = unname(tools::md5sum(f))
+            if(!identical(tolower(got), tolower(expected))) {
+                return(paste0("File '", f, "' given to option '", flag_name(name),
+                              "' has a wrong checksum (expected ", expected, ", got ", got, ")."))
+            }
+        }
+        NULL
+    }
 }

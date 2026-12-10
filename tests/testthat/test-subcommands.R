@@ -113,7 +113,14 @@ test_that("sub_commands supports triple-form section markers", {
     out = strip(capture.output(sub_commands(spec, argv_str = "")))
 
     expected = c(
-        "Usage: Rscript foo.R [command] [options]",
+        "Usage: Rscript foo.R [options] [command] [options for commands]",
+        "       Rscript foo.R [command] [options for commands] [-- [options]]",
+        "",
+        "Options:",
+        "  --help, -h",
+        "    Print help message and exit.",
+        "  --version, -v",
+        "    Print version information and exit.",
         "",
         "Section one",
         "  cmd1    First command",
@@ -143,7 +150,14 @@ test_that("sub_commands supports pair-form section markers", {
     out = strip(capture.output(sub_commands(spec, argv_str = "")))
 
     expected = c(
-        "Usage: Rscript foo.R [command] [options]",
+        "Usage: Rscript foo.R [options] [command] [options for commands]",
+        "       Rscript foo.R [command] [options for commands] [-- [options]]",
+        "",
+        "Options:",
+        "  --help, -h",
+        "    Print help message and exit.",
+        "  --version, -v",
+        "    Print version information and exit.",
         "",
         "Section one",
         "  cmd1    First command",
@@ -374,4 +388,357 @@ test_that("section titles can be in the second or third position", {
     expect_identical(
         strip(capture.output(do.call(sub_commands, c(spec3, list(argv_str = ""))))),
         strip(capture.output(do.call(sub_commands, c(spec2, list(argv_str = ""))))))
+})
+
+test_that("sub_commands() accepts parent-level options and hooks", {
+    d = tempfile("sc"); dir.create(d)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    sub = file.path(d, "sub.R")
+    writeLines(c(
+        'library(argitect)',
+        'argitect("x=i", "X value.")',
+        'cat("x=", x, "\n", sep = "")'
+    ), sub)
+
+    seen = list()
+    out = capture.output(sub_commands(sub, "Run.",
+        argv_str = "--config c.yml --verbose sub --x 7",
+        options = c("config=s?", "Config.", "verbose!", "Verbose."),
+        before = function(values) {
+            seen$before <<- values
+            cat("before config=", values$config, " verbose=", values$verbose, "\n", sep = "")
+        },
+        after = function(values) {
+            seen$after <<- values
+            cat("after\n")
+        }))
+
+    # the hooks see the parent options
+    expect_equal(seen$before$config, "c.yml")
+    expect_true(seen$before$verbose)
+    expect_equal(seen$after$config, "c.yml")
+    expect_true(any(grepl("^before config=c.yml verbose=TRUE$", out)))
+    expect_true(any(grepl("^after$", out)))
+
+    # the sub-script only gets the tokens after the command
+    expect_true(any(grepl("^x=7$", out)))
+
+    # without parent options the defaults are used (a fresh environment, since
+    # the values of the first call were exported to the caller)
+    seen2 = NULL
+    out = local({
+        capture.output(sub_commands(sub, "Run.",
+            argv_str = "sub --x 3",
+            options = c("config=s?", "Config.", "verbose!", "Verbose."),
+            before = function(values) { seen2 <<- values
+                cat("config=", format(values$config), "\n", sep = "") }))
+    })
+    expect_null(seen2$config)
+    expect_false(seen2$verbose)
+    expect_true(any(grepl("^config=NULL$", out)))
+
+    # only scalar options are allowed
+    expect_error(sub_commands(sub, "Run.", options = c("x=i@", "X.")),
+        "Only a scalar option")
+    expect_error(sub_commands(sub, "Run.", options = c("x=s@", "X.")),
+        "Only a scalar option")
+
+    # a mandatory parent option is checked (in a fresh environment, since the
+    # exported values of the earlier calls would serve as defaults)
+    local({
+        expect_error(capture.output(sub_commands(sub, "Run.", argv_str = "sub --x 1",
+            options = c("config=s", "Config."))), "mandatory")
+    })
+})
+
+test_that("the parent help follows help_style", {
+    d = tempfile("sc"); dir.create(d)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    sub = file.path(d, "sub.R")
+    writeLines("library(argitect)", sub)
+
+    old = argitect_options("help_style")
+    on.exit(argitect_options("help_style" = old), add = TRUE)
+
+    opts = c("config=s?",
+        "Configuration file for the parent script, with a description long enough to wrap in the two-column style.")
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+
+    argitect_options("help_style" = "one-column")
+    out1 = capture.output(sub_commands(sub, "Run.", argv_str = "--help", options = opts))
+
+    argitect_options("help_style" = "two-column")
+    out2 = capture.output(sub_commands(sub, "Run.", argv_str = "--help", options = opts))
+
+    # one-column: the description goes on the next line
+    i = grep("^  --config", out1)
+    expect_length(i, 1)
+    expect_false(grepl("Configuration", out1[i]))
+
+    # two-column: the description starts on the option line
+    j = grep("^  --config", out2)
+    expect_length(j, 1)
+    expect_true(grepl("Configuration", out2[j]))
+    expect_true(any(grepl("optional", out2)))
+})
+
+test_that("a template can render the help message of the parent script", {
+    d = tempfile("sc"); dir.create(d)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    sub = file.path(d, "sub.R")
+    writeLines("library(argitect)", sub)
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+
+    opts = c("config=s?", "Config.", "verbose!", "Verbose.")
+
+    # a template mixes sub-command markers "<name=script>" and option markers
+    # "<.opt spec>", so both can be laid out freely
+    tpl = paste0("
+A tiny pipeline runner.
+
+Usage: Rscript main.R [options] [command]
+
+Options:
+  <.opt config=s?>   Configuration file.
+  <.opt verbose!>    Print messages.
+
+Available commands:
+  <run=", sub, ">  First command.
+
+Generated for {{ 1 + 1 }} styles.
+")
+    out = capture.output(sub_commands(tpl, options = opts))
+    out = sub("\\s+$", "", out)
+
+    expect_true(any(out == "A tiny pipeline runner."))
+    expect_true(any(grepl("^Usage: Rscript ", out)))
+    # the option markers expand to the usual option line, aligned in a section
+    expect_true(any(grepl("^  --config, -c character +Configuration file\\.$", out)))
+    expect_true(any(grepl("^  --verbose, --no-verbose +Print messages\\.$", out)))
+    expect_true(any(grepl("^  run +First command\\.$", out)))
+    expect_true(any(out == "Generated for 2 styles."))
+
+    # "<.options>" inserts the whole parent-option block, in the help_style style
+    old = argitect_options("help_style")
+    on.exit(argitect_options("help_style" = old), add = TRUE)
+    argitect_options("help_style" = "two-column")
+    out2 = capture.output(sub_commands(paste0("Options:\n<.options>\n\n  <run=", sub,
+        ">  First."), options = c("config=s?", "Config.")))
+    i = grep("^  --config", out2)
+    expect_length(i, 1)
+    expect_true(grepl("Config", out2[i]))
+
+    # an option marker declares the option when `options` does not
+    out_n = capture.output(sub_commands(paste0("<.opt nope=i>  Nope.\n  <run=", sub, ">  First."),
+        options = opts))
+    expect_true(any(grepl("^  --nope", out_n)))
+
+    # a spec written without the "<.opt ...>" wrapper is reported
+    expect_error(sub_commands("<arg=i>  An option.", options = opts),
+        "An option of the parent script")
+
+    # without a template the standard help message is printed
+    out3 = capture.output(sub_commands(sub, "First command.", options = opts))
+    expect_true(any(grepl("^Commands:$", out3)))
+    expect_false(any(grepl("A tiny pipeline runner", out3)))
+})
+
+test_that("a template accepts the explicit <.sub ...> marker", {
+    d = tempfile("sc"); dir.create(d)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    sub = file.path(d, "sub.R")
+    writeLines(c('library(argitect)', 'argitect("x=i", "X.")',
+                 'cat("x=", x, "\n", sep = "")'), sub)
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+
+    tpl = paste0("Usage: Rscript main.R [options] [command]
+
+Options:
+  <.opt config=s?>  Config.
+
+Commands:
+  <sub=", sub, ">  First command.
+  <.sub run=", sub, ">  Second command.")
+
+    out = capture.output(sub_commands(tpl, options = c("config=s?", "Config.")))
+    expect_true(any(grepl("^  sub +First command\\.$", out)))
+    expect_true(any(grepl("^  run +Second command\\.$", out)))
+
+    # a sub-command declared with <.sub ...> can be dispatched
+    out2 = capture.output(sub_commands(paste0("<.sub run=", sub, ">  Run.\n"),
+        argv_str = "--config c.yml run --x 5", options = c("config=s?", "Config.")))
+    expect_true(any(grepl("^x=5$", out2)))
+})
+
+test_that("the sub-command template markers follow a custom template_tag", {
+    d = tempfile("sc"); dir.create(d)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    sub = file.path(d, "sub.R")
+    writeLines("library(argitect)", sub)
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+
+    old = argitect_options("template_tag")
+    on.exit(argitect_options("template_tag" = old), add = TRUE)
+    argitect_options("template_tag" = "<<CODE>>")
+
+    tpl = paste0("Usage: Rscript main.R [options] [command]
+
+<<.opt config=s?>>  Config.
+
+Commands:
+<<sub=", sub, ">>       First.
+<<.sub run=", sub, ">>  Second.")
+
+    out = capture.output(sub_commands(tpl, options = c("config=s?", "Config.")))
+    expect_true(any(grepl("^  --config, -c character +Config\\.$", out)))
+    expect_true(any(grepl("^  sub +First\\.$", out)))
+    expect_true(any(grepl("^  run +Second\\.$", out)))
+})
+
+test_that("master options can be given after the terminator", {
+    d = tempfile("sc"); dir.create(d)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    sub = file.path(d, "sub.R")
+    writeLines(c('library(argitect)', 'argitect("x=i", "X.")',
+                 'cat("x=", x, "\n", sep = "")'), sub)
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+
+    run = function(argv_str) {
+        seen = NULL
+        out = capture.output(sub_commands("run", sub, "Run.", argv_str = argv_str,
+            options = c("config=s?", "Config.", "verbose!", "Verbose."),
+            before = function(values) seen <<- values))
+        list(out = out, seen = seen)
+    }
+
+    # before the command
+    r = run("--config c.yml --verbose run --x 7")
+    expect_equal(r$seen$config, "c.yml")
+    expect_true(r$seen$verbose)
+    expect_true(any(grepl("^x=7$", r$out)))
+
+    # after the terminator, at the end of the command line
+    r = run("run --x 7 -- --config c.yml --verbose")
+    expect_equal(r$seen$config, "c.yml")
+    expect_true(r$seen$verbose)
+    expect_true(any(grepl("^x=7$", r$out)))
+
+    # nothing after the terminator
+    r = run("run --x 7 --")
+    expect_null(r$seen$config)
+    expect_false(r$seen$verbose)
+    expect_true(any(grepl("^x=7$", r$out)))
+
+    # the usage line shows both positions
+    r = run("--help")
+    expect_match(r$out[1], "^Usage: Rscript foo.R \\[options\\] \\[command\\] \\[options for commands\\]$")
+    expect_match(r$out[2], "^ +Rscript foo.R \\[command\\] \\[options for commands\\] \\[-- \\[options\\]\\]$")
+
+    # the usage line is always the two-line form, and the parent options always
+    # include --help and --version
+    out2 = capture.output(sub_commands("run", sub, "Run.", argv_str = "--help"))
+    expect_match(out2[1], "^Usage: Rscript foo.R \\[options\\] \\[command\\] \\[options for commands\\]$")
+    expect_match(out2[2], "^ +Rscript foo.R \\[command\\] \\[options for commands\\] \\[-- \\[options\\]\\]$")
+    expect_true(any(grepl("^  --help, -h", out2)))
+    expect_true(any(grepl("^  --version, -v", out2)))
+})
+
+test_that("the parent script always has -h and -v, and counting options work", {
+    d = tempfile("sc"); dir.create(d)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    sub = file.path(d, "sub.R")
+    writeLines("library(argitect)", sub)
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+
+    run = function(argv_str, opts = c("verbose+", "Verbose.")) {
+        seen = NULL
+        out = capture.output(sub_commands("run", sub, "Run.", argv_str = argv_str,
+            options = opts, before = function(values) seen <<- values))
+        list(out = out, seen = seen)
+    }
+
+    # a counting option is a scalar, so it is accepted in `options`
+    r = run("--verbose run")
+    expect_equal(r$seen$verbose, 1L)
+    r = run("--verbose --verbose run")
+    expect_equal(r$seen$verbose, 2L)
+    r = run("--verbose=3 run")
+    expect_equal(r$seen$verbose, 3L)
+    r = run("--verbose 3 run")
+    expect_equal(r$seen$verbose, 3L)
+
+    # "-v" belongs to "version" whatever the other options are called, so it
+    # prints the version instead of counting
+    r = run("-v run")
+    expect_null(r$seen)
+    expect_true(any(grepl("under R ", r$out)))
+
+    # and "-h" is the help
+    r = run("-h run")
+    expect_null(r$seen)
+    expect_true(any(grepl("^Usage: Rscript ", r$out)))
+
+    # the help message shows the two short names
+    r = run("--help")
+    expect_true(any(grepl("^  --help, -h$", r$out)))
+    expect_true(any(grepl("^  --version, -v$", r$out)))
+})
+
+test_that("parent options can be declared in the help template alone", {
+    d = tempfile("sc"); dir.create(d)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    sub = file.path(d, "sub.R")
+    writeLines(c('library(argitect)', 'cat("  [sub] ran\n")'), sub)
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+
+    tpl = paste0("Usage: Rscript main.R [options] [command]
+
+Options:
+  <.opt config=s?>   Configuration file for the parent script.
+  <.opt verbose!>    Print messages from the parent script.
+
+Commands:
+  <.sub run=", sub, ">  Run it.")
+
+    # no `options` argument is needed
+    out = capture.output(sub_commands(tpl))
+    expect_true(any(grepl("^  --config, -c character +Configuration file", out)))
+    expect_true(any(grepl("^  --verbose, --no-verbose +Print messages", out)))
+
+    # and the options are parsed
+    seen = NULL
+    out = capture.output(sub_commands(tpl, argv_str = "--config c.yml --verbose run",
+        before = function(values) seen <<- values))
+    expect_equal(seen$config, "c.yml")
+    expect_true(seen$verbose)
+    expect_true(any(grepl("^  \\[sub\\] ran$", out)))
+
+    # a template option that is also given in `options` is not duplicated (the
+    # text of the template line is what is printed)
+    out2 = capture.output(sub_commands(tpl,
+        options = c("config=s?", "From the options argument.")))
+    expect_equal(sum(grepl("^  --config", out2)), 1)
+    expect_true(any(grepl("Configuration file for the parent script", out2)))
+})
+
+test_that("sub-scripts are also found relative to the main script", {
+    d = tempfile("sc"); dir.create(d)
+    subdir = file.path(d, "sub"); dir.create(subdir)
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+
+    writeLines(c('library(argitect)', 'cat("sub ran\n")'), file.path(subdir, "plain.R"))
+    writeLines(c('library(argitect)',
+                 'sub_commands("plain.R", "Plain command.")'),
+               file.path(subdir, "main.R"))
+
+    # "plain.R" is not in the working directory here, but next to main.R: both
+    # the validation and the dispatch have to fall back to the script directory
+    old = setwd(d); on.exit(setwd(old), add = TRUE)
+    expect_true(file.exists(file.path(subdir, "plain.R")))
+    expect_false(file.exists("plain.R"))
+
+    out = suppressWarnings(system2(rscript_bin(),
+        paste(shQuote(file.path(subdir, "main.R")), "plain"),
+        stdout = TRUE, stderr = TRUE))
+    expect_true(any(grepl("^sub ran$", out)))
 })

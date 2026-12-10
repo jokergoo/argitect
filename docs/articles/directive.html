@@ -30,7 +30,6 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Introduction</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -64,7 +63,7 @@
       <h1>Import, export and template directives</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-07</h4>
+            <h4 data-toc-skip class="date">2026-12-10</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/directive.Rmd" class="external-link"><code>vignettes/directive.Rmd</code></a></small>
       <div class="d-none name"><code>directive.Rmd</code></div>
@@ -72,6 +71,20 @@
 
     
     
+<style>
+#toc .nav .nav,
+nav[data-toggle="toc"] .nav .nav {
+  display: block !important;
+}
+
+#toc .collapse:not(.show) {
+  display: block;
+}
+#toc > .nav .nav a.nav-link {
+    margin-left: 0.75rem;
+    font-size:0.9em;
+}
+</style>
 <hr>
 <p>One of the major purpose of developing command-line interface is to
 integrate into automatic workflows. Besides the ordinary options,
@@ -119,12 +132,10 @@ generate templates for commonly used workflow frameworks.</p>
   @show_directives  (alias: @show)
       Show this message.
 
-`file` is a path, `-`/`stdin` that reads standard input and `-`/`stdout` that
-writes standard output. An import needs a file, while the export, template and
-wrapper directives print to the terminal when no file is, given. A directive
-without a value ('@export', '@env', '@show') is, only recognised as the last
-token, and an escaped '\@export' is a, plain string. Names with a value may be
-abbreviated as long as the, abbreviation is unique.</code></pre>
+`file` is a path, `-`/`stdin` and `-`/`stdout`. An 'import' needs a file, while
+the 'export', 'template' and 'wrapper' directives print to the terminal when no
+file is given. Names with a value may be abbreviated as long as the abbreviation
+is unique.</code></pre>
 <div class="section level2">
 <h2 id="import-configurations-via-files">Import configurations via files<a class="anchor" aria-label="anchor" href="#import-configurations-via-files"></a>
 </h2>
@@ -210,8 +221,9 @@ listed in the next table.</p>
 </tr>
 </tbody>
 </table>
-<p>The name for positional argument needs to be explicitely specified.
-Counting options should be specified as integers.</p>
+<p>The name for positional argument needs to be explicitely specified
+(it becomes the same as <code>@</code>). Counting options should be
+specified as integers (it becomes the same as <code>=i</code>.</p>
 <p>In YAML, quote <code>y</code>, <code>Y</code>, <code>yes</code>,
 <code>no</code>, <code>on</code> and <code>off</code>, which YAML 1.1
 reads as logical values (a chromosome named <code>Y</code> is a common
@@ -246,7 +258,7 @@ environment variables.</p>
 <p>Prefix can be set as a value after <code>@env</code>, or set in the R
 script by e.g. <code>argitect_options("env_prefix" = "APP_")</code>.</p>
 <pre><code>~\&gt; export APP_COUNTS="count.txt" APP_THREADS=10 APP_GENOME=hg19
-~\&gt; Rscript foo.R @env=APP</code></pre>
+~\&gt; Rscript foo.R @env=APP_</code></pre>
 <p>How to set the values of environment variables for different argument
 specifications are listed in the next table (assuming the prefix is
 <code>ARGITECT_</code>).</p>
@@ -348,11 +360,12 @@ output.</p>
 <div class="section level2">
 <h2 id="templates-for-workflow-frameworks">Templates for workflow frameworks<a class="anchor" aria-label="anchor" href="#templates-for-workflow-frameworks"></a>
 </h2>
-<p>To seamlessly integrate into morden workflow frameworks,
+<p>To seamlessly integrate into modern workflow frameworks,
 <strong>argitect</strong> provides several <code>@template_*</code>
-directives to generate templates of configuration files. Validation can
-also be set in <code><a href="../reference/argitect.html">argitect()</a></code> so that ranges of values are also
-automatically generated in the configuration templates.</p>
+directives to generate templates/skeletons of configuration files.
+Validation can also be set in <code><a href="../reference/argitect.html">argitect()</a></code> so that ranges of
+values are also automatically generated in the configuration
+templates.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
 <span>    <span class="st">"counts=s#"</span>, <span class="st">"Count matrix."</span>,</span>
@@ -511,12 +524,22 @@ params {
     threads = null
     genome = null
 }</code></pre>
-<p>As with Galaxy, the <code>input</code>, <code>output</code> and
-container sections describe the workflow rather than the command line,
-so they are left for the user to complete. What the templates do provide
-is a starting point whose argument names, types, defaults and
-constraints always agree with the parser, because both are generated
-from the same specification.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="the-wrapper-directive">The wrapper directive<a class="anchor" aria-label="anchor" href="#the-wrapper-directive"></a>
+</h2>
+<p>The <code>@wrapper</code> directive generates a simple helper shell
+script, then the explicite call of <code>Rscript</code> can be
+ommited.</p>
+<pre><code>$/&gt; Rscript foo.R @wrapper=foo.sh
+$/&gt; Rscript foo.R @wrapper           # print to the terminal</code></pre>
+<pre><code>#!/usr/bin/env bash
+# generated by argitect
+exec Rscript "script.R" "$@"</code></pre>
+<p>Then the script can be run as:</p>
+<pre><code>./foo.sh ...
+# instead of Rscript foo.R ...</code></pre>
 <p><br><br><br><br><br></p>
 <script>
 var elements = document.getElementsByTagName("pre");
@@ -545,7 +568,6 @@ for(var i = 0; i < elements.length; i ++ ) {
     elements[i].style.background = "hsl(70, 0%, 15%)";
 }
 </script>
-</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

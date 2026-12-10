@@ -265,3 +265,99 @@ test_that("transform_add_prefix() adds the prefix only when it is missing", {
         transform = list(x = transform_add_prefix("chr")))
     expect_null(e$x)
 })
+
+test_that("transform_unit() converts values with a unit", {
+    expect_equal(transform_unit("bytes")("x", "1.5G"), 1.5 * 1024^3)
+    expect_equal(transform_unit("bytes")("x", "512k"), 512 * 1024)
+    expect_equal(transform_unit("bytes")("x", "10MB"), 10 * 1024^2)
+    expect_equal(transform_unit("bytes", base = 1000)("x", "2kb"), 2000)
+    expect_equal(transform_unit("bytes")("x", "100"), 100)
+    expect_equal(transform_unit("seconds")("x", "30min"), 1800)
+    expect_equal(transform_unit("seconds")("x", "2h"), 7200)
+    expect_equal(transform_unit("seconds")("x", "1d"), 86400)
+    expect_error(transform_unit("bytes")("x", "3X"), "Unknown unit")
+    expect_error(transform_unit("bytes")("x", "3qq"), "Unknown unit")
+    expect_error(transform_unit("bytes")("x", "abc"), "is not a bytes with a unit")
+    expect_error(transform_unit("bytes")("x", "1.5G!"), "is not a bytes with a unit")
+    expect_null(transform_unit("bytes")("x", NULL))
+})
+
+test_that("transform_natural_sort() orders numbers naturally", {
+    expect_equal(transform_natural_sort()("x", c("s10", "s2", "s1", "s20")),
+        c("s1", "s2", "s10", "s20"))
+    expect_equal(transform_natural_sort()("x", c("a10.txt", "a2.txt", "a1.txt")),
+        c("a1.txt", "a2.txt", "a10.txt"))
+    expect_equal(transform_natural_sort()("x", c("chr10", "chr2", "chrX")),
+        c("chr2", "chr10", "chrX"))
+    expect_null(transform_natural_sort()("x", NULL))
+})
+
+test_that("a transform may look at the other arguments", {
+    spec = list("input=s", "Input.", "genome=s?", "Genome.", "output?=s", "Output.")
+    run = function(argv, transform) {
+        e = new.env()
+        do.call(argitect, c(spec, list(envir = e, argv_str = argv, transform = transform)))
+        e
+    }
+    # a transform of (name, value, values) derives a default from another option
+    f = list(output = function(name, value, values) {
+        if(!is.null(value)) return(value)
+        if(is.null(values[["input"]])) return(NULL)
+        file.path(dirname(values[["input"]]), "out.txt")
+    })
+
+    e = run("--input /data/a.txt", f)
+    expect_equal(e$output, "/data/out.txt")
+
+    # a value on the command line wins
+    e = run("--input /data/a.txt --output /tmp/x.txt", f)
+    expect_equal(e$output, "/tmp/x.txt")
+
+    # several arguments can be combined
+    g = list(output = function(name, value, values) {
+        if(!is.null(value)) return(NULL)
+        if(is.null(values[["genome"]])) return(NULL)
+        paste0(values[["genome"]], ":", basename(values[["input"]]))
+    })
+    e = run("--input /a/x.bam --genome hg38", g)
+    expect_equal(e$output, "hg38:x.bam")
+
+    # without the source nothing is derived
+    e = new.env()
+    argitect("input=s?", "Input.", "output?=s", "Output.", envir = e, argv_str = "",
+        transform = list(output = function(name, value, values) {
+            if(is.null(values[["input"]])) return(NULL)
+            "should not happen"
+        }))
+    expect_null(e$output)
+
+    # the values are the effective ones (defaults included)
+    e = list2env(list(genome = "mm10"))
+    argitect("input=s", "Input.", "genome=s", "Genome.", "output?=s", "Output.",
+        envir = e, argv_str = "--input /a/x.bam",
+        transform = list(output = function(name, value, values) {
+            paste0(values[["genome"]], ":", basename(values[["input"]]))
+        }))
+    expect_equal(e$output, "mm10:x.bam")
+
+    # a transform may also be referred to by an alias
+    e = new.env()
+    argitect("input=s", "Input.", "output|o?=s", "Output.", envir = e,
+        argv_str = "--input /d/a.txt",
+        transform = list(o = function(name, value, values) {
+            file.path(dirname(values[["input"]]), "out.txt")
+        }))
+    expect_equal(e$output, "/d/out.txt")
+})
+
+test_that("transform_compose() passes the other values to its members", {
+    e = new.env()
+    argitect("input=s", "Input.", "output?=s", "Output.", envir = e,
+        argv_str = "--input /d/a.txt",
+        transform = list(output = transform_compose(
+            function(name, value, values) {
+                file.path(dirname(values[["input"]]), basename(values[["input"]]))
+            },
+            transform_upper())))
+    expect_equal(e$output, "/D/A.TXT")
+})

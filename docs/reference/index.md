@@ -20,7 +20,8 @@
 
 - [`transform_compose()`](transform.md)
   [`transform_glob()`](transform.md) [`transform_range()`](transform.md)
-  [`transform_upper()`](transform.md)
+  [`transform_upper()`](transform.md) [`transform_unit()`](transform.md)
+  [`transform_natural_sort()`](transform.md)
   [`transform_add_prefix()`](transform.md)
   [`transform_lower()`](transform.md) [`transform_trim()`](transform.md)
   [`transform_replace()`](transform.md)
@@ -38,5 +39,10 @@
   [`validate_dependencies()`](validate.md)
   [`validate_le()`](validate.md) [`validate_ge()`](validate.md)
   [`validate_one_of()`](validate.md) [`validate_compose()`](validate.md)
-  [`validate_table()`](validate.md) [`validate_bed()`](validate.md) :
-  Validators for parsed argument values
+  [`validate_table()`](validate.md) [`validate_bed()`](validate.md)
+  [`validate_fasta()`](validate.md) [`validate_fastq()`](validate.md)
+  [`validate_vcf()`](validate.md) [`validate_bam()`](validate.md)
+  [`validate_gff()`](validate.md) [`validate_gzip()`](validate.md)
+  [`validate_nonempty()`](validate.md)
+  [`validate_checksum()`](validate.md) : Validators for parsed argument
+  values

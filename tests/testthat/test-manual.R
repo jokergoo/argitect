@@ -603,7 +603,7 @@ capture_subcommand_output(
     system.file("extdata", "sub2.R", package = "argitect"), "This is the description of sub command 2, which will be a long long long text.",
     argv_str = "--help"
 ) -> output
-expect_match(output, "Usage: Rscript foo.R [command] [options]", fixed = TRUE)
+expect_match(output, "Usage: Rscript foo.R [options] [command] [options for commands]", fixed = TRUE)
 
 
 capture_subcommand_output(

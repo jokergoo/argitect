@@ -34,6 +34,20 @@ run_code = function(code_block, argv_str) {
 }
 ```
 
+<style>
+#toc .nav .nav,
+nav[data-toggle="toc"] .nav .nav {
+  display: block !important;
+}
+
+#toc .collapse:not(.show) {
+  display: block;
+}
+#toc > .nav .nav a.nav-link {
+    margin-left: 0.75rem;
+    font-size:0.9em;
+}
+</style>
 
 ------------------------------------------------------------------------
 
@@ -241,6 +255,38 @@ A missing input file is reported:
 run_code("files", "--input no_such_file.tsv")
 ```
 
+### File formats
+
+For the common bioinformatics formats there are validators that also inspect the
+content, so a file with the right extension but the wrong content is reported,
+and a wrongly compressed file is told apart from a corrupt one.
+
+| Validator | Checks |
+|-----------|--------|
+| `validate_fasta()` | the file starts with `>` and from the second line are sequences |
+| `validate_fastq()` | `@` header and `+` separator, and the line count is a multiple of 4 |
+| `validate_vcf()` | a `##fileformat=VCF` header and the `#CHROM` column line |
+| `validate_bam()` | a BGZF-compressed BAM (the `BAM\1` magic) |
+| `validate_gff()` | a `##gff-version` header or 9 tab-separated columns |
+| `validate_gzip()` | a gzip file; `bgzf = TRUE` also requires BGZF blocks |
+| `validate_nonempty()` | the file is not empty |
+| `validate_checksum()` | the MD5 recorded in `<file>.md5`, `<file>.md5sum` or `md5sum.txt` matches |
+
+`gzip = NULL` (the default) detects the compression automatically. `index = TRUE` additionally requires the index file (`.tbi`/`.csi` for a VCF, `.bai`/`.bam.bai` for a BAM).
+
+```{r formats, eval = FALSE}
+argitect(
+    "fasta=s", "Fasta file.",
+    "vcf=s",   "VCF file.",
+    "bam=s",   "BAM file.",
+    validate = list(
+        fasta = validate_fasta(),
+        vcf   = validate_vcf(index = TRUE),
+        bam   = validate_bam(index = TRUE)
+    )
+)
+```
+
 ### Genomic regions
 
 `validate_genomic_regions()` checks the syntax of region strings such as
@@ -351,9 +397,16 @@ argitect(
 run_code("exclude0", "--help")
 ```
 
+```
+~\> Rscript foo.R --vcf a.vcf
+```
 
 ```{r, echo = FALSE}
 run_code("exclude", "--vcf a.vcf")
+```
+
+```
+~\> Rscript foo.R --vcf a.vcf --bam b.bam
 ```
 
 ```{r, echo = FALSE, error = TRUE}
@@ -400,7 +453,7 @@ The requirement of `validate_one_of()` is weaker that it only requires at least 
 
 ```{r one_of, eval = FALSE}
 argitect(
-    "arg1?=i", "Arg1.",
+    "arg1=i",  "Arg1.",
     "arg2?=i", "Arg2.",
     "arg3?=i", "Arg3.",
     validate = list(arg1 = validate_one_of(c("arg2", "arg3")))
@@ -420,7 +473,7 @@ run_code("one_of", "--arg1 1")
 ```
 
 ```
-~\> Rscript foo.R --arg3 3
+~\> Rscript foo.R --arg1 1 --arg3 3
 ```
 
 ```{r, echo = FALSE, error = TRUE}
@@ -537,6 +590,9 @@ where `name` is the option name, `value` is the parsed value (or its default), a
 the values of all arguments. The function returns `NULL`, `TRUE` or a
 length-zero vector when the value is acceptable, and a text string is used as
 the error message.
+
+If an option has multiple names (a main name and several alias names), they can all be used in `values` to retrieve the corresponding value.
+E.g. for a specification `length|size=i`, in the validation function, `values$length` and `values$size` are identical.
 
 In the next example, the validator function requires `size` to be an even integer.
 
@@ -769,6 +825,49 @@ print(chr)
 run_code("chr_sort", "--chr 10 2 1 X Y MT")
 ```
 
+### Units and natural order
+
+`transform_unit()` converts a value with a unit into a plain number, either in
+bytes (`to = "bytes"`, the default) or in seconds (`to = "seconds"`). It accepts
+`b`, `k`, `m`, `g`, `t`, `p` with an optional `b` or `ib` suffix (so `kb`, `MB`
+and `GiB` all work), and `s`, `min`, `h`, `d` for time.
+
+```{r unit, eval = FALSE}
+argitect(
+    "size=s", "Size limit.",
+    transform = list(size = transform_unit(to = "bytes"))
+)
+cat("size =", size, "bytes\n")
+```
+
+```
+~\> Rscript foo.R --size 3kb
+```
+
+```{r, echo = FALSE}
+run_code("unit", "--size 3kb")
+```
+
+`transform_natural_sort()` sorts strings the way humans expect, so `chr2` comes
+before `chr10`. This matters for file names, where `transform_chr_sort()` cannot
+help.
+
+```{r natural_sort, eval = FALSE}
+argitect(
+    "files=s@", "Input files.",
+    transform = list(files = transform_natural_sort())
+)
+print(files)
+```
+
+```
+~\> Rscript foo.R --files chr10.fa chr2.fa chr1.fa
+```
+
+```{r, echo = FALSE}
+run_code("natural_sort", "--files chr10.fa chr2.fa chr1.fa")
+```
+
 ### Writing your own transform
 
 All the built-in tranform functions return a transformer function, which is a plain function with two arguments:
@@ -779,6 +878,7 @@ function(name, value)
 ```
 
 where `name` is the option name, `value` is the value directly from command-line. The transformer function should return a new value.
+
 
 In the following, the self-defined tranform function adds `#` to the input text.
 
@@ -800,6 +900,40 @@ print(tag)
 ```{r, echo = FALSE}
 run_code("transform_own", "--tag a b")
 ```
+
+A transform may also declare a third argument, 
+
+```r
+function(name, value, values) 
+```
+
+and then `values` receives the effective
+values of all the arguments, exactly like a cross-argument validator. In the next example, 
+`chr` requires integers as values, and the transformation adds prefix on it.
+
+```{r transform_own2, eval = FALSE}
+argitect(
+    "prefix=s", "Prefix.",
+    "chr=i@",   "Integer indicies of chromosomes.",
+    transform = list(chr = function(name, value, values) {
+        paste(values$prefix, values$chr, sep = "_")
+    })
+)
+cat("chr =", chr, "\n")
+```
+
+```
+~\> Rscript foo.R --prefix CHROM --chr 1-4
+```
+
+```{r, echo = FALSE}
+run_code("transform_own2", "--prefix CHROM --chr 1-4")
+```
+
+If an option has multiple names (a main name and alias names), they can all be used in `values` to retrieve corresponding values.
+E.g. a specification `length|size=i`, in the transform function, `values$length` and `values$size` are identical.
+
+
 
 ###  Transform chain
 

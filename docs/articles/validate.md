@@ -186,6 +186,42 @@ A missing input file is reported:
     Error:
     ! File 'no_such_file.tsv' given to option '--input' does not exist.
 
+### File formats
+
+For the common bioinformatics formats there are validators that also
+inspect the content, so a file with the right extension but the wrong
+content is reported, and a wrongly compressed file is told apart from a
+corrupt one.
+
+| Validator | Checks |
+|----|----|
+| [`validate_fasta()`](../reference/validate.md) | the file starts with `>` and from the second line are sequences |
+| [`validate_fastq()`](../reference/validate.md) | `@` header and `+` separator, and the line count is a multiple of 4 |
+| [`validate_vcf()`](../reference/validate.md) | a `##fileformat=VCF` header and the `#CHROM` column line |
+| [`validate_bam()`](../reference/validate.md) | a BGZF-compressed BAM (the `BAM\1` magic) |
+| [`validate_gff()`](../reference/validate.md) | a `##gff-version` header or 9 tab-separated columns |
+| [`validate_gzip()`](../reference/validate.md) | a gzip file; `bgzf = TRUE` also requires BGZF blocks |
+| [`validate_nonempty()`](../reference/validate.md) | the file is not empty |
+| [`validate_checksum()`](../reference/validate.md) | the MD5 recorded in `<file>.md5`, `<file>.md5sum` or `md5sum.txt` matches |
+
+`gzip = NULL` (the default) detects the compression automatically.
+`index = TRUE` additionally requires the index file (`.tbi`/`.csi` for a
+VCF, `.bai`/`.bam.bai` for a BAM).
+
+``` r
+
+argitect(
+    "fasta=s", "Fasta file.",
+    "vcf=s",   "VCF file.",
+    "bam=s",   "BAM file.",
+    validate = list(
+        fasta = validate_fasta(),
+        vcf   = validate_vcf(index = TRUE),
+        bam   = validate_bam(index = TRUE)
+    )
+)
+```
+
 ### Genomic regions
 
 [`validate_genomic_regions()`](../reference/validate.md) checks the
@@ -296,8 +332,12 @@ cat("bam =", bam, "\n")
     Type `Rscript foo.R @show` to show a list of directives for reading, exporting
     parameters and integrating into workflow frameworks.
 
+    ~\> Rscript foo.R --vcf a.vcf
+
     vcf = a.vcf 
     bam = 
+
+    ~\> Rscript foo.R --vcf a.vcf --bam b.bam
 
     Error:
     ! Options '--vcf' and '--bam' cannot be used together.
@@ -343,7 +383,7 @@ specified.
 ``` r
 
 argitect(
-    "arg1?=i", "Arg1.",
+    "arg1=i",  "Arg1.",
     "arg2?=i", "Arg2.",
     "arg3?=i", "Arg3.",
     validate = list(arg1 = validate_one_of(c("arg2", "arg3")))
@@ -358,11 +398,10 @@ cat("arg3 =", arg3, "\n")
     Error:
     ! At least one of --arg2, --arg3 should be given.
 
-    ~\> Rscript foo.R --arg3 3
+    ~\> Rscript foo.R --arg1 1 --arg3 3
 
-    arg1 = 
-    arg2 = 
-    arg3 = 3 
+    Error:
+    ! Argument 'arg1' is mandatory.
 
 [`validate_group()`](../reference/validate.md) and
 [`validate_one_of()`](../reference/validate.md) can be regarded as
@@ -465,6 +504,11 @@ where `name` is the option name, `value` is the parsed value (or its
 default), and `values` is a named list of the values of all arguments.
 The function returns `NULL`, `TRUE` or a length-zero vector when the
 value is acceptable, and a text string is used as the error message.
+
+If an option has multiple names (a main name and several alias names),
+they can all be used in `values` to retrieve the corresponding value.
+E.g. for a specification `length|size=i`, in the validation function,
+`values$length` and `values$size` are identical.
 
 In the next example, the validator function requires `size` to be an
 even integer.
@@ -590,16 +634,16 @@ argitect(
 print(input)
 ```
 
-    ~\> Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/*.R
+    ~\> Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/*.R
 
-    [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/foo.R"  
-    [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/main.R" 
-    [3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/pipe.R" 
-    [4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/pipe2.R"
-    [5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/step1.R"
-    [6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/step2.R"
-    [7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/sub1.R" 
-    [8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe982e92a43c/argitect/extdata/sub2.R" 
+    [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/foo.R"  
+    [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/main.R" 
+    [3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/pipe.R" 
+    [4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/pipe2.R"
+    [5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/step1.R"
+    [6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/step2.R"
+    [7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/sub1.R" 
+    [8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/sub2.R" 
 
 ### Text normalisation
 
@@ -683,6 +727,45 @@ print(chr)
 
     [1] "1"  "2"  "10" "X"  "Y"  "MT"
 
+### Units and natural order
+
+[`transform_unit()`](../reference/transform.md) converts a value with a
+unit into a plain number, either in bytes (`to = "bytes"`, the default)
+or in seconds (`to = "seconds"`). It accepts `b`, `k`, `m`, `g`, `t`,
+`p` with an optional `b` or `ib` suffix (so `kb`, `MB` and `GiB` all
+work), and `s`, `min`, `h`, `d` for time.
+
+``` r
+
+argitect(
+    "size=s", "Size limit.",
+    transform = list(size = transform_unit(to = "bytes"))
+)
+cat("size =", size, "bytes\n")
+```
+
+    ~\> Rscript foo.R --size 3kb
+
+    size = 3072 bytes
+
+[`transform_natural_sort()`](../reference/transform.md) sorts strings
+the way humans expect, so `chr2` comes before `chr10`. This matters for
+file names, where [`transform_chr_sort()`](../reference/transform.md)
+cannot help.
+
+``` r
+
+argitect(
+    "files=s@", "Input files.",
+    transform = list(files = transform_natural_sort())
+)
+print(files)
+```
+
+    ~\> Rscript foo.R --files chr10.fa chr2.fa chr1.fa
+
+    [1] "chr1.fa"  "chr2.fa"  "chr10.fa"
+
 ### Writing your own transform
 
 All the built-in tranform functions return a transformer function, which
@@ -712,6 +795,37 @@ print(tag)
     ~\> Rscript foo.R --tag a b
 
     [1] "#a" "#b"
+
+A transform may also declare a third argument,
+
+``` r
+function(name, value, values) 
+```
+
+and then `values` receives the effective values of all the arguments,
+exactly like a cross-argument validator. In the next example, `chr`
+requires integers as values, and the transformation adds prefix on it.
+
+``` r
+
+argitect(
+    "prefix=s", "Prefix.",
+    "chr=i@",   "Integer indicies of chromosomes.",
+    transform = list(chr = function(name, value, values) {
+        paste(values$prefix, values$chr, sep = "_")
+    })
+)
+cat("chr =", chr, "\n")
+```
+
+    ~\> Rscript foo.R --prefix CHROM --chr 1-4
+
+    chr = CHROM_1 CHROM_2 CHROM_3 CHROM_4 
+
+If an option has multiple names (a main name and alias names), they can
+all be used in `values` to retrieve corresponding values. E.g. a
+specification `length|size=i`, in the transform function,
+`values$length` and `values$size` are identical.
 
 ### Transform chain
 

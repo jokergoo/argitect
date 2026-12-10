@@ -18,6 +18,14 @@
 \alias{validate_compose}
 \alias{validate_table}
 \alias{validate_bed}
+\alias{validate_fasta}
+\alias{validate_fastq}
+\alias{validate_vcf}
+\alias{validate_bam}
+\alias{validate_gff}
+\alias{validate_gzip}
+\alias{validate_nonempty}
+\alias{validate_checksum}
 \title{Validators for parsed argument values}
 \usage{
 validate_enum(all)
@@ -64,6 +72,22 @@ validate_bed(
   max_cols = Inf,
   check_strand = TRUE
 )
+
+validate_fasta(must_exist = TRUE, gzip = NULL, min_len = NULL, nlines = 1000)
+
+validate_fastq(must_exist = TRUE, gzip = NULL, n_records = 100)
+
+validate_vcf(must_exist = TRUE, index = FALSE, nlines = 1000)
+
+validate_bam(must_exist = TRUE, index = FALSE)
+
+validate_gff(must_exist = TRUE, nlines = 1000)
+
+validate_gzip(must_exist = TRUE, bgzf = FALSE)
+
+validate_nonempty(must_exist = TRUE)
+
+validate_checksum(must_exist = TRUE)
 }
 \arguments{
 \item{all}{Allowed values.}
@@ -113,6 +137,24 @@ columns of a BED record.}
 
 \item{check_strand}{Whether \code{validate_bed()} checks the strand column (which
 should be \code{+}, \code{-}, \code{.} or \code{*}).}
+
+\item{gzip}{For \code{validate_fasta()} and \code{validate_fastq()}, whether the file
+has to be gzip-compressed (\code{TRUE}), uncompressed (\code{FALSE}), or either
+(\code{NULL}, the default). The compression is detected from the magic bytes,
+not from the file name.}
+
+\item{min_len}{For \code{validate_fasta()}, the minimum length of the (first)
+sequence.}
+
+\item{n_records}{For \code{validate_fastq()}, how many records are inspected
+(default 100).}
+
+\item{index}{For \code{validate_vcf()} and \code{validate_bam()}, whether a sibling
+index (\code{.tbi}/\code{.csi}, or \code{.bai}/\code{.csi}) must exist.}
+
+\item{bgzf}{For \code{validate_gzip()}, whether the file has to be
+BGZF-compressed (the block-gzip format of BAM and bgzip'ed VCF) rather than
+plain gzip.}
 }
 \value{
 A function to be used in the \code{validate} list of \code{\link[=argitect]{argitect()}}.
@@ -126,58 +168,7 @@ the file exist? are two options mutually exclusive?) rather than on its
 type.
 }
 \details{
-\subsection{Addressing a key of a hash}{
-
-A validator named \code{"arg$key"} is applied to one key of a hash, using the same
-syntax as the \code{"arg$key"} specifications that describe the keys:
-
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{argitect(
-    "arg=i\%\{a=i, b=i\}", "Hash.",
-    validate = list(
-        "arg$a" = validate_range(c(1, 10)),
-        "arg$b" = validate_enum(c(1, 2, 3))
-    )
-)
-}\if{html}{\out{</div>}}
-
-The message names the key, e.g. \verb{Option '--arg$a' should be between 1 and 10}. This works for a declared key set and for a free hash (\verb{arg=i\%}), and for
-scalar, positional and vector sub-arguments; a key that is not given is
-skipped, like an argument that is not given. The name without \code{$}
-(\code{list(arg = ...)}) still addresses the whole hash, whose value is a list.
-}
-
-\subsection{Single option validator}{
-\itemize{
-\item \code{validate_enum()} checks that all values are in \code{all};
-\item \code{validate_range()} checks that they lie inside \code{range};
-\item \code{validate_pattern()} checks a regular expression; \code{validate_file()} and
-\item \code{validate_dir()} check paths (existence, readability, extension) and can
-create the directory;
-\item \code{validate_genomic_regions()} checks that the value looks like a genomic
-region (\code{"chr1"}, \code{"chr1:1000"}, \code{"chr1:1000-2000"}, \code{"chr1:1000-"},
-\code{"chr1:-2000"}), without changing its storage (it stays a character).
-\item \code{validate_table()} checks that a table has the required columns with the
-expected types (it reads the table with \code{\link[=read.table]{read.table()}}, the arguments of
-which can be given, e.g. \code{quote} or \code{comment.char}),;
-\item \code{validate_bed()} checks the first records of a BED file
-(at least three columns, numeric coordinates in order, and a valid strand).
-}
-}
-
-\subsection{Cross-argument validator}{
-\itemize{
-\item \code{validate_group()} requires a group of options to be
-given together (the group is the argument the validator is attached to plus
-\code{names}, so \code{a = validate_group(c("a", "b", "c"))} and
-\code{a = validate_group(c("b", "c"))} both make \code{a}, \code{b} and \code{c} go together);
-\item \code{validate_exclude()} forbids giving them together;
-\item \code{validate_dependencies()} requires \code{other} to be given whenever this one
-is (but not the other way around);
-\item \code{validate_le()} and \code{validate_ge()}
-compare this value with another argument; \code{validate_one_of()} requires at
-least one of the named arguments to be set;
-}
-}
+See vignette "Validate and transform option values" for details.
 }
 \examples{
 e = new.env()

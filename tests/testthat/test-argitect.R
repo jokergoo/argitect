@@ -934,3 +934,386 @@ test_that("-Inf is told apart from an option name", {
     argitect("a!", "A.", "b!", "B.", "c!", "C.", envir = e, argv_str = "-abc")
     expect_true(e$a); expect_true(e$b); expect_true(e$c)
 })
+
+test_that("a numeric range may start or end with a negative number", {
+    run = function(spec, argv) {
+        e = new.env()
+        argitect(spec, "D.", envir = e, argv_str = argv)
+        e[[gsub("[!+?]", "", sub("=.*", "", spec))]]
+    }
+
+    expect_equal(run("tag=i@", "--tag 1-3"), 1:3)
+    expect_equal(run("tag=i@", "--tag -1-3"), -1:3)
+    expect_equal(run("tag=i@", "--tag -3-1"), -3:1)
+    expect_equal(run("tag=i@", "--tag -1--3"), -1:-3)
+    expect_equal(run("tag=i@", "--tag 5--2"), 5:-2)
+    expect_equal(run("tag=i@", "--tag -5--1"), -5:-1)
+    expect_equal(run("tag=f@", "--tag -2-2"), -2:2)
+
+    # a negative scalar is not a range
+    expect_equal(run("tag=i@", "--tag -5"), -5L)
+
+    # two ranges on one option line
+    expect_equal(run("tag=i@", '--tag "-1-1" "4--4"'),
+        c(-1:1, 4:-4))
+
+    # a range inside a hash sub-argument and a positional argument
+    expect_equal(run("arg=i%{tag=@}", "--arg tag=-2-2")$tag, -2:2)
+    expect_equal(run("p=i#{}", "-1-2"), -1:2)
+})
+
+test_that("a numeric range accepts spaces around the hyphen", {
+    run = function(spec, argv) {
+        e = new.env()
+        argitect(spec, "D.", envir = e, argv_str = argv)
+        e[[gsub("[!+?]", "", sub("=.*", "", spec))]]
+    }
+
+    expect_equal(run("tag=i@", '--tag "1 - 3"'), 1:3)
+    expect_equal(run("tag=i@", '--tag "-1 - 3"'), -1:3)
+    expect_equal(run("tag=i@", '--tag "4 - -1"'), 4:-1)
+    expect_equal(run("tag=i@", '--tag "-1 - -3"'), -1:-3)
+    expect_equal(run("tag=i@", '--tag "  1 - 3  "'), 1:3)
+    expect_equal(run("tag=f@", '--tag "-2 - 2"'), -2:2)
+
+    # a hash sub-argument value may hold several such ranges
+    expect_equal(run("arg=i%{tag=@}", '--arg tag="1-3,5-7"')$tag, c(1:3, 5:7))
+    expect_equal(run("arg=i%{tag=@}", '--arg tag="1 - 3, 5 - 7"')$tag, c(1:3, 5:7))
+    expect_equal(run("arg=i%{tag=@}", '--arg tag="-1 - 3,7"')$tag, c(-1:3, 7L))
+
+    # character values are left alone
+    expect_equal(run("tag=s@", '--tag "a-b,c"'), "a-b,c")
+})
+
+test_that("the `default` argument sets values and computed defaults", {
+    spec = list("foo=s", "foo", "bar=s", "bar", "xxx?=s", "xxx")
+    run = function(argv, default) {
+        e = new.env()
+        do.call(argitect, c(spec, list(envir = e, argv_str = argv, default = default)))
+        e
+    }
+    d = list(foo = "a", xxx = function(values) {
+        paste0(values[["foo"]], "-", values[["bar"]], "-xxx")
+    })
+
+    # a plain value works like a variable in envir
+    e = run("--bar b", d)
+    expect_equal(e$foo, "a")
+    expect_equal(e$xxx, "a-b-xxx")
+
+    # and so does the variable itself
+    e = list2env(list(foo = "a"))
+    argitect("foo=s", "foo", "bar=s?", "bar", envir = e, argv_str = "--bar b")
+    expect_equal(e$foo, "a")
+
+    # a function is a computed default that sees the other values
+    e = run("--foo x --bar b", d)
+    expect_equal(e$xxx, "x-b-xxx")
+
+    # a value on the command line wins
+    e = run("--foo a --bar b --xxx z", d)
+    expect_equal(e$xxx, "z")
+
+    # the help message shows the plain default and labels the computed one
+    out = capture.output(do.call(argitect, c(spec, list(envir = new.env(),
+        argv_str = "--help", default = d))))
+    out = sub("\\s+$", "", out)
+    expect_true(any(out == "    [default: a]"))
+    i = grep("^  --xxx", out)
+    expect_true(any(out[i + 1] == "    [optional]") || any(out[i + 2] == "    [optional]"))
+
+    # a computed default is not used when the source is missing
+    e = new.env()
+    argitect("bar=s?", "bar", "xxx?=s", "xxx", envir = e, argv_str = "",
+        default = list(xxx = function(values) {
+            if(is.null(values[["bar"]])) return(NULL)
+            "derived"
+        }))
+    expect_null(e$xxx)
+
+    # the list name may be an alias; `values` is indexed by the first name
+    e = new.env()
+    argitect("bar|b=s?", "bar", "xxx?=s", "xxx", envir = e, argv_str = "--b v",
+        default = list(x = function(values) paste0(values[["bar"]], "!")))
+    expect_equal(e$xxx, "v!")
+    expect_error(argitect("foo=s", "foo", envir = new.env(), argv_str = "--foo a",
+        default = list(nope = "x")), NA)   # a plain value for an unknown name is ignored
+    expect_error(argitect("foo=s", "foo", envir = new.env(), argv_str = "--foo a",
+        default = list(nope = function(values) "x")), "which is not an argument")
+})
+
+test_that("one value may hold several ranges separated by spaces", {
+    run = function(spec, argv) {
+        e = new.env()
+        argitect(spec, "D.", envir = e, argv_str = argv)
+        e[[gsub("[!+?]", "", sub("=.*", "", spec))]]
+    }
+
+    expect_equal(run("foo=i@", '--foo "-1-3 6 10-8"'),
+        c(-1:3, 6L, 10:8))
+    expect_equal(run("foo=i@", '--foo "1 2 3"'), 1:3)
+    expect_equal(run("foo=i@", '--foo "-1 - 3 6 10 - 8"'),
+        c(-1:3, 6L, 10:8))
+    expect_equal(run("foo=i@", '--foo "5 -1 9"'), c(5L, -1L, 9L))
+    # several tokens are still handled as before
+    expect_equal(run("foo=i@", "--foo 1-3 6"), c(1:3, 6L))
+
+    # the same works for @env and for a hash sub-argument
+    Sys.setenv(ARGITECT_FOO = "-1-3 6")
+    on.exit(Sys.unsetenv("ARGITECT_FOO"), add = TRUE)
+    e = new.env()
+    argitect("foo=i@", "D.", envir = e, argv_str = "@env")
+    expect_equal(e$foo, c(-1:3, 6L))
+
+    expect_equal(run("arg=i%{tag=@}", '--arg tag="-1-3 6"')$tag, c(-1:3, 6L))
+
+    # a vector sub-argument of a hash is expanded in every form as well
+    expect_equal(run("arg=%{foo=i@}", "--arg foo=-1-3")$foo, -1:3)
+    expect_equal(run("arg=%{foo=i@}", '--arg foo="-1-3 6"')$foo, c(-1:3, 6L))
+    expect_equal(run("arg=%{foo=i@}", "--arg foo=-1-3,6-8")$foo, c(-1:3, 6:8))
+    expect_equal(run("arg=%{foo=i@}", '--arg foo="-1 - 3"')$foo, -1:3)
+    expect_equal(run("arg=%{foo=i@, bar=s}", "--arg foo=-2-2 bar=x"),
+        list(foo = -2:2, bar = "x"))
+})
+
+test_that("tokens are kept back for the positionals that come later", {
+    run = function(args, argv) {
+        e = new.env()
+        do.call(argitect, c(args, list(envir = e, argv_str = argv)))
+        e
+    }
+
+    # a variadic positional does not swallow the token of a fixed one
+    e = run(list("rgb=i#{}", "RGB", "file=s#", "Path."), "255 0 0 input.txt")
+    expect_equal(e$rgb, c(255L, 0L, 0L))
+    expect_equal(e$file, "input.txt")
+
+    e = run(list("rgb=i#{}", "RGB", "file=s#", "Path."), "255 0 0")
+    expect_equal(e$rgb, c(255L, 0L))
+    expect_equal(e$file, "0")
+
+    # in either order
+    e = run(list("a=s#", "A.", "b=s#{}", "B."), "x y z")
+    expect_equal(e$a, "x")
+    expect_equal(e$b, c("y", "z"))
+
+    e = run(list("a=s#{}", "A.", "b=s#", "B."), "x y z")
+    expect_equal(e$a, c("x", "y"))
+    expect_equal(e$b, "z")
+
+    # a fixed key set behaves like a fixed count
+    e = run(list("a=s#{x,y}", "A.", "b=s#", "B."), "1 2 f.txt")
+    expect_equal(e$a, c(x = "1", y = "2"))
+    expect_equal(e$b, "f.txt")
+
+    # an upper bound still applies, and the leftovers are reported
+    expect_error(run(list("a=s#{1,2}", "A."), "x y z"),
+        "Too many positional arguments")
+    expect_error(run(list("a=s#{}", "A.", "b=s#", "B."), "x"),
+        "Insufficient positional arguments for 'a'")
+})
+
+# the key=value spelling of "#{a,b}" and its option form are kept as an
+# internal compatibility with the "@" form; only the positional order is the
+# documented way to fill such an argument
+test_that("a positional with a fixed key set accepts names and bare values", {
+    run = function(spec, argv) {
+        e = new.env()
+        argitect(spec, "D.", envir = e, argv_str = argv)
+        e[[gsub("[!+?]", "", sub("=.*", "", spec))]]
+    }
+
+    # bare values are named in declaration order, with or without the option
+    expect_equal(run("foo=i#{a,b}", "1 2"), c(a = 1L, b = 2L))
+    expect_equal(run("foo=i#{a,b}", "--foo 1 2"), c(a = 1L, b = 2L))
+
+    # key=value pairs work as for the "@" form
+    expect_equal(run("foo=i#{a,b}", "a=1 b=2"), c(a = 1L, b = 2L))
+    expect_equal(run("foo=i#{a,b}", "--foo a=1 b=2"), c(a = 1L, b = 2L))
+
+    # and both can be mixed
+    expect_equal(run("foo=i#{a,b}", "--foo 1 b=2"), c(b = 2L, a = 1L))
+
+    # a character mode, and the keys in any order
+    expect_equal(run("foo=s#{a,b}", "b=y a=x"), c(b = "y", a = "x"))
+
+    # errors
+    expect_error(run("foo=i#{a,b}", "1 2 3"), "Too many positional arguments")
+    expect_error(run("foo=i#{a,b}", "a=1 z=2"), "Unknown key 'z'")
+
+    # the "@" form still requires key=value pairs
+    expect_error(run("foo=i@{a,b}", "--foo 1"), "expects key=value pairs")
+})
+
+test_that("an open key set is refused for a positional argument", {
+    # a positional value has no name, so an extra key cannot be given
+    expect_error(argitect("num1=i#{a,b,}", "N.", envir = new.env(), argv_str = "1 2"),
+        "open key set")
+    # the closed form is fine
+    e = new.env()
+    argitect("num1=i#{a,b}", "N.", envir = e, argv_str = "1 2")
+    expect_equal(e$num1, c(a = 1L, b = 2L))
+    # the "@" form keeps accepting the open key set
+    e = new.env()
+    argitect("num1=i@{a,b,}", "N.", envir = e, argv_str = "--num1 a=1 b=2 c=3")
+    expect_equal(e$num1, c(a = 1L, b = 2L, c = 3L))
+})
+
+test_that("a bare value may equal the name of a value-taking sub-argument", {
+    spec = list("arg=%{a=i#{},b=s#}", "Hash.")
+    run = function(argv) {
+        e = new.env()
+        do.call(argitect, c(spec, list(envir = e, argv_str = argv)))
+        e$arg
+    }
+
+    # "a" is also the name of a sub-argument, but it takes values, so the token
+    # is a positional value for "b"
+    expect_equal(run("--arg 1,2,3 a"), list(a = 1:3, b = "a"))
+    expect_equal(run("--arg 1 2 3 a"), list(a = 1:3, b = "a"))
+
+    # a missing positional sub-argument is still reported
+    expect_error(run("--arg 1"), "Missing value for sub-argument 'b'")
+
+    # a switch may still be given by its bare name
+    e = new.env()
+    argitect("arg=%{x=i, y!}", "Hash.", envir = e, argv_str = "--arg x=1 y")
+    expect_equal(e$arg, list(x = 1L, y = TRUE))
+
+    # and without a positional sub-argument a stray bare value is an error
+    expect_error(argitect("arg=%{x=i, y=s}", "Hash.", envir = new.env(),
+        argv_str = "--arg x=1 y"), "expects name=value pairs")
+})
+
+test_that("a range can be written with two or more dots", {
+    run = function(spec, argv) {
+        e = new.env()
+        argitect(spec, "D.", envir = e, argv_str = argv)
+        e[[gsub("[!+?]", "", sub("=.*", "", spec))]]
+    }
+
+    expect_equal(run("foo=i@", "--foo 1..4"), 1:4)
+    expect_equal(run("foo=i@", "--foo -3..-1"), -3:-1)
+    expect_equal(run("foo=i@", "--foo -3...-1"), -3:-1)
+    expect_equal(run("foo=i@", "--foo 4..-1"), 4:-1)
+    expect_equal(run("foo=i@", '--foo "-3..-1 5"'), c(-3:-1, 5L))
+    expect_equal(run("foo=f@", "--foo 1..3"), 1:3)
+
+    # the hyphen form is unchanged
+    expect_equal(run("foo=i@", "--foo 1-4"), 1:4)
+    expect_equal(run("foo=i@", "--foo -3--1"), -3:-1)
+
+    # a single dot is not a range
+    expect_error(run("foo=i@", "--foo 1.5"), "not a valid integer")
+    expect_equal(run("foo=f@", "--foo 1.5"), 1.5)
+
+    # a string value keeps its dots
+    expect_equal(run("foo=s@", "--foo 1..4"), "1..4")
+})
+
+test_that("the tokens after the terminator are exported as `.argitect_rest`", {
+    run = function(spec, argv) {
+        e = new.env()
+        argitect(spec, "D.", envir = e, argv_str = argv)
+        e
+    }
+
+    e = run("a=s", "--a 1 -- b c")
+    expect_equal(e$a, "1")
+    expect_equal(e$.argitect_rest, c("b", "c"))
+
+    # the marker itself is not part of it, and an empty tail is empty
+    e = run("a=s", "--a 1 --")
+    expect_identical(e$.argitect_rest, character(0))
+
+    # no terminator: nothing is left over
+    e = run("a=s", "--a 1")
+    expect_identical(e$.argitect_rest, character(0))
+
+    # positional arguments do not take the tokens after the terminator
+    e = run("p=s#", "x -- y z")
+    expect_equal(e$p, "x")
+    expect_equal(e$.argitect_rest, c("y", "z"))
+
+    # a custom terminator, with a conventional "--" inside the leftovers
+    on.exit(argitect_options(RESET = TRUE), add = TRUE)
+    argitect_options("end_of_options" = "++")
+    e = run("a=s", "--a 1 ++ -- b")
+    expect_equal(e$.argitect_rest, c("--", "b"))
+
+    # a disabled terminator leaves nothing over
+    argitect_options("end_of_options" = "")
+    e = run("a=s", "--a 1")
+    expect_identical(e$.argitect_rest, character(0))
+})
+
+test_that("a template accepts the explicit <.opt ...> marker", {
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+    tpl = "Usage: Rscript foo.R [options]
+
+Options:
+  <input=s>        Input file.
+  <.opt threads=i> Threads."
+
+    # both spellings render the same way
+    out = capture.output(argitect(tpl, argv_str = "--help"))
+    expect_true(any(grepl("--input, -i character", out)))
+    expect_true(any(grepl("--threads, -t integer", out)))
+
+    # and both are parsed
+    e = new.env()
+    argitect(tpl, envir = e, argv_str = "--input a.txt --threads 4")
+    expect_equal(e$input, "a.txt")
+    expect_equal(e$threads, 4L)
+})
+
+test_that("the template markers follow a custom template_tag", {
+    on.exit(options(cli.num_colors = 1), add = TRUE)
+    old = argitect_options("template_tag")
+    on.exit(argitect_options("template_tag" = old), add = TRUE)
+    argitect_options("template_tag" = "<<CODE>>")
+
+    tpl = "Usage: Rscript foo.R [options]
+
+<<input=s>>        Input file.
+<<.opt threads=i>> Threads."
+
+    e = new.env()
+    argitect(tpl, envir = e, argv_str = "--input a.txt --threads 4")
+    expect_equal(e$input, "a.txt")
+    expect_equal(e$threads, 4L)
+
+    out = capture.output(argitect(tpl, argv_str = "--help"))
+    expect_true(any(grepl("--input, -i character", out)))
+    expect_true(any(grepl("--threads, -t integer", out)))
+
+    # bracket delimiters are escaped properly as well
+    argitect_options("template_tag" = "[CODE]")
+    e = new.env()
+    argitect("Usage: Rscript foo.R\n\n[input=s]  Input file.", envir = e,
+        argv_str = "--input b.txt")
+    expect_equal(e$input, "b.txt")
+})
+
+test_that("a range can be written with a colon", {
+    run = function(spec, argv) {
+        e = new.env()
+        argitect(spec, "D.", envir = e, argv_str = argv)
+        e[[gsub("[!+?]", "", sub("=.*", "", spec))]]
+    }
+
+    expect_equal(run("foo=i@", "--foo 1:4"), 1:4)
+    expect_equal(run("foo=i@", "--foo -3:-1"), -3:-1)
+    expect_equal(run("foo=i@", "--foo 4:-1"), 4:-1)
+    expect_equal(run("foo=i@", '--foo "1:3 5"'), c(1:3, 5L))
+    expect_equal(run("foo=f@", "--foo 1:3"), 1:3)
+
+    # a colon in a character value is still a separator for a sub-argument, and
+    # a string value keeps it
+    expect_equal(run("arg=i%{tag=@}", "--arg tag=1:3")$tag, 1:3)
+    expect_equal(run("arg=i%{tag=@}", "--arg tag=1:3,5")$tag, c(1:3, 5L))
+    expect_equal(run("foo=s@", "--foo a:b"), "a:b")
+
+    # three endpoints are not a range
+    expect_error(run("foo=i@", "--foo 1:5:9"), "not a valid integer")
+})

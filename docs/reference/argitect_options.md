@@ -83,7 +83,8 @@ Supported options:
   `argitect_options("config" = c("ignore_case", "no_bundling"))`.
 
 - `template_tag` The tag identifying specifications in a template, in
-  the format "`left_tag CODE right_tag`" (default `"<CODE>"`).
+  the format "`left_tag CODE right_tag`" (default `"<CODE>"`). Any pair
+  of delimiters works, e.g. `"[CODE]"` or `"<<CODE>>"`.
 
 - `help_style` The style of the help message: `"one-column"` or
   `"two-column"`.
@@ -108,10 +109,8 @@ Supported options:
   `ARGITECT_MIN_COUNT`. The lookup is case-insensitive.
 
 - `end_of_options` The token that terminates the parsing (default
-  `"--"`). Everything after it is left to the script. Set it to `""` to
-  disable the terminator, or to another string (e.g. `"END"`) to use a
-  different one, then the conventional `--` then becomes an ordinary
-  (invalid) option name.
+  `"--"`). In [`sub_commands()`](sub_commands.md), arguments after
+  `"--"` are sent to the parent script.
 
 `argitect_options(...)` should be put before calling
 [`argitect()`](argitect.md) or [`sub_commands()`](sub_commands.md).

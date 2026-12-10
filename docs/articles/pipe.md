@@ -77,7 +77,7 @@ The next is an example. `step1.R` writes the first four rows of the
 # step1.R
 library(argitect)
 
-argitect("output=s", "Data") # accepts both path or stdin flag
+argitect("output=s", "Output file.") # accepts both path or - flag
 
 raw = serialize(iris[1:4, ], connection = NULL)
 if(output == "-") {
@@ -95,7 +95,7 @@ if(output == "-") {
 # step2.R
 library(argitect)
 
-argitect("input=s", "Data") # accepts both path or stdin flag
+argitect("input=s", "Input file.") # accepts both path or - flag
 
 if(input == "-") {
     raw = readBin(file("stdin", "rb"), what = "raw", n = 1e9)

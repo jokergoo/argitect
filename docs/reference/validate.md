@@ -54,6 +54,22 @@ validate_bed(
   max_cols = Inf,
   check_strand = TRUE
 )
+
+validate_fasta(must_exist = TRUE, gzip = NULL, min_len = NULL, nlines = 1000)
+
+validate_fastq(must_exist = TRUE, gzip = NULL, n_records = 100)
+
+validate_vcf(must_exist = TRUE, index = FALSE, nlines = 1000)
+
+validate_bam(must_exist = TRUE, index = FALSE)
+
+validate_gff(must_exist = TRUE, nlines = 1000)
+
+validate_gzip(must_exist = TRUE, bgzf = FALSE)
+
+validate_nonempty(must_exist = TRUE)
+
+validate_checksum(must_exist = TRUE)
 ```
 
 ## Arguments
@@ -139,6 +155,31 @@ validate_bed(
   Whether `validate_bed()` checks the strand column (which should be
   `+`, `-`, `.` or `*`).
 
+- gzip:
+
+  For `validate_fasta()` and `validate_fastq()`, whether the file has to
+  be gzip-compressed (`TRUE`), uncompressed (`FALSE`), or either
+  (`NULL`, the default). The compression is detected from the magic
+  bytes, not from the file name.
+
+- min_len:
+
+  For `validate_fasta()`, the minimum length of the (first) sequence.
+
+- n_records:
+
+  For `validate_fastq()`, how many records are inspected (default 100).
+
+- index:
+
+  For `validate_vcf()` and `validate_bam()`, whether a sibling index
+  (`.tbi`/`.csi`, or `.bai`/`.csi`) must exist.
+
+- bgzf:
+
+  For `validate_gzip()`, whether the file has to be BGZF-compressed (the
+  block-gzip format of BAM and bgzip'ed VCF) rather than plain gzip.
+
 ## Value
 
 A function to be used in the `validate` list of
@@ -146,67 +187,7 @@ A function to be used in the `validate` list of
 
 ## Details
 
-### Addressing a key of a hash
-
-A validator named `"arg$key"` is applied to one key of a hash, using the
-same syntax as the `"arg$key"` specifications that describe the keys:
-
-    argitect(
-        "arg=i%{a=i, b=i}", "Hash.",
-        validate = list(
-            "arg$a" = validate_range(c(1, 10)),
-            "arg$b" = validate_enum(c(1, 2, 3))
-        )
-    )
-
-The message names the key, e.g.
-`Option '--arg$a' should be between 1 and 10`. This works for a declared
-key set and for a free hash (`arg=i%`), and for scalar, positional and
-vector sub-arguments; a key that is not given is skipped, like an
-argument that is not given. The name without `$` (`list(arg = ...)`)
-still addresses the whole hash, whose value is a list.
-
-### Single option validator
-
-- `validate_enum()` checks that all values are in `all`;
-
-- `validate_range()` checks that they lie inside `range`;
-
-- `validate_pattern()` checks a regular expression; `validate_file()`
-  and
-
-- `validate_dir()` check paths (existence, readability, extension) and
-  can create the directory;
-
-- `validate_genomic_regions()` checks that the value looks like a
-  genomic region (`"chr1"`, `"chr1:1000"`, `"chr1:1000-2000"`,
-  `"chr1:1000-"`, `"chr1:-2000"`), without changing its storage (it
-  stays a character).
-
-- `validate_table()` checks that a table has the required columns with
-  the expected types (it reads the table with
-  [`read.table()`](https://rdrr.io/r/utils/read.table.html), the
-  arguments of which can be given, e.g. `quote` or `comment.char`),;
-
-- `validate_bed()` checks the first records of a BED file (at least
-  three columns, numeric coordinates in order, and a valid strand).
-
-### Cross-argument validator
-
-- `validate_group()` requires a group of options to be given together
-  (the group is the argument the validator is attached to plus `names`,
-  so `a = validate_group(c("a", "b", "c"))` and
-  `a = validate_group(c("b", "c"))` both make `a`, `b` and `c` go
-  together);
-
-- `validate_exclude()` forbids giving them together;
-
-- `validate_dependencies()` requires `other` to be given whenever this
-  one is (but not the other way around);
-
-- `validate_le()` and `validate_ge()` compare this value with another
-  argument; `validate_one_of()` requires at least one of the named
-  arguments to be set;
+See vignette "Validate and transform option values" for details.
 
 ## Examples
 

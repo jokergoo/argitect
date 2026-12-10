@@ -26,7 +26,6 @@ type."></head><body>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Introduction</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
@@ -106,7 +105,23 @@ type.</p>
 <span>  min_cols <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  max_cols <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  check_strand <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_fasta</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span>, gzip <span class="op">=</span> <span class="cn">NULL</span>, min_len <span class="op">=</span> <span class="cn">NULL</span>, nlines <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_fastq</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span>, gzip <span class="op">=</span> <span class="cn">NULL</span>, n_records <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_vcf</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span>, index <span class="op">=</span> <span class="cn">FALSE</span>, nlines <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_bam</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span>, index <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_gff</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span>, nlines <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_gzip</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span>, bgzf <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_nonempty</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">validate_checksum</span><span class="op">(</span>must_exist <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -192,6 +207,34 @@ columns of a BED record.</p></dd>
 <dd><p>Whether <code>validate_bed()</code> checks the strand column (which
 should be <code>+</code>, <code>-</code>, <code>.</code> or <code>*</code>).</p></dd>
 
+
+<dt id="arg-gzip">gzip<a class="anchor" aria-label="anchor" href="#arg-gzip"></a></dt>
+<dd><p>For <code>validate_fasta()</code> and <code>validate_fastq()</code>, whether the file
+has to be gzip-compressed (<code>TRUE</code>), uncompressed (<code>FALSE</code>), or either
+(<code>NULL</code>, the default). The compression is detected from the magic bytes,
+not from the file name.</p></dd>
+
+
+<dt id="arg-min-len">min_len<a class="anchor" aria-label="anchor" href="#arg-min-len"></a></dt>
+<dd><p>For <code>validate_fasta()</code>, the minimum length of the (first)
+sequence.</p></dd>
+
+
+<dt id="arg-n-records">n_records<a class="anchor" aria-label="anchor" href="#arg-n-records"></a></dt>
+<dd><p>For <code>validate_fastq()</code>, how many records are inspected
+(default 100).</p></dd>
+
+
+<dt id="arg-index">index<a class="anchor" aria-label="anchor" href="#arg-index"></a></dt>
+<dd><p>For <code>validate_vcf()</code> and <code>validate_bam()</code>, whether a sibling
+index (<code>.tbi</code>/<code>.csi</code>, or <code>.bai</code>/<code>.csi</code>) must exist.</p></dd>
+
+
+<dt id="arg-bgzf">bgzf<a class="anchor" aria-label="anchor" href="#arg-bgzf"></a></dt>
+<dd><p>For <code>validate_gzip()</code>, whether the file has to be
+BGZF-compressed (the block-gzip format of BAM and bgzip'ed VCF) rather than
+plain gzip.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -199,59 +242,7 @@ should be <code>+</code>, <code>-</code>, <code>.</code> or <code>*</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-
-<div class="section">
-<h3 id="addressing-a-key-of-a-hash">Addressing a key of a hash<a class="anchor" aria-label="anchor" href="#addressing-a-key-of-a-hash"></a></h3>
-
-
-<p>A validator named <code>"arg$key"</code> is applied to one key of a hash, using the same
-syntax as the <code>"arg$key"</code> specifications that describe the keys:</p>
-<p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"arg=i%{a=i, b=i}"</span>, <span class="st">"Hash."</span>,</span>
-<span>    validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>        <span class="st">"arg$a"</span> <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>        <span class="st">"arg$b"</span> <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre><p></p></div>
-<p>The message names the key, e.g. <code>Option '--arg$a' should be between 1 and 10</code>. This works for a declared key set and for a free hash (<code>arg=i%</code>), and for
-scalar, positional and vector sub-arguments; a key that is not given is
-skipped, like an argument that is not given. The name without <code>$</code>
-(<code>list(arg = ...)</code>) still addresses the whole hash, whose value is a list.</p>
-</div>
-
-<div class="section">
-<h3 id="single-option-validator">Single option validator<a class="anchor" aria-label="anchor" href="#single-option-validator"></a></h3>
-
-<ul><li><p><code>validate_enum()</code> checks that all values are in <code>all</code>;</p></li>
-<li><p><code>validate_range()</code> checks that they lie inside <code>range</code>;</p></li>
-<li><p><code>validate_pattern()</code> checks a regular expression; <code>validate_file()</code> and</p></li>
-<li><p><code>validate_dir()</code> check paths (existence, readability, extension) and can
-create the directory;</p></li>
-<li><p><code>validate_genomic_regions()</code> checks that the value looks like a genomic
-region (<code>"chr1"</code>, <code>"chr1:1000"</code>, <code>"chr1:1000-2000"</code>, <code>"chr1:1000-"</code>,
-<code>"chr1:-2000"</code>), without changing its storage (it stays a character).</p></li>
-<li><p><code>validate_table()</code> checks that a table has the required columns with the
-expected types (it reads the table with <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table()</a></code>, the arguments of
-which can be given, e.g. <code>quote</code> or <code>comment.char</code>),;</p></li>
-<li><p><code>validate_bed()</code> checks the first records of a BED file
-(at least three columns, numeric coordinates in order, and a valid strand).</p></li>
-</ul></div>
-
-<div class="section">
-<h3 id="cross-argument-validator">Cross-argument validator<a class="anchor" aria-label="anchor" href="#cross-argument-validator"></a></h3>
-
-<ul><li><p><code>validate_group()</code> requires a group of options to be
-given together (the group is the argument the validator is attached to plus
-<code>names</code>, so <code>a = validate_group(c("a", "b", "c"))</code> and
-<code>a = validate_group(c("b", "c"))</code> both make <code>a</code>, <code>b</code> and <code>c</code> go together);</p></li>
-<li><p><code>validate_exclude()</code> forbids giving them together;</p></li>
-<li><p><code>validate_dependencies()</code> requires <code>other</code> to be given whenever this one
-is (but not the other way around);</p></li>
-<li><p><code>validate_le()</code> and <code>validate_ge()</code>
-compare this value with another argument; <code>validate_one_of()</code> requires at
-least one of the named arguments to be set;</p></li>
-</ul></div>
-
+    <p>See vignette "Validate and transform option values" for details.</p>
     </div>
 
     <div class="section level2">

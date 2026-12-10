@@ -4,9 +4,9 @@
 
 ## Automatically generat help message
 
-The help message is automatically generated according to the argument
+The help message is automatically generated according to the option
 specifications. The following code shows the help message from scalar
-arguments.
+options.
 
 ``` r
 
@@ -467,7 +467,19 @@ values.
 ## Template
 
 A single string is treated as a template, where each command is marked
-by the `argitect_options("template_tag")` (default `<CODE>`).
+by the `argitect_options("template_tag")` (default `<CODE>`). The marker
+can be written as `<arg=i>` or explicitly as `<.opt arg=i>`; both are
+the same, and the explicit form is what makes an option marker
+distinguishable from a sub-command marker (`<.sub cmd=cmd1.R>`) in the
+template of [`sub_commands()`](../reference/sub_commands.md).
+
+The tag is not restricted to angle brackets: any pair of delimiters
+works, e.g. `argitect_options("template_tag" = "[CODE]")` or
+`"<<CODE>>"`, and the delimiters are escaped, so regular expression
+metacharacters are fine. Pick a pair that does not appear in the text
+itself, though: with `[CODE]`, the `[options]` of a usage line would be
+read as a code, and with `{{CODE}}` the `{{ ... }}` chunks would
+collide.
 
 The width of the argument column is computed per section, so arguments
 that are not separated by a blank line are aligned together. If enough

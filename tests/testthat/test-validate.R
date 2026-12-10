@@ -575,3 +575,152 @@ test_that("an exclusion is shown on both sides of the help message", {
     expect_match(h, "[requires --bam]", fixed = TRUE)
     expect_false(grepl("[requires --vcf]", h, fixed = TRUE))
 })
+
+test_that("the file-format validators check the content of a file", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    d = tempfile("argitect_fmt_"); dir.create(d)
+    p = function(...) file.path(d, ...)
+    writeLines(c(">chr1", "ACGTACGT", ">chr2", "ACGT"), p("a.fa"))
+    con = gzfile(p("a.fa.gz"), "wt"); writeLines(c(">chr1", "ACGT"), con); close(con)
+    writeLines(c("@r1", "ACGT", "+", "IIII", "@r2", "AC", "+", "II"), p("a.fq"))
+    writeLines(c("##fileformat=VCFv4.2",
+                 "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO",
+                 "chr1\t1\t.\tA\tT\t.\t.\t."), p("a.vcf"))
+    writeLines(c("##gff-version 3", "chr1\tsrc\tgene\t1\t100\t.\t+\t.\tID=g1"), p("a.gff"))
+    writeLines("plain text", p("fake.gz"))
+    file.create(p("empty.txt"))
+    writeLines("not a fasta", p("bad.fa"))
+    # a gzip stream whose payload starts with "BAM\1"
+    con = gzfile(p("real.bam"), "wb")
+    writeBin(c(charToRaw("BAM\1"), charToRaw(paste(rep("x", 100), collapse = ""))), con)
+    close(con)
+    writeLines(paste(unname(tools::md5sum(p("a.fa"))), " a.fa"), p("md5sum.txt"))
+
+    ok = function(validate, file) {
+        expect_error(argitect("x=s@", "X.", envir = new.env(), argv_str = paste("--x", file),
+            validate = list(x = validate)), NA)
+    }
+    bad = function(validate, file, msg) {
+        expect_error(argitect("x=s@", "X.", envir = new.env(), argv_str = paste("--x", file),
+            validate = list(x = validate)), msg)
+    }
+
+    # FASTA
+    ok(validate_fasta(), p("a.fa"))
+    ok(validate_fasta(), p("a.fa.gz"))
+    bad(validate_fasta(), p("bad.fa"), "is not a FASTA file")
+    bad(validate_fasta(gzip = TRUE), p("a.fa"), "should be gzip-compressed")
+    bad(validate_fasta(min_len = 100), p("a.fa"), "shorter than 100")
+
+    # FASTQ
+    ok(validate_fastq(), p("a.fq"))
+    bad(validate_fastq(), p("a.fa"), "is not a FASTQ file")
+
+    # VCF
+    ok(validate_vcf(), p("a.vcf"))
+    bad(validate_vcf(), p("a.gff"), "is not a VCF file")
+    bad(validate_vcf(index = TRUE), p("a.vcf"), "has no index")
+
+    # GFF
+    ok(validate_gff(), p("a.gff"))
+    bad(validate_gff(), p("a.vcf"), "is not a GFF file")
+
+    # gzip / nonempty / checksum / BAM
+    ok(validate_gzip(), p("a.fa.gz"))
+    bad(validate_gzip(), p("fake.gz"), "should be gzip-compressed")
+    ok(validate_nonempty(), p("a.fa"))
+    bad(validate_nonempty(), p("empty.txt"), "is empty")
+    ok(validate_checksum(), p("a.fa"))
+    # a wrong checksum, and a file without any checksum next to it
+    dir.create(p("bad"))
+    file.copy(p("a.fa"), p("bad/a.fa"))
+    writeLines(paste("00000000000000000000000000000000", " a.fa"), p("bad/md5sum.txt"))
+    bad(validate_checksum(), p("bad/a.fa"), "wrong checksum")
+    bad(validate_checksum(), p("a.fq"), "No checksum found")
+    ok(validate_bam(), p("real.bam"))
+    bad(validate_bam(), p("a.fa"), "is not a BAM file")
+
+    # a missing file is reported by every one of them
+    bad(validate_fasta(), p("nope.fa"), "does not exist")
+    bad(validate_bam(), p("nope.bam"), "does not exist")
+})
+
+test_that("validators and transforms may be attached to any name of an argument", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    # the first name and an alias are the same argument
+    expect_error(argitect("length|size=i", "L.", envir = new.env(), argv_str = "--size 99",
+        validate = list(size = validate_range(c(1, 10)))),
+        "Option '--length' should be between 1 and 10")
+
+    e = new.env()
+    argitect("length|size=i", "L.", envir = e, argv_str = "--size 5",
+        transform = list(size = function(name, value) value * 2))
+    expect_equal(e$length, 10L)
+
+    # cross-argument validators resolve aliases as well
+    expect_error(argitect("vcf|v=s?", "V.", "bam|b=s?", "B.", envir = new.env(),
+        argv_str = "--v a.vcf --b b.bam", validate = list(v = validate_exclude("b"))),
+        "cannot be used together")
+    expect_error(argitect("min|a=i", "A.", "max|b=i", "B.", envir = new.env(),
+        argv_str = "--a 5 --b 3", validate = list(a = validate_le("b"))),
+        "should be <= '--max'")
+    expect_error(argitect("a|aa=s?", "A.", "b|bb=s?", "B.", envir = new.env(),
+        argv_str = "", validate = list(validate_one_of(c("aa", "bb")))),
+        "At least one of --a, --b")
+    expect_error(argitect("a|aa=s?", "A.", "b|bb=s?", "B.", envir = new.env(),
+        argv_str = "--aa 1", validate = list(a = validate_dependencies("bb"))),
+        "requires --b")
+
+    # a key of a hash may be addressed through an alias of the hash, and the
+    # message uses the first name
+    expect_error(argitect("arg|a=i%{x=i}", "H.", envir = new.env(), argv_str = "--a x=99",
+        validate = list("a$x" = validate_range(c(1, 10)))),
+        "Option '--arg x' should be between 1 and 10")
+})
+
+test_that("`values` can be indexed by any name of an argument", {
+    old = options(cli.num_colors = 1); on.exit(options(old))
+
+    seen = NULL
+    argitect("vcf|v=s?", "V.", "bam|b=s?", "B.", "out|o=s?", "O.",
+        envir = new.env(), argv_str = "--v a.vcf --b b.bam",
+        validate = list(v = function(name, value, values) {
+            seen <<- list(
+                cls = class(values),
+                nms = names(values),
+                n = length(values),
+                first = values[["vcf"]],
+                alias = values[["v"]],
+                dollar = values$b,
+                subset = values[c("v", "b")],
+                given_alias = argitect:::is_given(values, "b"),
+                given_missing = argitect:::is_given(values, "o"))
+            NULL
+        }))
+
+    expect_identical(seen$cls, c("option_values", "list"))
+    expect_identical(seen$nms, c("vcf", "bam", "out", "help", "version"))
+    expect_equal(seen$n, 5L)
+    expect_identical(seen$first, "a.vcf")
+    expect_identical(seen$alias, "a.vcf")
+    expect_identical(seen$dollar, "b.bam")
+    expect_identical(unlist(seen$subset), c(vcf = "a.vcf", bam = "b.bam"))
+    expect_true(seen$given_alias)
+    expect_false(seen$given_missing)
+
+    # transforms and computed defaults see the same object
+    e = new.env()
+    argitect("foo|f=s?", "F.", "bar|b=s?", "B.", "out?=s", "O.", envir = e,
+        argv_str = "--f 1 --b 2",
+        transform = list(out = function(name, value, values) {
+            paste0(values[["f"]], "-", values[["b"]])
+        }))
+    expect_equal(e$out, "1-2")
+
+    e = new.env()
+    argitect("foo|f=s?", "F.", "out?=s", "O.", envir = e, argv_str = "--f 1",
+        default = list(out = function(values) paste0(values[["f"]], "!")))
+    expect_equal(e$out, "1!")
+})

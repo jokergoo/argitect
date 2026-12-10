@@ -20,7 +20,6 @@ script."></head><body>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/argitect.html">Introduction</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/help.html">1. Customizing help messages</a></li>
@@ -54,7 +53,15 @@ script.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sub_commands</span><span class="op">(</span><span class="va">...</span>, help_head <span class="op">=</span> <span class="cn">NULL</span>, help_foot <span class="op">=</span> <span class="cn">NULL</span>, argv_str <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sub_commands</span><span class="op">(</span></span>
+<span>  <span class="va">...</span>,</span>
+<span>  help_head <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  help_foot <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  argv_str <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  options <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  before <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  after <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -77,6 +84,23 @@ script.</p>
 <dd><p>A string containing command-line arguments. Only for
 testing purposes.</p></dd>
 
+
+<dt id="arg-options">options<a class="anchor" aria-label="anchor" href="#arg-options"></a></dt>
+<dd><p>Options of the parent script, as a vector of
+specification/description pairs like the specification of <code><a href="argitect.html">argitect()</a></code>,
+Only scalar options are allowed (<code>name=s</code>, <code>name=i</code>, <code>name=f</code>, <code>name!</code>, ...).</p></dd>
+
+
+<dt id="arg-before">before<a class="anchor" aria-label="anchor" href="#arg-before"></a></dt>
+<dd><p>A function of one argument, called with the values of the
+parent options just before the sub-script is run, which is the place to set
+up the environment (<code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd()</a></code>, <code><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv()</a></code>, <code><a href="https://rdrr.io/r/base/options.html" class="external-link">options()</a></code>, ...).</p></dd>
+
+
+<dt id="arg-after">after<a class="anchor" aria-label="anchor" href="#arg-after"></a></dt>
+<dd><p>A function of one argument, called with the values of the parent
+options after the sub-script has finished (also when it fails).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -84,12 +108,7 @@ testing purposes.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The specification can be one of the following:</p><ol><li><p>A vector with length a multiple of two: <code>(script path, description, ...)</code>.</p></li>
-<li><p>A vector with length a multiple of three:
-<code>(command, script path, description, ...)</code>.</p></li>
-<li><p>A single string template where commands are marked by the template tag
-(default <code>&lt;CODE&gt;</code>).</p></li>
-</ol><p>For more details, please refer to the vignette.</p>
+    <p>See vignette "Dispatching to sub-commands" for details.</p>
     </div>
 
     <div class="section level2">

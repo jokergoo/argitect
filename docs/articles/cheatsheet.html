@@ -5,12 +5,12 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Cheatsheet • argitect</title>
+<title>Parsing command-line arguments with argitect • argitect</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Cheatsheet">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Parsing command-line arguments with argitect">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -61,10 +61,10 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Cheatsheet</h1>
+      <h1>Parsing command-line arguments with argitect</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-07</h4>
+            <h4 data-toc-skip class="date">2026-12-09</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/cheatsheet.Rmd" class="external-link"><code>vignettes/cheatsheet.Rmd</code></a></small>
       <div class="d-none name"><code>cheatsheet.Rmd</code></div>
@@ -72,31 +72,245 @@
 
     
     
-<p>A quick reference of everything that can be configured. Details are
-in the corresponding vignettes.</p>
+<style>
+#toc .nav .nav,
+nav[data-toggle="toc"] .nav .nav {
+  display: block !important;
+}
+
+#toc .collapse:not(.show) {
+  display: block;
+}
+#toc > .nav .nav a.nav-link {
+    margin-left: 0.75rem;
+    font-size:0.9em;
+}
+</style>
+<p><strong>argitect</strong> (a phonetic approximation of “architect”)
+is a pure-R command-line argument parser. It aims to build architecture
+for command-line options. It reimplements the functionality of the Perl
+module <a href="https://metacpan.org/pod/Getopt::Long" class="external-link"><strong>Getopt::Long</strong></a>
+without any external dependency, and additionally supports positional
+arguments, flexible help messages and many more new features.</p>
 <div class="section level2">
-<h2 id="a-minimal-script">A minimal script<a class="anchor" aria-label="anchor" href="#a-minimal-script"></a>
+<h2 id="a-quick-example">A quick example<a class="anchor" aria-label="anchor" href="#a-quick-example"></a>
 </h2>
+<p>The following code is normally put to the beginning of an R
+script:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jokergoo/argitect" class="external-link">argitect</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">cutoff</span> <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
-<span>    <span class="st">"input=s#"</span>,  <span class="st">"Input file."</span>,</span>
-<span>    <span class="st">"threads=i"</span>, <span class="st">"Number of threads."</span>,</span>
-<span>    <span class="st">"verbose!"</span>,  <span class="st">"Verbosity."</span></span>
+<span>    <span class="st">"number=i"</span>,   <span class="st">"Number of items."</span>,</span>
+<span>    <span class="st">"cutoff=f"</span>,   <span class="st">"Cutoff for filtering results."</span>,</span>
+<span>    <span class="st">"verbose|v!"</span>, <span class="st">"Print messages."</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<pre><code>~\&gt; Rscript foo.R data.txt --threads 8 --verbose</code></pre>
+<p>The script (if the script is called <code>foo.R</code>) is then
+executed with command-line arguments, for example in one of the
+following forms:</p>
+<pre><code>~\&gt; Rscript foo.R --number 4 --cutoff 0.01 --verbose
+~\&gt; Rscript foo.R --number=4 -cutoff=0.01 --verbose
+~\&gt; Rscript foo.R -n 4 -c 0.01 -v
+~\&gt; Rscript foo.R -n4 -c=0.01 -v
+~\&gt; Rscript foo.R -n=4 --no-verbose</code></pre>
+<p>In this example, <code>number</code> is a mandatory option and it
+should only be in integer mode. <code>cutoff</code> is optional and it
+already has a default value 0.05. <code>verbose</code> is a logical
+option with an alias name <code>v</code>. If parsing is successful, two
+variables <code>number</code> and <code>verbose</code> will be exported
+to the working environment with the specified values. Value for
+<code>cutoff</code> will be updated if it is specified in
+command-line.</p>
+<p>The help message is automatically generated according to the option
+specifications.</p>
+<pre><code>~\&gt; Rscript foo.R --help</code></pre>
+<pre><code>Usage: Rscript foo.R [options]
+
+Options:
+  --number, -n integer
+    Number of items. 
+  --cutoff, -c numeric
+    Cutoff for filtering results.
+    [default: 0.05] 
+  --verbose, -v, --no-verbose
+    Print messages.
+    [default: off] 
+  --help, -h
+    Print help message and exit. 
+  --version
+    Print version information and exit. 
+
+Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+parameters and integrating into workflow frameworks.</code></pre>
+<div style="padding:9.5px;border:1px solid #CCCCCC;background-color#EFEFEF;border-radius:4px;">
+<p>
+This vignette mainly introduces the syntax of command-line option
+specifications. There are the other vignettes in this package:
+</p>
+<ol>
+<li>
+<a href="help.html">Customizing help messages</a>
+</li>
+<li>
+<a href="validate.html">Validate and transform option values</a>
+</li>
+<li>
+<a href="directive.html">Import, export and template directives</a>
+</li>
+<li>
+<a href="sub_commands.html">Dispatching to sub-commands</a>
+</li>
+<li>
+<a href="pipe.html">Reading from standard input</a>
+</li>
+</ol>
+</div>
 </div>
 <div class="section level2">
 <h2 id="specification">Specification<a class="anchor" aria-label="anchor" href="#specification"></a>
 </h2>
 <p>There are mainly two types of specifications where one only needs
-option names to be specified, and the other needs values after the
-option names in the command-line.</p>
+option names to be specified (e.g. <code>--option</code>), and the other
+needs values after the option names in the command-line
+(e.g. <code>--option value</code>).</p>
 <div class="section level3">
 <h3 id="logical-and-counting-options">Logical and counting options<a class="anchor" aria-label="anchor" href="#logical-and-counting-options"></a>
 </h3>
-<p>The format of the specification is:</p>
+<p>Logical and counting options only accept option names to be specified
+from the command-line. The format of the specification is:</p>
 <pre><code>name[|alias...][marker]</code></pre>
+<p>In this format, there must be a main option name and optionally
+several alias names separated by <code>|</code>. Then a marker symbol
+indicating whether the option is a logical option or a counting option.
+A typical option is <code>verbose</code> which normally controls whether
+to print messages.</p>
+<p>In the next example, values on the even-numbered positions are the
+description of the corresponding options, which we will introduce
+in-depth in vignette <a href="help.html">“Customizing help
+messages”</a>. In this vignette, we only focus on the values on
+odd-numbered positions in <code><a href="../reference/argitect.html">argitect()</a></code>.</p>
+<div class="section level4">
+<h4 id="logical-options">Logical options<a class="anchor" aria-label="anchor" href="#logical-options"></a>
+</h4>
+<p>A logical option has the marker <code>!</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"verbose!"</span>, <span class="st">"Print messages."</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Then from command-line,</p>
+<pre><code>~\&gt; Rscript foo.R --help</code></pre>
+<pre><code>Usage: Rscript foo.R [options]
+
+Options:
+  --verbose, --no-verbose
+    Print messages.
+    [default: off] 
+  --help, -h
+    Print help message and exit. 
+  --version
+    Print version information and exit. 
+
+Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+parameters and integrating into workflow frameworks.</code></pre>
+<p>There are several ways to specify <code>verbose</code> option. They
+are all identical:</p>
+<pre><code>~\&gt; Rscript foo.R --verbose
+~\&gt; Rscript foo.R --no-verbose
+~\&gt; Rscript foo.R --not-verbose
+~\&gt; Rscript foo.R -verbose
+~\&gt; Rscript foo.R --!verbose
+~\&gt; Rscript foo.R --verbose=TRUE</code></pre>
+<p>As will be explained more in the remaining part of this vignette, the
+first letter of the option name will be automatically added as a flag if
+it is unique across all options. There are always two reserved options
+<code>--help</code> and <code>--version</code>. So for
+<code>verbose</code>, the single-letter <code>v</code> cannot be
+automatically added because it has conflict to <code>version</code>, but
+we can explicitely assign <code>v</code> to <code>verbose</code> by
+adding it as an alias name of <code>verbose</code>.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"verbose|v!"</span>, <span class="st">"Print messages."</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>In this case, <code>v</code> links to <code>verbose</code>, and from
+command-line, there are more types of specifications of
+<code>verbose</code>:</p>
+<pre><code>~\&gt; Rscript foo.R -v
+~\&gt; Rscript foo.R --no-v
+~\&gt; Rscript foo.R -no-v
+~\&gt; Rscript foo.R -!v</code></pre>
+<p>After the command-line arguments are successfully parsed, an R
+variable with the same name <code>verbose</code> will be exported to the
+calling environment, which is, in most cases, the global environment of
+the R script.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"verbose|v!"</span>, <span class="st">"Print messages."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"verbose ="</span>, <span class="va">verbose</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --verbose</code></pre>
+<pre><code><span><span class="va">verbose</span> <span class="op">=</span> <span class="cn">TRUE</span> </span></code></pre>
+<pre><code>~\&gt; Rscript foo.R --no-verbose</code></pre>
+<pre><code><span><span class="va">verbose</span> <span class="op">=</span> <span class="cn">FALSE</span> </span></code></pre>
+<p>When there are multiple logical options and all of them have
+single-letter flags, the flags can be bundled specified.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg1|a"</span>, <span class="st">"Arg1."</span>,</span>
+<span>    <span class="st">"arg2|b"</span>, <span class="st">"Arg2."</span>,</span>
+<span>    <span class="st">"arg3|c"</span>, <span class="st">"Arg3."</span>,</span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R -abc  # same as -a -b -c</code></pre>
+<p>Note if there is an option called <code>abc</code>, then the
+<code>abs</code> option has priority to match <code>-abc</code>.</p>
+<p>The logical option is by default always <code>FALSE</code> unless it
+has an explicite default value.</p>
+<p>For compatibility, there are also several other identical ways to
+specify logical options: <code>verbose|v</code>,
+<code>verbose|v?</code>, <code>verbose|v=l</code>, but they are only for
+internal compatibility and not suggested to use.</p>
+</div>
+<div class="section level4">
+<h4 id="counting-options">Counting options<a class="anchor" aria-label="anchor" href="#counting-options"></a>
+</h4>
+<p>The counting option has the marker <code>+</code>. Multiple
+specifications of the option incrementally add or remove the count of
+the option. In the next exmaple, setting <code>verbose</code> with
+<code>+</code> can be used to control the level of verbosity of printing
+messages.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"verbose|v+"</span>, <span class="st">"Levels of verbosity."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"verbose ="</span>, <span class="va">verbose</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<p>There are several ways to specify values for the counting option from
+command-line.</p>
+<pre><code>~\&gt; Rscript foo.R --verbose --verbose --verbose      # verbose will be 3
+~\&gt; Rscript foo.R --verbose --verbose --no-verbose   # verbose will be 1</code></pre>
+<p>In the R environment, the corresponding counting variable
+<code>verbose</code> is an integer scalar starting always from 0. Adding
+1 if <code>--verbose</code> or its aliases is specified, and
+substracting 1 if <code>--no-verbose</code> or its aliases, with minimal
+value to 0.</p>
+<p>If the single-letter flag is available, it can be bundled or simply
+with an integer representing the number of flags.</p>
+<pre><code>~\&gt; Rscript foo.R -v -v -v      # verbose will be 3
+~\&gt; Rscript foo.R -vvv          # verbose will be 3
+~\&gt; Rscript foo.R -v3           # verbose will be 3</code></pre>
+<p>Last, for compatibility, since the variable <code>verbose</code> is
+stored as an integer, an integer value can be directly set on the
+command-line.</p>
+<pre><code>~\&gt; Rscript foo.R --verbose=3      # verbose will be 3
+~\&gt; Rscript foo.R --verbose 3      # verbose will be 3
+~\&gt; Rscript foo.R -v=3             # verbose will be 3
+~\&gt; Rscript foo.R -v 3             # verbose will be 3</code></pre>
+<p><code>verbose|v+=i</code>, <code>verbose|v=i+</code> (the symbol
+<code>i</code> will be introduced in the next section) is identical to
+<code>verbose|v+</code>, but only for internal compatibility and not
+suggested to use.</p>
+<p>Following table summarizes the markers of logical and couting
+variables.</p>
 <table class="table">
 <thead><tr class="header">
 <th>Marker</th>
@@ -118,50 +332,498 @@ option names in the command-line.</p>
 </tr>
 </tbody>
 </table>
-<p>Examples are:</p>
-<pre><code>verbose!      --verbose
-              --no-verbose 
-              -verbose
-              --!verbose</code></pre>
-<pre><code># there is also a built-in option `version` which makes the flag `v` 
-# can not be uniquely mapped to an option, so here we need to explicitely 
-# add `v` as an alias name of `verbose`. 
-verbose|v!    -v
-              --no-v
-              -no-v
-              -!v</code></pre>
-<p>In the R environment, <code>verbose</code> is an logical scalar.</p>
-<p><code>verbose|v</code>, <code>verbose|v?</code>,
-<code>verbose|v=l</code> are identical to <code>verbose|v!</code>, but
-only for internal compatibility and not suggested to use.</p>
-<p>For the counting option:</p>
-<pre><code>verbose|v+    --verbose --verbose --verbose
-              -v -v -v
-              -vvv
-              -v3
-              -no-verbose
-              --verbose=3
-              --verbose 3</code></pre>
-<p>In the R environment, the corresponding counting variable
-<code>verbose</code> is an integer scalar, adding one
-<code>--verbose</code> or its aliases, substracting one
-<code>--no-verbose</code> or its aliases, with minimal value to 0.</p>
-<p><code>verbose|v+=i</code>, <code>verbose|v=i+</code> (mode only
-<code>i</code>) is identical to <code>verbose|v+</code>, but only for
-internal compatibility and not suggested to use. If the R object
-<code>verbose</code> is already defined before <code><a href="../reference/argitect.html">argitect()</a></code>,
-<code>verbose</code> is redefined to the counting variable.</p>
-<p>Every negation form of a logical switch is accepted, so
-<code>--no-verbose</code>, <code>--not-verbose</code>,
-<code>--verbose!</code> and <code>--!verbose</code> all set it to
-<code>FALSE</code>, with a one-letter alias the same holds for
-<code>-v</code>, <code>-no-v</code> and <code>-!v</code>.</p>
+</div>
 </div>
 <div class="section level3">
 <h3 id="name-value-options">Name-value options<a class="anchor" aria-label="anchor" href="#name-value-options"></a>
 </h3>
-<p>The format is:</p>
+<p>Not oly supporting a single scalar as the option value,
+<code><a href="../reference/argitect.html">argitect()</a></code> also allows more complex forms of values that
+can be specified on the command-line. The format of the specification
+is:</p>
 <pre><code>name[|alias...][marker]=[mode][type][range]</code></pre>
+<div class="section level4">
+<h4 id="data-mode">Data mode<a class="anchor" aria-label="anchor" href="#data-mode"></a>
+</h4>
+<p>We start from <code>[mode]</code>. In total, four data modes are
+supported, which are logical, integer, numeric and character, encoded by
+a single-letter:</p>
+<ul>
+<li>
+<code>l</code>, logical,</li>
+<li>
+<code>i</code>, integer,</li>
+<li>
+<code>f</code>, numeric,</li>
+<li>
+<code>s</code>, character.</li>
+</ul>
+<p>For the logical mode, <code>verbose=l</code> is identical to
+<code>verbose!</code>. The <code>l</code> mode is only for internal
+compatibility. A typical example is as follows:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num=i"</span>,    <span class="st">"Numbers."</span>,</span>
+<span>    <span class="st">"cutoff=f"</span>, <span class="st">"Cutoff."</span>,</span>
+<span>    <span class="st">"gender=s"</span>, <span class="st">"Gender."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"num ="</span>, <span class="va">num</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"cutoff ="</span>, <span class="va">cutoff</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"gender ="</span>, <span class="va">gender</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --help</code></pre>
+<pre><code>Usage: Rscript foo.R [options]
+
+Options:
+  --num, -n integer
+    Numbers. 
+  --cutoff, -c numeric
+    Cutoff. 
+  --gender, -g character
+    Gender. 
+  --help, -h
+    Print help message and exit. 
+  --version, -v
+    Print version information and exit. 
+
+Type `Rscript foo.R @show` to show a list of directives for reading, exporting
+parameters and integrating into workflow frameworks.</code></pre>
+<pre><code>~\&gt; Rscript foo.R --num 10 --cutoff 0.05 --gender male</code></pre>
+<p>Specifying a wrong data mode for the option from command-line throws
+an error.</p>
+<pre><code>~\&gt; Rscript foo.R --num 0.1 --cutoff 0.05 --gender male</code></pre>
+<pre><code>Error:
+! Value '0.1' is not a valid integer for option 'num'.</code></pre>
+<p>Besides the standard <code>--option value</code> form, the
+specification can be more flexible on the command-line. The option names
+also allows partial match if it is unique.</p>
+<pre><code>~\&gt; Rscript foo.R --num=10 -cut 0.05 -gend=male</code></pre>
+<p>In the previous example, the three options <code>num</code>,
+<code>cutoff</code> and <code>gender</code> all have unique
+single-letter flags. Then values can be specified with the single-letter
+flag in the following forms (adding a space, using <code>=</code> or
+directly after the flag):</p>
+<pre><code>~\&gt; Rscript foo.R -n10 -c 0.05 -g=male</code></pre>
+<p>Note if there is also an option called <code>n10</code>, then
+<code>n10</code> has higher priority to match <code>-n10</code>.</p>
+<p>In particular, for the integer mode, besides providing a normal
+decimal integer as the option value under the command-line, integers can
+also be in the binary, octal, and hexadecimal forms.</p>
+<pre><code><span><span class="va">num</span><span class="op">=</span><span class="va">i</span></span></code></pre>
+<pre><code>~\&gt; Rscript foo.R --num 20
+~\&gt; Rscript foo.R --num 0b10100
+~\&gt; Rscript foo.R --num 0o24     # or --num 024
+~\&gt; Rscript foo.R --num 0x14</code></pre>
+</div>
+<div class="section level4">
+<h4 id="data-type">Data type<a class="anchor" aria-label="anchor" href="#data-type"></a>
+</h4>
+<p>In the previous section, we demonstrated option values as a single
+scalars. The second part in the specification format <code>[type]</code>
+allows more types of options values, e.g., a vector and name-value
+pairs.</p>
+<p>The <code>@</code> type allows a vector of values.</p>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num=i@"</span>, <span class="st">"Multiple numbers."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"num ="</span>, <span class="va">num</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --num 1 2 3</code></pre>
+<pre><code>num = 1 2 3 </code></pre>
+<p>There are also other identical ways to specify a vector of
+values.</p>
+<pre><code>~\&gt; Rscript foo.R --num 1 --num 2 --num 3
+~\&gt; Rscript foo.R -n 1 -n 2 -n 3 </code></pre>
+<p>In particular, for a continous vector of integers, the values can be
+specified as a range. Both increasing and decreasing orders are allowed.
+The range can be specified in the form of <code>a-b</code>,
+<code>a..b</code> (at least two dots), or <code>"a - b"</code> (the
+value should be quoted if there are spaces around <code>-</code>)</p>
+<pre><code>~\&gt; Rscript foo.R --num 1-3
+~\&gt; Rscript foo.R --num 1..3
+~\&gt; Rscript foo.R --num "1 - 3"
+~\&gt; Rscript foo.R --num 1-3 6 10..8</code></pre>
+<p>When the range includes negative values:</p>
+<pre><code>~\&gt; Rscript foo.R --num -1-3         # form -1 to 3
+~\&gt; Rscript foo.R --num -1..-3       # form -1 to 3
+~\&gt; Rscript foo.R --num "-1 - 3"     # form -1 to 3
+~\&gt; Rscript foo.R --num -3--1        # form -3 to -1
+~\&gt; Rscript foo.R --num -3..-1       # form -3 to -1
+~\&gt; Rscript foo.R --num "-3 - -1"    # form -3 to -1</code></pre>
+<p><code>Inf</code> and <code>-Inf</code> are allowed</p>
+<pre><code>~/&gt; Rscript foo.R --num Inf
+~/&gt; Rscript foo.R --num -Inf</code></pre>
+<p>Whether <code>-Inf</code> is a value or an option name is
+automatically detected based on context.</p>
+<p>The <code>%</code> type allows a list of key-value pairs.</p>
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num=i%"</span>, <span class="st">"Multiple numbers, require key-value pairs."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">num</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~\&gt; Rscript foo.R --num a=1 b=2</code></pre>
+<pre><code>$a
+[1] 1
+
+$b
+[1] 2</code></pre>
+<p>The option name can be specified multiple times.</p>
+<pre><code>~\&gt; Rscript foo.R --num a=1 --num b=2</code></pre>
+<div>
+<p style="padding:9.5px;border:1px solid #FF0000;background-color:#FFEEEE;border-radius:4px;">
+The <code>%</code> type returns an R object as a list. Since the basic
+design of <b>argitect</b> is based on the Perl module <b>Getopt:Long</b>
+where <code>%</code> is a symbol for hash, we may also say that in the R
+package, <code>%</code> also correspond to a hash although from the R
+side, it is not a real hash object.
+</p>
+</div>
+<p>In the example, only specifying <code>i%</code> is not the typical
+use because each key-value pair requires a single scalar in the same
+mode. In this example, all should be integer scalars. In Section <a href="#sub-options">“Sub-options”</a>, we will introduce how to set
+elements in different modes for <code>%</code> type.</p>
+</div>
+<div class="section level4">
+<h4 id="positional-options">Positional options<a class="anchor" aria-label="anchor" href="#positional-options"></a>
+</h4>
+<p>Symbol <code>#</code> indicates positional options, which do not
+require option name to be explicitely specified.</p>
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"file=s#"</span>, <span class="st">"Path of the file."</span>,</span>
+<span>    <span class="st">"num=i"</span>,    <span class="st">"Numbers."</span>,</span>
+<span>    <span class="st">"gender=s"</span>, <span class="st">"Gender."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"file ="</span>, <span class="va">file</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"num ="</span>, <span class="va">num</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"gender ="</span>, <span class="va">gender</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R input.txt --num 10 --gender male</code></pre>
+<pre><code><span><span class="va">file</span> <span class="op">=</span> <span class="va">input.txt</span> </span>
+<span><span class="va">num</span> <span class="op">=</span> <span class="fl">10</span> </span>
+<span><span class="va">gender</span> <span class="op">=</span> <span class="va">male</span> </span></code></pre>
+<p>It can be put at any position in the option list.</p>
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num=i"</span>,    <span class="st">"Numbers."</span>,</span>
+<span>    <span class="st">"gender=s"</span>, <span class="st">"Gender."</span>,</span>
+<span>    <span class="st">"file=s#"</span>, <span class="st">"Path of the file."</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R --num 10 --gender male input.txt </code></pre>
+<p><code>#{}</code> is almost the same as <code>@{}</code> which accepts
+a vector of values, except that <code>#{}</code> does not necessarily
+need a option name on the command-line.</p>
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"files=s#{}"</span>, <span class="st">"Path of the files."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"file ="</span>, <span class="va">file</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R a.txt b.txt c.txt</code></pre>
+<p>If there are multiple positional options, the partitioning is
+automatically done by checking the number of values and their data
+modes.</p>
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"rgb=i#{3}"</span>, <span class="st">"RGB"</span>,</span>
+<span>    <span class="st">"files=s#{}"</span>, <span class="st">"Path of the files."</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"rgb ="</span>, <span class="va">rgb</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"files ="</span>, <span class="va">files</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R 255 0 0 a.txt b.txt</code></pre>
+<pre><code>rgb = 255 0 0 
+files = a.txt b.txt </code></pre>
+<p>Last, <code>#{}</code> can be used in the same way as
+<code>@{}</code> by providing the option name. This functionality is
+mainly used when command-line arguments are provides in a configuration
+file or via environment variables, explained in vignette <a href="directive.html">“Import, export and template directives”</a>.</p>
+<pre><code>~/&gt; Rscript foo.R --rgb  255 0 0 --files a.txt b.txt</code></pre>
+</div>
+<div class="section level4">
+<h4 id="ranges">Ranges<a class="anchor" aria-label="anchor" href="#ranges"></a>
+</h4>
+<p>The third part <code>[range]</code> in the specification format
+controls the number or the set of the values for the option.</p>
+<p>For vectors <code>@</code>, the range can be an interval.</p>
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num1=i@{2,4}"</span>, <span class="st">""</span>,  <span class="co"># minimal 2, maximal 4</span></span>
+<span>    <span class="st">"num2=i@{,4}"</span>,  <span class="st">""</span>,  <span class="co"># maximal 4</span></span>
+<span>    <span class="st">"num3=i@{2,}"</span>,  <span class="st">""</span>,  <span class="co"># minimal 2</span></span>
+<span>    <span class="st">"num4=i@{2}"</span>,   <span class="st">""</span>,  <span class="co"># exactly 2</span></span>
+<span>    <span class="st">"num5=i@{}"</span>,    <span class="st">""</span>,  <span class="co"># identical to i@</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The range settings of <code>#{}</code> is the same as
+<code>@{}</code>.</p>
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num1=i#{2,4}"</span>, <span class="st">""</span>,</span>
+<span>    <span class="st">"num2=i#{,4}"</span>,  <span class="st">""</span>,</span>
+<span>    <span class="st">"num3=i#{2,}"</span>,  <span class="st">""</span>,</span>
+<span>    <span class="st">"num4=i#{2}"</span>,   <span class="st">""</span>,</span>
+<span>    <span class="st">"num5=i#{}"</span>,    <span class="st">""</span>,</span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>In R, the elements in a vector can have names. Then, for
+<code>@{}</code>, a list of names can be provided as names of keys.</p>
+<p><code>@{}</code> allows to set a fixed full set of names, a partial
+fixed set of names and alias names</p>
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num1=i@{a,b}"</span>,  <span class="st">""</span>,  <span class="co"># exactly two elements</span></span>
+<span>    <span class="st">"num2=i@{a,b,}"</span>, <span class="st">""</span>,  <span class="co"># at least two elements</span></span>
+<span>    <span class="st">"num3=i@{a|b}"</span>,  <span class="st">""</span>   <span class="co"># b links to a</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== num1 ===\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">num1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== num2 ===\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">num2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== num3 ===\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">num3</span><span class="op">)</span></span></code></pre></div>
+<p>On the command-line, values should be specified as “key=value”
+pairs.</p>
+<pre><code>~/&gt; Rscript foo.R --num1 a=1 b=2 --num2 a=3 b=4 c=5 --num3 b=6</code></pre>
+<pre><code>=== num1 ===
+a b 
+1 2 
+=== num2 ===
+a b c 
+3 4 5 
+=== num3 ===
+a 
+6 </code></pre>
+<p>Positional options also allows a set of names, but is more strict
+than <code>@{}</code> that it only allows exact set of allowed
+names.</p>
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num1=i#{a,b}"</span>, <span class="st">""</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">num1</span><span class="op">)</span></span></code></pre></div>
+<p>From the command-line, you will not see difference from requiring no
+keys since they are not necessarily to be specified for positional
+options, but the corresponding R vector has names.</p>
+<pre><code>~/&gt; Rscript foo.R --num1 1 2</code></pre>
+<pre><code>a b 
+1 2 </code></pre>
+<p>The setting of <code>%{}</code> is the same as <code>@{}</code>. As
+has been explained, <code>i%{}</code> is not the major way because it
+requires all its element are scalars in the same mode, but this is the
+base form of <a href="#sub-options">sub-options</a>.</p>
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num1=i%{a,b}"</span>,  <span class="st">""</span>,</span>
+<span>    <span class="st">"num2=i%{a,b,}"</span>, <span class="st">""</span>,</span>
+<span>    <span class="st">"num3=i%{a|b}"</span>,  <span class="st">""</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level4">
+<h4 id="marker">Marker<a class="anchor" aria-label="anchor" href="#marker"></a>
+</h4>
+<p>There is only one marker for the name-value options. The
+<code>?</code> marker indicates whether the option is optional.</p>
+<p>In the following example, <code>arg2</code> is optional. If it is not
+specified from command-line, it has a default value of
+<code>NULL</code>.</p>
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg1=i"</span>, <span class="st">""</span>,</span>
+<span>    <span class="st">"arg2?=i"</span>, <span class="st">""</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"arg1 ="</span>, <span class="va">arg1</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"arg2 ="</span>, <span class="va">arg2</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R --arg1 1 --arg2 2</code></pre>
+<pre><code><span><span class="va">arg1</span> <span class="op">=</span> <span class="fl">1</span> </span>
+<span><span class="va">arg2</span> <span class="op">=</span> <span class="fl">2</span> </span></code></pre>
+<pre><code>~/&gt; Rscript foo.R --arg1 1</code></pre>
+<pre><code>arg1 = 1 
+arg2 = </code></pre>
+<p>The <code>?</code> marker basically does the same thing as setting
+<code>arg2 = NULL</code> as the default before <code><a href="../reference/argitect.html">argitect()</a></code>,
+but it gets rid of repeated creating variables with <code>NULL</code>
+values and improves the readability of the option design (just imaging
+you have several optional options).</p>
+<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">arg2</span> <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg1=i"</span>, <span class="st">""</span>,</span>
+<span>    <span class="st">"arg2=i"</span>, <span class="st">""</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level4">
+<h4 id="sub-options">Sub-options<a class="anchor" aria-label="anchor" href="#sub-options"></a>
+</h4>
+<p>For <code>%{a, b}</code>, it is possible to set different data modes
+and types for <code>a</code> and <code>b</code>, which we call them
+sub-options. See the following example.</p>
+<div class="sourceCode" id="cb71"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg1=i%{a,b}"</span>,    <span class="st">""</span>,</span>
+<span>    <span class="st">"arg2=i%{a=f,b}"</span>,  <span class="st">""</span>,</span>
+<span>    <span class="st">"arg3=%{a=f,b=s}"</span>, <span class="st">""</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== arg1 ===\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">arg1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== arg2 ===\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">arg2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== arg3 ===\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">arg3</span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R --arg1 a=1 b=1 --arg2 a=0.1 b=2 --arg3 a=0.05 b=hello</code></pre>
+<pre><code>=== arg1 ===
+$a
+[1] 1
+
+$b
+[1] 1
+
+=== arg2 ===
+$a
+[1] 0.1
+
+$b
+[1] 2
+
+=== arg3 ===
+$a
+[1] 0.05
+
+$b
+[1] "hello"</code></pre>
+<p>For the three option specifications, <code>i%{a, b}</code> is what we
+have introduced and requires integer scalars for each sub-option. In
+<code>i%{a=f,b}</code>, sub-option <code>a</code> has its own mode
+<code>f</code>, and <code>b</code> still inherites from <code>i</code>.
+In <code>%{a=f,b=s}</code>, no global data mode is available and each
+sub-option has its own data mode.</p>
+<p>Logical and counting sub-options are also possible.</p>
+<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg=%{a=i,b!,c+}"</span>, <span class="st">""</span>,</span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Then there are several ways.</p>
+<pre><code>~/&gt; Rscript foo.R --arg1 a=1 b c c c
+~/&gt; Rscript foo.R --arg1 a=1 no-b ccc
+~/&gt; Rscript foo.R --arg1 a=1 !b c3
+~/&gt; Rscript foo.R --arg1 a=1 b=false c=3</code></pre>
+<p>Sub-options can be optional.</p>
+<div class="sourceCode" id="cb76"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg=%{a=i,b?=f}"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R --arg1 a=1
+~/&gt; Rscript foo.R --arg1 a=1 b=0.1</code></pre>
+<p>Positional sub-options.</p>
+<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg=%{a=i,b=f#}"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R --arg1 a=1 0.01</code></pre>
+<p>Till now, we demonstrated key-value as single scalars. Sub-options
+allow vectors of values.</p>
+<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg=%{a=i@,b=s@}"</span>, <span class="st">""</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R --arg a=1,2,3 b=a,b,c
+~/&gt; Rscript foo.R --arg a=1-3 b=a,b,c
+~/&gt; Rscript foo.R --arg a="1 2 3" b="a b c"</code></pre>
+<div class="sourceCode" id="cb82"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg=%{a=i@{2,3},b=s@{,3}}"</span>, <span class="st">""</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The inner brackets can be other types as long they are properly pairs
+<code>arg=%{a=i@[2,3]</code>, <code>arg=%{a=i@(2,3)</code>,
+<code>arg=%{a=i@&lt;2,3&gt;</code>.</p>
+<p>Positional sub options.</p>
+<div class="sourceCode" id="cb83"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"num1=%{a=i#{},b=s}"</span>, <span class="st">""</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R --arg 1,2,3 b=hello
+~/&gt; Rscript foo.R --arg "1 2 3" b=hello</code></pre>
+<div class="sourceCode" id="cb85"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"arg=%{a=i#{},b=s#{}}"</span>, <span class="st">""</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>~/&gt; Rscript foo.R --arg 1,2,3 a,b,c
+~/&gt; Rscript foo.R --arg 1 2 3 a b c</code></pre>
+<p>Now to summarize, The syntax for sub-arguments is</p>
+<pre><code>[mode]%{name[|alias...][marker]=[mode][type][range]}</code></pre>
+</div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="where-do-the-arguments-go">Where do the arguments go<a class="anchor" aria-label="anchor" href="#where-do-the-arguments-go"></a>
+</h2>
+<p>Options with values from command-line arguments will be imported into
+an environment as R variables. By default it is the environment where
+<code><a href="../reference/argitect.html">argitect()</a></code> is called. The first name in the option name
+specification is taken as the corresponding variable name. That is why
+we require the first option name to be a valid R object. If the R
+variable is already defined with a proper value, the corresponding
+option will have default value, and is then called an optional option
+that not mandatory to be specified on the command-line.</p>
+<div class="sourceCode" id="cb88"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cutoff</span> <span class="op">=</span> <span class="fl">0.05</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span></span>
+<span>    <span class="st">"number=i"</span>, <span class="st">"Number of items."</span>,</span>
+<span>    <span class="st">"cutoff=f"</span>, <span class="st">"Cutoff for filtering results."</span>,</span>
+<span>    <span class="st">"verbose!"</span>, <span class="st">"Print message."</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">number</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">cutoff</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">verbose</span><span class="op">)</span></span></code></pre></div>
+<p>In this example, <code>cutoff</code> already has a default value
+<code>0.05</code>, then it is optional on the command-line.</p>
+<pre><code>~\&gt; Rscript foo.R --number 2 --verbose</code></pre>
+<pre><code>[1] 2
+[1] 0.05
+[1] TRUE</code></pre>
+</div>
+<div class="section level2">
+<h2 id="default-values">Default values<a class="anchor" aria-label="anchor" href="#default-values"></a>
+</h2>
+<p>Note the format of the default value of an option should be
+compatible to the corresponding specification. We will introduce it in
+later sections.</p>
+<p>Several ways to specify the optional option.</p>
+<ol style="list-style-type: decimal">
+<li>the variable <code>foo</code> is already defined and has a value,
+then the corresponding option <code>foo</code> has a default value and
+is optional to specify in the command-line.</li>
+</ol>
+<div class="sourceCode" id="cb91"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
+<p>Adding a <code>?</code> marker has the identical effect.</p>
+<div class="sourceCode" id="cb92"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
+<ol start="2" style="list-style-type: decimal">
+<li>the variable <code>foo</code> is not defined, then in the
+specification in <code><a href="../reference/argitect.html">argitect()</a></code>, the <code>?</code> marker must
+be explicitely added.</li>
+</ol>
+<div class="sourceCode" id="cb93"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
+<p>Then if <code>foo</code> is not specified, it has a value of
+<code>NULL</code>.</p>
+<ol start="3" style="list-style-type: decimal">
+<li>create the <code>foo</code> object but with <code>NULL</code> value.
+This has the same effect as scenario 2.</li>
+</ol>
+<div class="sourceCode" id="cb94"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span>
+<span><span class="co"># or </span></span>
+<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb95"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo=i"</span>, <span class="st">"Foo"</span>,</span>
+<span>    default <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        foo <span class="op">=</span> <span class="fl">1L</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+</h2>
 <table class="table">
 <thead><tr class="header">
 <th>Marker</th>
@@ -213,7 +875,7 @@ previous sub-section</td>
 <tbody>
 <tr class="odd">
 <td><code>$</code></td>
-<td>scalar (the default)</td>
+<td>scalar (the default, can be ommited)</td>
 </tr>
 <tr class="even">
 <td><code>#</code></td>
@@ -393,63 +1055,6 @@ previous sub-section</td>
 </tr>
 </tbody>
 </table>
-<p>Aliases are separated by a bar (<code>length|size=i</code>).
-Single-letter aliases are also the short flags, and a single-letter flag
-can be bundled (<code>-abc</code>).</p>
-<p>When an option receives multiple values (a vector or a hash), besides
-putting all values after a single option name, it can be written as a
-list of repeated option specifications where each one only accepts one
-single value:</p>
-<pre><code>tag=i@    --tag 1 --tag 2 --tag 3        # tag = 1:3
-tag=i%    --tag a=1 --tag b=2 --tag c=3  # tag = list(a = 1, b = 2, c = 3)</code></pre>
-<p>For scalar specification, only the last one is used if multiple
-specification is called.</p>
-<pre><code>tag=i     --tag 1 --tag 2 --tag 3         # tag = 3L</code></pre>
-<p>Several ways to specify the optional option.</p>
-<ol style="list-style-type: decimal">
-<li>the variable <code>foo</code> is already defined and has a value,
-then the corresponding option <code>foo</code> has a default value and
-is optional to specify in the command-line.</li>
-</ol>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="fl">1L</span></span>
-<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
-<p>Adding a <code>?</code> marker has the identical effect.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="fl">1L</span></span>
-<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
-<ol start="2" style="list-style-type: decimal">
-<li>the variable <code>foo</code> is not defined, then in the
-specification in <code><a href="../reference/argitect.html">argitect()</a></code>, the <code>?</code> marker must
-be explicitely added.</li>
-</ol>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
-<p>Then if <code>foo</code> is not specified, it has a value of
-<code>NULL</code>.</p>
-<ol start="3" style="list-style-type: decimal">
-<li>create the <code>foo</code> object but with <code>NULL</code> value.
-This has the same effect as scenario 2.</li>
-</ol>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">foo</span> <span class="op">=</span> <span class="cn">NULL</span></span>
-<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span>
-<span><span class="co"># or </span></span>
-<span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="st">"foo?=i"</span>, <span class="st">"Foo"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="sub-argument">Sub-argument<a class="anchor" aria-label="anchor" href="#sub-argument"></a>
-</h3>
-<p>A hash (<code>%</code>) can declare its sub-arguments, each with its
-own mode and type, and <code>{...}</code> on a vector or a positional
-argument declares a fixed set of names.</p>
-<p>The syntax for sub-arguments is</p>
-<pre><code>[mode]%{name[|alias...][marker]=[mode][type][range]}</code></pre>
-<p>Mode of sub-argument is inherited from its parent if not specified.
-Sub-arguments only accept type of <code>$</code>, <code>#</code> and
-<code>@</code>. Other specification settings of sub-arguments are
-basically the same as arguments.</p>
-<p>Examples are:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -514,471 +1119,11 @@ basically the same as arguments.</p>
 </tr>
 </tbody>
 </table>
-<p>When a sub-argument accepts a vector of values, the values must be
-quoted if the separator is <code>;</code>, <code></code> or
-<code>|</code>:</p>
-<pre><code>--arg bar="1;2;3"
---arg bar="1|2|3"
---arg bar="1 2 3"</code></pre>
-<p>Note although for vector-mode <code>@</code> and <code>#</code>, a
-list of keys are also allowed, such as <code>coord=i@{x,y}</code>,
-<code>pair=i#{a,b}</code>, but they are not sub-arguments. They are
-simply element names in the corresponding vectors.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="validators">Validators<a class="anchor" aria-label="anchor" href="#validators"></a>
-</h2>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="va">...</span>, validate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>genome <span class="op">=</span> <span class="fu"><a href="../reference/validate.html">validate_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hg19"</span>, <span class="st">"hg38"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<colgroup>
-<col width="57%">
-<col width="42%">
-</colgroup>
-<thead><tr class="header">
-<th>Validator</th>
-<th>Checks</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>validate_enum(c("hg19","hg38"))</code></td>
-<td>allowed values</td>
-</tr>
-<tr class="even">
-<td><code>validate_range(c(1, 64))</code></td>
-<td>numeric range</td>
-</tr>
-<tr class="odd">
-<td><code>validate_pattern("^[A-Za-z_]+$")</code></td>
-<td>regular expression</td>
-</tr>
-<tr class="even">
-<td><code>validate_file(extensions = ".bam")</code></td>
-<td>file exists, readable, extension</td>
-</tr>
-<tr class="odd">
-<td><code>validate_dir(must_exist = FALSE, create = TRUE)</code></td>
-<td>directory</td>
-</tr>
-<tr class="even">
-<td><code>validate_table(required = "sample", types = c(n = "numeric"))</code></td>
-<td>table columns</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/validate.html">validate_bed()</a></code></td>
-<td>the BED format</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/validate.html">validate_genomic_regions()</a></code></td>
-<td>
-<code>chr1:1-100</code> syntax</td>
-</tr>
-<tr class="odd">
-<td><code>validate_exclude("bam")</code></td>
-<td>two options are mutually exclusive</td>
-</tr>
-<tr class="even">
-<td><code>validate_group("r2")</code></td>
-<td>a group of options are given together</td>
-</tr>
-<tr class="odd">
-<td><code>validate_dependencies("mode")</code></td>
-<td>the other option is required too</td>
-</tr>
-<tr class="even">
-<td><code>validate_one_of(c("vcf","bam"))</code></td>
-<td>at least one of them</td>
-</tr>
-<tr class="odd">
-<td>
-<code>validate_le("max")</code> /
-<code>validate_ge("min")</code>
-</td>
-<td>comparison with another option</td>
-</tr>
-<tr class="even">
-<td><code>validate_compose(validate1(), validate2())</code></td>
-<td>chain several validators for one option</td>
-</tr>
-</tbody>
-</table>
-<p>All these validation functions are actually validator generators,
-meaning these <code>validate_*()</code> functions return functions with
-a unified interface of</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span> <span class="va">...</span> <span class="op">}</span></span>
-<span><span class="co"># or </span></span>
-<span><span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span>, <span class="va">values</span><span class="op">)</span> <span class="op">{</span> <span class="va">...</span> <span class="op">}</span> <span class="co"># cross-argument validation</span></span></code></pre></div>
-<p>So a self-defined validator should implement one of these two
-interfaces where the validator returns <code>NULL</code> (or
-<code>TRUE</code>, or a length-zero vector) when the value is fine, and
-a message when it is not, e.g.:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">validate</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>size <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="kw">if</span><span class="op">(</span><span class="va">value</span> <span class="op">&lt;=</span> <span class="fl">10</span><span class="op">)</span> <span class="cn">NULL</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"'--"</span>, <span class="va">name</span>, <span class="st">"' should be &lt;= 10."</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<p>Command-line options can be optional, the behaviour of
-cross-arguments validations (<code><a href="../reference/validate.html">validate_exclude()</a></code>,
-<code><a href="../reference/validate.html">validate_pair()</a></code>, <code><a href="../reference/validate.html">validate_dependencies()</a></code>,
-<code><a href="../reference/validate.html">validate_one_of()</a></code>, <code><a href="../reference/validate.html">validate_le()</a></code> and
-<code><a href="../reference/validate.html">validate_ge()</a></code>) is explained as follows.</p>
-<p>If none of variables <code>a</code> and <code>b</code> is predefined,
-then for the validation
-<code>list(a = validate_exclude("b"))</code>,</p>
-<pre><code>a=i, b=i     --a 1 --b 1  fail
-             --a 1        `b` is mandatory
-a?=i, b?=i   --a 1 --b 1  fail
-             --a 1        pass</code></pre>
-<p>If <code>a</code> and <code>b</code> have default values,
-<code>a = 1; b = 1</code> (the same if <code>NULL</code> is assigned as
-the value),</p>
-<pre><code>a=i, b=i     --a 1 --b 1  fail
-             --a 1        pass
-a?=i, b?=i   --a 1 --b 1  fail
-             --a 1        pass</code></pre>
-<p>To summarize, the validation fails only when <code>--a</code> and
-<code>--b</code> are both specified in the command-line.</p>
-<p>If none of variables <code>a</code> and <code>b</code> is predefined,
-then for the validation <code>list(a = validate_group("b"))</code>,</p>
-<pre><code>a=i, b=i     --a 1 --b 1  pass
-             --a 1        `b` is mandatory
-             --b 1        `a` is mandatory
-a?=i, b?=i   --a 1 --b 1  pass
-             --a 1        fail
-             --b 1        fail</code></pre>
-<p>If <code>a</code> and <code>b</code> have default values,
-<code>a = 1; b = 1</code> (cannot be <code>NULL</code>),</p>
-<pre><code>a=i, b=i     --a 1 --b 1  pass
-             --a 1        pass
-             --b 1        pass
-a?=i, b?=i   --a 1 --b 1  pass
-             --a 1        pass
-             --b 1        pass</code></pre>
-<p><code><a href="../reference/validate.html">validate_group()</a></code> passes when all options in the group
-are specified in the command-line or have default values
-(non-<code>NULL</code>).</p>
-<p><code>list(a = validate_dependencies(c("b", "c"))</code> requires
-<code>b</code> and <code>c</code> are all specified if specifying
-<code>a</code>. <code>list(a = validate_one_of(c("b", "c"))</code>
-requires only one of <code>b</code> and <code>c</code> is specified when
-specifying <code>a</code>. The existance of options <code>b</code> and
-<code>c</code> can be validated based on whether they are specified in
-the command-line or have default values.</p>
-<p><code>list(a = validate_le("b"))</code> or
-<code>list(a = validate_ge("b"))</code> requires the value of
-<code>a</code> should be less or greater than the value of
-<code>b</code>. The existance of options <code>b</code> can be validated
-based on whether it is specified in the command-line or has a default
-value.</p>
-</div>
-<div class="section level2">
-<h2 id="transforms">Transforms<a class="anchor" aria-label="anchor" href="#transforms"></a>
-</h2>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect.html">argitect</a></span><span class="op">(</span><span class="va">...</span>, transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>input <span class="op">=</span> <span class="fu"><a href="../reference/transform.html">transform_glob</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<colgroup>
-<col width="52%">
-<col width="47%">
-</colgroup>
-<thead><tr class="header">
-<th>Transform</th>
-<th>Rewrites</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code><a href="../reference/transform.html">transform_glob()</a></code></td>
-<td>wildcards into a file list (e.g. <code>--file *.txt</code>)</td>
-</tr>
-<tr class="even">
-<td><code>transform_range(prefix = "chr")</code></td>
-<td>
-<code>1-3</code> into <code>1, 2, 3</code>, <code>chr1-3</code> into
-<code>chr1, chr2, chr3</code>
-</td>
-</tr>
-<tr class="odd">
-<td><code>transform_chr_sort(prefix = "chr")</code></td>
-<td>chromosomes into genomic order</td>
-</tr>
-<tr class="even">
-<td>
-<code><a href="../reference/transform.html">transform_upper()</a></code> / <code><a href="../reference/transform.html">transform_lower()</a></code>
-</td>
-<td>case</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/transform.html">transform_trim()</a></code></td>
-<td>surrounding whitespace</td>
-</tr>
-<tr class="even">
-<td><code>transform_replace("[0-9]", "")</code></td>
-<td>regular expression</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/transform.html">transform_normalize_path()</a></code></td>
-<td>absolute paths</td>
-</tr>
-<tr class="even">
-<td>
-<code><a href="../reference/transform.html">transform_sort()</a></code> / <code><a href="../reference/transform.html">transform_unique()</a></code>
-</td>
-<td>sort / deduplicate</td>
-</tr>
-<tr class="odd">
-<td><code>transform_compose(f1, f2)</code></td>
-<td>chain several transforms for one option</td>
-</tr>
-</tbody>
-</table>
-<p>Transforms run before the validators.</p>
-<p>All these transform functions are actually transformer generators,
-meaning these <code>transform_*()</code> functions return functions with
-a unified interface of</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span> </span>
-<span>    <span class="va">...</span> </span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">new_value</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>that returns the transformed value.</p>
-</div>
-<div class="section level2">
-<h2 id="directives">Directives<a class="anchor" aria-label="anchor" href="#directives"></a>
-</h2>
-<p>Every directive has the form <code>@name=file</code>.
-<code>file</code> is a path, or <code>-</code>/<code>stdin</code> and
-<code>-</code>/<code>stdout</code>.</p>
-<table class="table">
-<colgroup>
-<col width="64%">
-<col width="35%">
-</colgroup>
-<thead><tr class="header">
-<th>Directive</th>
-<th>Does</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>
-<code>@import_json=conf.json</code> (alias
-<code>@import</code>)</td>
-<td>read all parameters from JSON</td>
-</tr>
-<tr class="even">
-<td><code>@import_yaml=conf.yaml</code></td>
-<td>read all parameters from YAML</td>
-</tr>
-<tr class="odd">
-<td>
-<code>@export_json[=file]</code> (alias <code>@export</code>)</td>
-<td>write the effective parameters</td>
-</tr>
-<tr class="even">
-<td><code>@export_yaml[=file]</code></td>
-<td>write the effective parameters</td>
-</tr>
-<tr class="odd">
-<td><code>@template_nf_core[=file]</code></td>
-<td>nf-core <code>nextflow_schema.json</code>
-</td>
-</tr>
-<tr class="even">
-<td><code>@template_galaxy[=file]</code></td>
-<td>Galaxy tool wrapper</td>
-</tr>
-<tr class="odd">
-<td><code>@template_snakemake[=file]</code></td>
-<td>Snakemake rule</td>
-</tr>
-<tr class="even">
-<td><code>@template_nextflow[=file]</code></td>
-<td>Nextflow process</td>
-</tr>
-<tr class="odd">
-<td><code>@template_cwl[=file]</code></td>
-<td>Common Workflow Language tool</td>
-</tr>
-<tr class="even">
-<td><code>@wrapper[=file]</code></td>
-<td>shell wrapper script</td>
-</tr>
-<tr class="odd">
-<td>
-<code>@show_directives</code> (alias <code>@show</code>)</td>
-<td>list the directives</td>
-</tr>
-<tr class="even">
-<td><code>@env[=prefix]</code></td>
-<td>read parameters from the environment</td>
-</tr>
-</tbody>
-</table>
-<p>An import needs a file. The export, template and wrapper directives
-print to the terminal when no file is given.</p>
-</div>
-<div class="section level2">
-<h2 id="configuration-files">Configuration files<a class="anchor" aria-label="anchor" href="#configuration-files"></a>
-</h2>
-<p><code>@import_json</code> and <code>@import_yaml</code> read option
-settings from a JSON or a YAML file.</p>
-<pre><code>~\&gt; Rscript foo.R @import_json=conf.json </code></pre>
-<p>All the option configurations can be exported via
-<code>@export_json</code> and <code>@export_yaml</code> directives.</p>
-<pre><code>~\&gt; Rscript foo.R @export=params.json</code></pre>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>Specification</th>
-<th>JSON</th>
-<th>YAML</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>arg=i</code></td>
-<td><code>{"arg": 1}</code></td>
-<td><code>arg: 1</code></td>
-</tr>
-<tr class="even">
-<td><code>arg=i@</code></td>
-<td><code>{"arg": [1, 2]}</code></td>
-<td><code>arg: [1, 2]</code></td>
-</tr>
-<tr class="odd">
-<td><code>arg=i@{x,y}</code></td>
-<td><code>{"arg": {"x": 1, "y": 2}}</code></td>
-<td><code>arg: {x: 1, "y": 2}</code></td>
-</tr>
-<tr class="even">
-<td><code>arg=i%</code></td>
-<td><code>{"arg": {"x": 1, "y": 2}}</code></td>
-<td><code>arg: {x: 1, "y": 2}</code></td>
-</tr>
-<tr class="odd">
-<td><code>arg=i%{x=@,y!}</code></td>
-<td><code>{"arg": {"x": [1, 2], "y": true}}</code></td>
-<td><code>arg: {x: [1, 2], "y": true}</code></td>
-</tr>
-<tr class="even">
-<td><code>arg=i%{x=#{},y=s}</code></td>
-<td><code>{"arg": {"x": [1, 2], "y": "a"}}</code></td>
-<td><code>arg: {x: [1, 2], "y": "a"}</code></td>
-</tr>
-<tr class="odd">
-<td><code>arg=i#{}</code></td>
-<td><code>{"arg": [1, 2]}</code></td>
-<td><code>arg: [1, 2]</code></td>
-</tr>
-<tr class="even">
-<td><code>verbose!</code></td>
-<td><code>{"verbose": true}</code></td>
-<td><code>verbose: true</code></td>
-</tr>
-<tr class="odd">
-<td><code>verbose+</code></td>
-<td><code>{"verbose": 2}</code></td>
-<td><code>verbose: 2</code></td>
-</tr>
-</tbody>
-</table>
-<p>In YAML, quote <code>y</code>, <code>Y</code>, <code>yes</code>,
-<code>no</code>, <code>on</code> and <code>off</code>, which YAML 1.1
-reads as logical values (a chromosome named <code>Y</code> is a common
-case).</p>
-</div>
-<div class="section level2">
-<h2 id="environment-variables">Environment variables<a class="anchor" aria-label="anchor" href="#environment-variables"></a>
-</h2>
-<div class="sourceCode" id="cb27"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="ex">~\&gt;</span> export ARGITECT_THREADS=8 ARGITECT_TAG=a,b,c ARGITECT_VERBOSE=yes ARGITECT_ARG=<span class="st">"foo=1,2 bar=a,b"</span></span>
-<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a><span class="ex">~\&gt;</span> Rscript foo.R @env</span></code></pre></div>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>Specification</th>
-<th>ENV</th>
-<th></th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>arg=i</code></td>
-<td><code>ARGITECT_ARG=1</code></td>
-<td></td>
-</tr>
-<tr class="even">
-<td><code>arg=i@</code></td>
-<td>
-<code>ARGITECT_ARG=1,2</code><br><code>ARGITECT_ARG=1 2</code>
-</td>
-<td></td>
-</tr>
-<tr class="odd">
-<td><code>arg=i@{x,y}</code></td>
-<td>
-<code>ARGITECT_ARG="x=1 y=2"</code><br><code>ARGITECT_ARG="x=1;y=2"</code>
-</td>
-<td></td>
-</tr>
-<tr class="even">
-<td><code>arg=i%</code></td>
-<td><code>ARGITECT_ARG="x=1 y=2"</code></td>
-<td></td>
-</tr>
-<tr class="odd">
-<td><code>arg=i%{x=@,y!}</code></td>
-<td><code>ARGITECT_ARG="x=1,2 y=yes"</code></td>
-<td></td>
-</tr>
-<tr class="even">
-<td><code>arg=i%{x=#{},y=s}</code></td>
-<td>
-<code>ARGITECT_ARG="x=1,2 y=a"</code><br><code>ARGITECT_ARG="1,2 y=a"</code>
-</td>
-<td></td>
-</tr>
-<tr class="odd">
-<td><code>arg=i#{}</code></td>
-<td>
-<code>ARGITECT_ARG="1,2"</code><br><code>ARGITECT_ARG="1 2"</code>
-</td>
-<td></td>
-</tr>
-<tr class="even">
-<td><code>verbose!</code></td>
-<td>
-<code>ARGITECT_ARG=yes</code><br><code>ARGITECT_ARG=true</code>
-</td>
-<td></td>
-</tr>
-<tr class="odd">
-<td><code>verbose+</code></td>
-<td><code>ARGITECT_ARG=2</code></td>
-<td></td>
-</tr>
-</tbody>
-</table>
-<p>The prefix is <code>argitect_options("env_prefix")</code> (default
-<code>"ARGITECT_"</code>) and can be set per call with
-<code>@env=MYAPP_</code>. The lookup ignores the case.</p>
-<p>For both configuration files and systme environment variables,
-individual options can still be specified and have the highest
-priority.</p>
-<pre><code>~\&gt; Rscript foo.R --threads 2 @import_json=conf.json 
-~\&gt; Rscript foo.R --threads 2 @env </code></pre>
-<p><code>@import_*</code> and <code>@env</code> can not be used
-simultaneously.</p>
 </div>
 <div class="section level2">
 <h2 id="global-options">Global options<a class="anchor" aria-label="anchor" href="#global-options"></a>
 </h2>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb96"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/argitect_options.html">argitect_options</a></span><span class="op">(</span><span class="st">"help_width"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">45</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
@@ -1031,6 +1176,10 @@ simultaneously.</p>
 </tr>
 </tbody>
 </table>
+</div>
+<div class="section level2">
+<h2 id="whats-next">What’s next<a class="anchor" aria-label="anchor" href="#whats-next"></a>
+</h2>
 <p><br><br><br><br><br><br></p>
 <script>
 var elements = document.getElementsByTagName("pre");

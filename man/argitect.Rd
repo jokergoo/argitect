@@ -14,6 +14,7 @@ argitect(
   help_style = argitect_options("help_style"),
   help_width = argitect_options("help_width"),
   value_sep = argitect_options("value_sep"),
+  default = list(),
   validate = list(),
   transform = list(),
   deprecated = list()
@@ -22,7 +23,7 @@ argitect(
 \arguments{
 \item{...}{Argument specifications. They can be given as
 specification-description pairs, or a single
-text template. See Details and vignettes.}
+text template.}
 
 \item{help_head}{Head of the help message shown by \code{--help}.}
 
@@ -32,9 +33,7 @@ text template. See Details and vignettes.}
 values are exported. A list is also accepted and coerced to an
 environment.}
 
-\item{argv_str}{A string containing command-line arguments. It is split on
-whitespace, and single or double quotes group a value that contains spaces
-(\verb{--input 'my file.txt'}). Only for testing purposes.}
+\item{argv_str}{A string containing command-line arguments. Only for testing purposes.}
 
 \item{explain}{If \code{TRUE}, print an explanation of each argument
 specification (its format and simple examples) and return without
@@ -55,6 +54,8 @@ constraints. In a shell, \verb{;}, \code{|}, and whitespace are
 metacharacters, so a value that uses one of them as the separator has to be
 quoted, e.g. \verb{--arg tag=a,b 'count=1;2;3'}.}
 
+\item{default}{A named list of default values.}
+
 \item{validate}{A named list of validator functions, one per argument, used
 to check the validity of a value (allowed values, existing files, mutual
 exclusion, ...). See the vignette \strong{"Validate and transform option values"}
@@ -66,7 +67,7 @@ wildcard expanded to a file list). See the vignette \strong{"Validate and transf
 option values"} for details.}
 
 \item{deprecated}{A named list of deprecated option names, in the form
-\code{list(old = "new")}. Only the new option is declared in the specification;
+\code{c(old = "new")}. Only the new option is declared in the specification,
 the old name shares it. When \code{old} is given on the command line, a warning
 is emitted and the value is taken as \code{new}. The old name is not shown in
 the help message and never exported as a variable.}
@@ -82,58 +83,7 @@ of the Perl module \code{Getopt::Long} without any external dependency, and
 additionally supports many new features.
 }
 \details{
-There are two kinds of arguments. A \emph{switch} takes no value and is declared by
-its names followed by a marker: \code{!} makes it a logical switch (negatable with
-\code{--no-verbose}), \verb{?} is the same as \code{!}, and \code{+} makes it a counting switch
-(\code{-vvv} gives 3, \code{--no-verbose} resets it to 0). An option that takes a value
-is declared as \code{names?mode[type]}: the markers \code{!}, \verb{?} and \code{+} are written
-with the names, on the left of the value part, so \verb{?} makes the option
-optional and \code{+} makes it counting. The value part consists of an optional
-\emph{mode} (\code{i} integer, \code{f} numeric, \code{s} character, \code{l} logical) and an optional
-\emph{type} (\code{$} scalar, \verb{#} positional, \code{@} vector, \verb{\%} hash), optionally followed
-by a bracketed range or sub-argument list. The \code{i} mode also accepts extended
-integer notation: \verb{0x}/\verb{0X} hexadecimal, \verb{0b}/\verb{0B} binary, \code{0}/\verb{0o}/\verb{0O}
-octal (e.g. \code{0123}), and decimal. Both numeric modes (\code{i} and \code{f}) accept
-\code{Inf} and \code{-Inf} (in any case) as an unbounded limit; such a value is stored
-as a double, so e.g. a maximum count can be set to \code{Inf} while other values
-stay integers. A token such as \code{-Inf} is read as a value where a value is
-expected, i.e. after an option that takes a value or for a positional
-argument with a numeric mode, so \code{--x -Inf} and \verb{--tag a -Inf} give the
-value \code{-Inf}; at the position of a new option it is an option name, or a
-bundle of one-letter names such as \code{-I -n -f}, so a bare \code{-Inf} is reported
-as an unknown option.
-
-Examples are:
-\itemize{
-\item \code{"number=i"}: a single integer scalar.
-\item \code{"name=s"}: a single character scalar.
-\item \code{"length|size=i"}: an integer scalar with two names.
-\item \code{"tag=i@"}: an integer vector.
-\item \code{"tag=i@{2,}"}: an integer vector with at least two elements.
-\item \code{"param=s\%"}: name=value pairs with character values.
-\item \code{"input=s#"}: one positional argument.
-\item \code{"files=s#{}"}: one or more positional arguments.
-\item \code{"verbose!"}: a logical option, negatable with \code{--no-verbose}.
-\item \code{"verbose|v+"}: a counting option, \code{-vvv} gives 3.
-\item \code{"vcf?=s"}: an optional character scalar.
-}
-
-If a variable with the first name already exists in \code{envir} (and is not a
-function), it is used as the default value and the option becomes optional;
-the value is type checked against the specification. This looks at the R
-calling environment (the \code{envir} argument), not at the operating-system
-environment variables, which are only read when the \verb{@env} directive is given.
-The \verb{?} marker only says that the option does not have to be given: an existing variable is
-still used as the default, and when there is neither a variable nor a value
-on the command line the variable is \code{NULL}.
-Logical options always default to \code{FALSE} if it is not pre-set.
-\subsection{help and version}{
-
-\code{--help} and \code{--version} are added automatically. Defining \code{help} or
-\code{version} in the specification replaces the generated one. \code{--version}
-prints the version of the script (the \code{version} variable in \code{envir}, then
-\code{VERSION}) followed by the version of R it runs on.
-}
+See the main vignette "Parsing command-line arguments with argitect" for more details.
 }
 \examples{
 argitect(

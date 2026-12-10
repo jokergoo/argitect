@@ -32,7 +32,6 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="articles/argitect.html">Introduction</a></li>
-<li class="nav-item"><a class="nav-link" href="articles/cheatsheet.html">Cheatsheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -117,93 +116,6 @@ parameters and integrating into workflow frameworks.</code></pre>
 <p>Parsed values are exported as R variables in the calling environment.</p>
 </div>
 <div class="section level2">
-<h2 id="specification-language">Specification language<a class="anchor" aria-label="anchor" href="#specification-language"></a>
-</h2>
-<p>A switch takes no value and is written <code>name[|alias...][marker]</code>, where the marker is <code>!</code> (or <code>?</code>) for a logical switch and <code>+</code> for a counting one. An option that takes a value is written <code>name[|alias...][marker]=spec</code>: the markers belong to the names, so an optional option is <code>vcf?=s</code>. The value part <code>spec</code> is an optional <strong>mode</strong> and an optional <strong>type</strong>, optionally followed by a bracketed range or sub-argument list.</p>
-<ul>
-<li>modes: <code>i</code> integer, <code>f</code> numeric, <code>s</code> character, <code>l</code> logical</li>
-<li>types: <code>$</code> scalar (the default), <code>#</code> positional, <code>@</code> vector, <code>%</code> hash (list)</li>
-<li>ranges and keys: <code>{n}</code> exactly <code>n</code> values, <code>{lo,hi}</code> between <code>lo</code> and <code>hi</code>, <code>{lo,}</code> at least <code>lo</code>, <code>{,hi}</code> at most <code>hi</code>, and <code>{a,b,c}</code> a fixed set of names (a named vector for <code>@</code>, typed sub-arguments for <code>%</code> and <code>#</code>)</li>
-<li>markers, written with the names: <code>?</code> optional (the value is <code>NULL</code> when it is omitted), <code>+</code> counting (<code>-vv</code> is 2, <code>--verbose 2</code> and <code>-v2</code> are also 2, <code>-v0</code> and <code>--no-verbose</code> are 0), <code>!</code> logical and negatable with <code>--no-verbose</code>
-</li>
-</ul>
-<table class="table">
-<thead><tr>
-<th>Spec</th>
-<th>Meaning</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code>number=i</code></td>
-<td>single integer scalar</td>
-</tr>
-<tr>
-<td><code>name=s</code></td>
-<td>single character scalar</td>
-</tr>
-<tr>
-<td><code>length|size=i</code></td>
-<td>integer scalar with two option names</td>
-</tr>
-<tr>
-<td><code>vcf?=s</code></td>
-<td>optional character scalar (<code>NULL</code> when omitted)</td>
-</tr>
-<tr>
-<td><code>tag=i@</code></td>
-<td>integer vector</td>
-</tr>
-<tr>
-<td><code>tag=i@{2,4}</code></td>
-<td>integer vector with 2 to 4 elements</td>
-</tr>
-<tr>
-<td><code>tag=i@{,4}</code></td>
-<td>integer vector with at most 4 elements</td>
-</tr>
-<tr>
-<td><code>tag=i@{3,}</code></td>
-<td>integer vector with at least 3 elements</td>
-</tr>
-<tr>
-<td><code>coord=i@{x,y}</code></td>
-<td>integer vector with the fixed names <code>x</code> and <code>y</code>
-</td>
-</tr>
-<tr>
-<td><code>param=s%</code></td>
-<td>name=value pairs with character values</td>
-</tr>
-<tr>
-<td><code>arg=i%{foo, bar=f}</code></td>
-<td>hash with typed sub-arguments</td>
-</tr>
-<tr>
-<td><code>input=s#</code></td>
-<td>one positional argument</td>
-</tr>
-<tr>
-<td><code>files=s#{}</code></td>
-<td>one or more positional arguments</td>
-</tr>
-<tr>
-<td><code>pair=i#{a,b}</code></td>
-<td>two positional arguments bound to <code>a</code> and <code>b</code>
-</td>
-</tr>
-<tr>
-<td><code>verbose!</code></td>
-<td>logical, negatable with <code>--no-verbose</code>
-</td>
-</tr>
-<tr>
-<td><code>verbose|v+</code></td>
-<td>counting: <code>-v</code> is 1, <code>-vvv</code> is 3, <code>-v0</code> is 0</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level2">
 <h2 id="sub-commands">Sub-commands<a class="anchor" aria-label="anchor" href="#sub-commands"></a>
 </h2>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -211,7 +123,7 @@ parameters and integrating into workflow frameworks.</code></pre>
 <span>    <span class="st">"cmd1.R"</span>, <span class="st">"First command."</span>,</span>
 <span>    <span class="st">"cmd2.R"</span>, <span class="st">"Second command."</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Run from the command line:</p>
+<p>Run from the command-line:</p>
 <pre><code>Rscript main.R cmd1 ...</code></pre>
 </div>
 <div class="section level2">

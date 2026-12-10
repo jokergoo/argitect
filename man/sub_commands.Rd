@@ -4,7 +4,15 @@
 \alias{sub_commands}
 \title{Setting sub commands}
 \usage{
-sub_commands(..., help_head = NULL, help_foot = NULL, argv_str = NULL)
+sub_commands(
+  ...,
+  help_head = NULL,
+  help_foot = NULL,
+  argv_str = NULL,
+  options = NULL,
+  before = NULL,
+  after = NULL
+)
 }
 \arguments{
 \item{...}{Specification of commands.}
@@ -15,6 +23,17 @@ sub_commands(..., help_head = NULL, help_foot = NULL, argv_str = NULL)
 
 \item{argv_str}{A string containing command-line arguments. Only for
 testing purposes.}
+
+\item{options}{Options of the parent script, as a vector of
+specification/description pairs like the specification of \code{\link[=argitect]{argitect()}},
+Only scalar options are allowed (\code{name=s}, \code{name=i}, \code{name=f}, \verb{name!}, ...).}
+
+\item{before}{A function of one argument, called with the values of the
+parent options just before the sub-script is run, which is the place to set
+up the environment (\code{setwd()}, \code{Sys.setenv()}, \code{options()}, ...).}
+
+\item{after}{A function of one argument, called with the values of the parent
+options after the sub-script has finished (also when it fails).}
 }
 \value{
 Invisible \code{NULL}.
@@ -25,16 +44,7 @@ argument. The remaining command-line arguments are passed to the selected
 script.
 }
 \details{
-The specification can be one of the following:
-\enumerate{
-\item A vector with length a multiple of two: \verb{(script path, description, ...)}.
-\item A vector with length a multiple of three:
-\verb{(command, script path, description, ...)}.
-\item A single string template where commands are marked by the template tag
-(default \verb{<CODE>}).
-}
-
-For more details, please refer to the vignette.
+See vignette "Dispatching to sub-commands" for details.
 }
 \examples{
 d = tempfile("argitect_sub_")

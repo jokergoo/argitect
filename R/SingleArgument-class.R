@@ -1,7 +1,5 @@
 
-# ============================================================
 # A single argument (option) — specification, parsing, validation, help
-# ============================================================
 
 ALL_MODES = c("i", "f", "s", "l")
 ALL_TYPES = c("$", "#", "@", "%")
@@ -152,13 +150,56 @@ SingleArgument$methods(
 # `name` is optional and is used to make conversion errors point at the argument
 # expand "1-10", "10-1" and "01-10" in a character vector into a sequence of
 # numbers; the elements that are not a range are kept as they are
+# "1-10", "1..10", "1:10" and also with spaces around the hyphen ("-1 - 3",
+# "4 - -1"); both ends may be negative and a range may run downwards
+# the range separator is "-" ("1-4", "-3 - -1") or two or more dots ("1..4",
+# "-3..-1", which avoids the ambiguity of "−3--1" when both ends are negative)
+NUM_RANGE_RX = paste0("^[[:space:]]*([+-]?[0-9]+)",
+                      "(?:[[:space:]]*(?:\\.\\.+|-|:)[[:space:]]*)",
+                      "([+-]?[0-9]+)[[:space:]]*$")
+NUM_RANGE_RX_STRICT = "^[+-]?[0-9]+(-[+-]?[0-9]+|\\.\\.[+-]?[0-9]+|:[+-]?[0-9]+)$"
+
+# one item: a range is expanded, a plain number is kept
+expand_numeric_item = function(v) {
+    if(grepl(NUM_RANGE_RX, v)) {
+        ab = regmatches(v, regexec(NUM_RANGE_RX, v))[[1]]
+        return(seq.int(as.integer(ab[2]), as.integer(ab[3])))
+    }
+    as.numeric(trimws(v))
+}
+
+# a value may hold several items separated by spaces ("-1-3 6 10-8"),
+# as happens in one quoted command-line token, in an environment variable or in
+# a configuration file
 expand_numeric_range = function(x) {
-    hit = grepl("^[0-9]+-[0-9]+$", x)
-    if(!any(hit)) return(x)
+    hit = grepl(NUM_RANGE_RX, x)
+    split_it = !hit & grepl("[[:space:]]", trimws(x))
+    if(!any(hit | split_it)) return(x)
     out = as.list(x)
-    for(k in which(hit)) {
-        ab = strsplit(x[k], "-", fixed = TRUE)[[1]]
-        out[[k]] = seq.int(as.integer(ab[1]), as.integer(ab[2]))
+    for(k in seq_along(x)) {
+        if(hit[k]) {
+            out[[k]] = expand_numeric_item(x[k])
+        } else if(split_it[k]) {
+            parts = strsplit(trimws(x[k]), "[[:space:]]+")[[1]]
+            # a lone "-" belongs to its neighbours, so that "-1 - 3" in a list of
+            # items is read as one range
+            if(any(parts == "-")) {
+                merged = character(0)
+                j = 1L
+                while(j <= length(parts)) {
+                    if(j + 2 <= length(parts) && parts[j + 1] == "-") {
+                        merged = c(merged, paste0(parts[j], "-", parts[j + 2]))
+                        j = j + 3L
+                    } else {
+                        merged = c(merged, parts[j])
+                        j = j + 1L
+                    }
+                }
+                parts = merged
+            }
+            ok = all(grepl(NUM_RANGE_RX, parts) | grepl("^[+-]?[0-9]+([.][0-9]+)?$", parts))
+            if(ok) out[[k]] = unlist(lapply(parts, expand_numeric_item), use.names = FALSE)
+        }
     }
     unlist(out, use.names = TRUE)
 }
@@ -306,9 +347,7 @@ SingleArgument$methods(
 )
 
 
-# ============================================================
 # Specification grammar
-# ============================================================
 
 # Parse one argument specification string, e.g. "number=i@{2,4}" or "verbose!"
 parse_spec = function(spec) {
@@ -564,6 +603,13 @@ parse_typed = function(tail, arg_mode, spec, allow_hash = TRUE) {
         res$arg_range = parse_range(inner, ch, spec)
         if(isTRUE(attr(res$arg_range, "open")) && is.na(arg_mode)) {
             stop_wrap("A trailing comma is not allowed when the mode is not determined. In: ", spec)
+        }
+        # a positional argument is filled with bare values, which have no name,
+        # so an open key set ("#{a,b,}") makes no sense there
+        if(ch == "#" && is.character(res$arg_range) &&
+           isTRUE(attr(res$arg_range, "open"))) {
+            stop_wrap("An open key set ('{a, b,}') is not allowed for a positional ",
+                      "argument, since its values have no name. In: ", spec)
         }
     } else if(ch == "%") {
         if(is.na(arg_mode) && gsub("\\s+", "", inner) == "") {

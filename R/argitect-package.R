@@ -1,7 +1,5 @@
 
-# ============================================================
 # Package-level documentation
-# ============================================================
 
 #' argitect: Native Command-Line Argument Parsing with Rich Help Messages
 #'

@@ -1,7 +1,5 @@
 
-# ============================================================
 # Global options for argitect()
-# ============================================================
 
 # internal context: the environment where "{{ ... }}" chunks in templates and
 # descriptions are evaluated. argitect() and sub_commands() set it to their
@@ -37,7 +35,8 @@
 #'
 #'   For example `argitect_options("config" = c("ignore_case", "no_bundling"))`.
 #' - `template_tag` The tag identifying specifications in a template, in the
-#'   format "`left_tag CODE right_tag`" (default `"<CODE>"`).
+#'   format "`left_tag CODE right_tag`" (default `"<CODE>"`). Any pair of
+#'   delimiters works, e.g. `"[CODE]"` or `"<<CODE>>"`.
 #' - `help_style` The style of the help message: `"one-column"` or
 #'   `"two-column"`.
 #' - `help_width` The width of the help message, as a vector of one or two
@@ -57,9 +56,7 @@
 #'   (default `"ARGITECT_"`), e.g. an argument `min_count` is read from
 #'   `ARGITECT_MIN_COUNT`. The lookup is case-insensitive.
 #' - `end_of_options` The token that terminates the parsing (default `"--"`).
-#'   Everything after it is left to the script. Set it to `""` to disable the
-#'   terminator, or to another string (e.g. `"END"`) to use a different one,
-#'   then the conventional `--` then becomes an ordinary (invalid) option name.
+#'   In [`sub_commands()`], arguments after `"--"` are sent to the parent script.
 #'
 #' `argitect_options(...)` should be put before calling [`argitect()`] or [`sub_commands()`].
 #'
@@ -135,9 +132,7 @@ argitect_options = setGlobalOptions(
 argitect.options = argitect_options
 
 
-# ============================================================
 # Script-name helpers
-# ============================================================
 
 #' File or directory name of the current script
 #'
