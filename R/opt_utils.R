@@ -1,5 +1,7 @@
 
+# ============================================================
 # Text helpers (cli-backed colors, glue-backed descriptions)
+# ============================================================
 
 red    = function(...) col_red(paste0(...))
 green  = function(...) col_green(paste0(...))
@@ -69,16 +71,16 @@ glue_env = function(caller = NULL) {
 }
 
 
+# the message of an error or a warning is kept on one line, so that it can be
+# matched by a test and copied without the line breaks that depend on the
+# terminal width (a long file path used to change where the message was split)
 stop_wrap = function (...) {
-    x = paste0(...)
-    x = paste(strwrap(x), collapse = "\n")
-    stop(x, call. = FALSE)
+    stop(paste0(...), call. = FALSE)
 }
 
+# one line as well, for the same reason
 warning_wrap = function (...) {
-    x = paste0(...)
-    x = paste(strwrap(x), collapse = "\n")
-    warning(yellow(x), call. = FALSE)
+    warning(yellow(paste0(...)), call. = FALSE)
 }
 
 message_wrap = function (...) {
