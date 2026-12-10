@@ -2,6 +2,7 @@
 
 [![R-CMD-check](https://github.com/jokergoo/argitect/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jokergoo/argitect/actions/workflows/R-CMD-check.yaml)
 
+
 "argitect" is a phonetic approximation of "architect".
 
 

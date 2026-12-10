@@ -26,7 +26,21 @@ testing purposes.}
 
 \item{options}{Options of the parent script, as a vector of
 specification/description pairs like the specification of \code{\link[=argitect]{argitect()}},
-Only scalar options are allowed (\code{name=s}, \code{name=i}, \code{name=f}, \verb{name!}, ...).}
+e.g. \code{c("config=s?", "Configuration file.", "verbose!", "Print messages.")}.
+In a help template an option may be declared as \verb{<.opt config=s?>}
+followed by its description, and then \code{options} can be left out; an option
+declared in both places is not duplicated.
+Only scalar options are allowed (\code{name=s}, \code{name=i}, \code{name=f}, \verb{name!}, ...),
+so that the position of the sub-command on the command line is unambiguous:
+the parent options are everything before the first token that is not one of
+them; \code{--help} and \code{--version} are always among them, so the parent help
+always has an \code{Options} section. They may be given either before the command
+(\verb{main.R --config c.yml run --x 1}) or, after the terminator, at the end of
+the command line (\verb{main.R run --x 1 -- --config c.yml}); everything from the
+terminator on belongs to the master script. Their values are exported to
+the calling environment and passed to \code{before} and \code{after}. The parent help
+shows them in the style of \code{argitect_options("help_style")}, like the help
+of a sub-script, and the usage line shows both positions.}
 
 \item{before}{A function of one argument, called with the values of the
 parent options just before the sub-script is run, which is the place to set
@@ -44,7 +58,77 @@ argument. The remaining command-line arguments are passed to the selected
 script.
 }
 \details{
-See vignette "Dispatching to sub-commands" for details.
+\subsection{Options of the parent script}{
+
+A script that only dispatches sub-commands often needs a few options of its
+own, e.g. to configure the environment of the sub-scripts. They are given by
+\code{options}, which are parsed from the tokens \strong{before} the sub-command:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{sub_commands(
+    "run.R",  "Run the analysis.",
+    "plot.R", "Draw the plots.",
+    options = c("config=s?", "Configuration file.", "verbose!", "Print messages."),
+    before = function(values) \{
+        if(!is.null(values$config)) Sys.setenv(PIPELINE_CONFIG = values$config)
+        if(isTRUE(values$verbose)) options(argitect.verbose = TRUE)
+    \}
+)
+}\if{html}{\out{</div>}}
+
+\verb{Rscript main.R --config conf.yml --verbose run --in a.txt} then gives the
+sub-script \code{run.R} the arguments \verb{--in a.txt}, while the parent script sees
+\code{config = "conf.yml"} and \code{verbose = TRUE}. The same options may be put at the
+end of the command line instead, after \verb{--}:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{Rscript main.R run --in a.txt -- --config conf.yml --verbose
+}\if{html}{\out{</div>}}
+
+which is convenient when the sub-script has many arguments. Since \code{--help} and
+\code{--version} are always there, the usage line always reads
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{Usage: Rscript main.R [options] [command] [options for commands]
+       Rscript main.R [command] [options for commands] [-- [options]]
+}\if{html}{\out{</div>}}
+
+and the \code{Options} section of the help message always lists the two of them
+(\code{-h} and \code{-v}), after the options given by \code{options}. The short names are
+given explicitly (\code{"help|h"} and \code{"version|v"}), so \code{-h} and \code{-v} always mean
+help and version, whatever the other options are called; an option such as
+\code{"verbose+"} therefore gets no short name of its own, and is counted with
+\code{--verbose --verbose} (or \code{--verbose=3}, or \code{-q3} with
+\code{"verbose|q+"}). Since the sub-script is sourced in
+the same session, whatever \code{before()} sets up (working directory, environment
+variables, options) is visible to it.
+}
+
+\subsection{Where the sub-scripts are looked up}{
+
+A relative path of a sub-script is first resolved against the working
+directory. When it does not exist there, it is looked up next to the main
+script, so that \verb{Rscript path/to/main.R} and the wrapper written by
+\verb{@wrapper} work from any directory. The wrapper itself calls the main script
+with the path it was given on the command line (not an absolute one).
+
+The specification can be one of the following:
+\enumerate{
+\item A vector with length a multiple of two: \verb{(script path, description, ...)}.
+\item A vector with length a multiple of three:
+\verb{(command, script path, description, ...)}.
+\item A single string template where commands are marked by the template tag
+(default \verb{<CODE>}, see \code{argitect_options("template_tag")}), e.g.
+\verb{<cmd=cmd1.R>  Description of cmd1.}, or explicitly as
+\verb{<.sub cmd=cmd1.R>} (both are equivalent), and an option of the parent
+script as \verb{<.opt config=s?>} followed by its description, which also
+declares it, so that \code{options} can be omitted. An option
+of the parent script (given by \code{options}) is marked as \verb{<.opt config=s?>}
+— the dot tells the option markers apart from the command markers, since
+both are written as \verb{<...>}, and the text after the marker is its
+description. \verb{<.options>} on a line of its own is replaced by the whole
+option block, in the style of \code{argitect_options("help_style")}.
+}
+
+For more details, please refer to the vignette.
+}
 }
 \examples{
 d = tempfile("argitect_sub_")

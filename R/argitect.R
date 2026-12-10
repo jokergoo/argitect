@@ -1,5 +1,7 @@
 
+# ============================================================
 # argitect(): main entry point
+# ============================================================
 
 #' Parse command-line arguments
 #'
@@ -9,13 +11,18 @@
 #'
 #' @param ... Argument specifications. They can be given as
 #'   specification-description pairs, or a single
-#'   text template. 
+#'   text template. In a template an argument is marked as `<arg=i>` (the
+#'   default) or explicitly as `<.opt arg=i>`; both are equivalent. The
+#'   delimiters come from `argitect_options("template_tag")`. See Details and
+#'   vignettes.
 #' @param help_head Head of the help message shown by `--help`.
 #' @param help_foot Foot of the help message shown by `--help`.
 #' @param envir Environment where default values are looked up and parsed
 #'   values are exported. A list is also accepted and coerced to an
 #'   environment.
-#' @param argv_str A string containing command-line arguments. Only for testing purposes.
+#' @param argv_str A string containing command-line arguments. It is split on
+#'   whitespace, and single or double quotes group a value that contains spaces
+#'   (`--input 'my file.txt'`). Only for testing purposes.
 #' @param explain If `TRUE`, print an explanation of each argument
 #'   specification (its format and simple examples) and return without
 #'   parsing any command-line arguments.
@@ -28,9 +35,16 @@
 #'   reformat a parsed value before it is validated and exported (for example a
 #'   wildcard expanded to a file list). See the vignette **"Validate and transform 
 #'   option values"** for details.
-#' @param default A named list of default values.
+#' @param default A named list of default values, in addition to the variables
+#'   of `envir`. A plain value is put into `envir` as if the variable had been
+#'   defined before the call (`list(genome = "hg19")` is the same as
+#'   `genome = "hg19"` in the calling environment), while a function is called with the effective
+#'   values of all arguments (a named list, as for a validator) and its result
+#'   becomes the value when the argument is not given on the command line, which
+#'   makes a default depend on another option. Options with a function get no
+#'   static default, so the help message labels them `[optional]`.
 #' @param deprecated A named list of deprecated option names, in the form
-#'   `c(old = "new")`. Only the new option is declared in the specification,
+#'   `list(old = "new")`. Only the new option is declared in the specification;
 #'   the old name shares it. When `old` is given on the command line, a warning
 #'   is emitted and the value is taken as `new`. The old name is not shown in
 #'   the help message and never exported as a variable.
@@ -47,8 +61,118 @@
 #'   quoted, e.g. `--arg tag=a,b 'count=1;2;3'`.
 #'
 #' @details
+#' There are two kinds of arguments. A *switch* takes no value and is declared by
+#' its names followed by a marker: `!` makes it a logical switch (negatable with
+#' `--no-verbose`), `?` is the same as `!`, and `+` makes it a counting switch
+#' (`-vvv` gives 3, `--no-verbose` resets it to 0). An option that takes a value
+#' is declared as `names?mode[type]`: the markers `!`, `?` and `+` are written
+#' with the names, on the left of the value part, so `?` makes the option
+#' optional and `+` makes it counting. The value part consists of an optional
+#' *mode* (`i` integer, `f` numeric, `s` character, `l` logical) and an optional
+#' *type* (`$` scalar, `#` positional, `@` vector, `%` hash), optionally followed
+#' by a bracketed range or sub-argument list. The `i` mode also accepts extended
+#' integer notation: `0x`/`0X` hexadecimal, `0b`/`0B` binary, `0`/`0o`/`0O`
+#' octal (e.g. `0123`), and decimal. A vector or a positional argument of a
+#' numeric mode also expands a range: `--tag 1-3` gives `1, 2, 3`, `--tag -1-3`
+#' gives `-1, 0, 1, 2, 3`, `--tag -1--3` gives `-1, -2, -3` and `--tag 5--2`
+#' gives `5, 4, ..., -2` (both ends may be negative, and a range may run
+#' downwards). Spaces around the hyphen are allowed as well, so `"-1 - 3"` and
+#' `"4 - -1"` mean the same as `-1-3` and `4--1`, and one quoted value (or one
+#' environment variable / configuration entry) may hold several items separated
+#' by spaces: `--foo '-1-3 6 10-8'` gives `-1:3, 6, 10:8`. A range may also be
+#' written with two or more dots, `1..4` or `-3..-1`, which is easier to read
+#' than `-3--1` when both ends are negative (a single dot is not a range, so
+#' `1.5` stays a number), or with a colon, `1:4` or `-3:-1`. Both numeric modes (`i` and `f`) accept
+#' `Inf` and `-Inf` (in any case) as an unbounded limit; such a value is stored
+#' as a double, so e.g. a maximum count can be set to `Inf` while other values
+#' stay integers. A token such as `-Inf` is read as a value where a value is
+#' expected, i.e. after an option that takes a value or for a positional
+#' argument with a numeric mode, so `--x -Inf` and `--tag a -Inf` give the
+#' value `-Inf`; at the position of a new option it is an option name, or a
+#' bundle of one-letter names such as `-I -n -f`, so a bare `-Inf` is reported
+#' as an unknown option.
+#'
+#' Examples are:
+#'
+#' - `"number=i"`: a single integer scalar.
+#' - `"name=s"`: a single character scalar.
+#' - `"length|size=i"`: an integer scalar with two names.
+#' - `"tag=i@"`: an integer vector.
+#' - `"tag=i@{2,}"`: an integer vector with at least two elements.
+#' - `"param=s%"`: name=value pairs with character values.
+#' - `"input=s#"`: one positional argument.
+#' - `"files=s#{}"`: one or more positional arguments.
+#' - `"coord=i#{x,y}"`: two positional values, named `x` and `y` in that order.
+#' - `"verbose!"`: a logical option, negatable with `--no-verbose`.
+#' - `"verbose|v+"`: a counting option, `-vvv` gives 3.
+#' - `"vcf?=s"`: an optional character scalar.
+#'
+#' If a variable with the first name already exists in `envir` (and is not a
+#' function), it is used as the default value and the option becomes optional;
+#' the value is type checked against the specification. This looks at the R
+#' calling environment (the `envir` argument), not at the operating-system
+#' environment variables, which are only read when the `@env` directive is given.
+#' The `?` marker only says that the option does not have to be given: an existing variable is
+#' still used as the default, and when there is neither a variable nor a value
+#' on the command line the variable is `NULL`.
+#' Logical options always default to `FALSE` if it is not pre-set.
 #' 
-#' See the main vignette "Parsing command-line arguments with argitect" for more details.
+#' ## Defaults
+#'
+#' A variable that already exists in `envir` is used as the default value (see
+#' above). `default = list(...)` sets such values for the caller: a plain value
+#' is put into `envir` as if the variable had been defined before the call (so
+#' `default = list(genome = "hg19")` has the same effect as `genome = "hg19"`
+#' before the call, and it replaces a value that is already there), and it is
+#' then handled like any other default, i.e. type-checked, shown as
+#' `[default: ...]` in the help message and overridden by the command line.
+#'
+#' A function in that list is a *computed default*: it is called with the
+#' effective values of all the arguments (an `"option_values"` list, like the
+#' third argument of a validator, in which any name or alias of an argument can
+#' be used) and its result is used when the option is not given on the command
+#' line, so an option can default to a value derived from another one:
+#'
+#' ```r
+#' argitect(
+#'     "foo=s", "Foo.", "bar=s", "Bar.", "xxx?=s", "XXX.",
+#'     default = list(
+#'         foo = "a",
+#'         xxx = function(values) {
+#'             paste0(values[["foo"]], "-", values[["bar"]], "-xxx")
+#'         }
+#'     ),
+#'     argv_str = "--bar b"
+#' )
+#' #> xxx is "a-b-xxx"
+#' ```
+#'
+#' A value given on the command line (or by `@env`/`@import`) always wins over a
+#' computed default, and an option with a computed default is labelled
+#' `[optional]` in the help message.
+#'
+#' ## Arguments after the terminator
+#'
+#' Everything after `argitect_options("end_of_options")` (`"--"` by default) is
+#' not parsed: it is exported to `envir` as `.argitect_rest`, a character vector that
+#' holds those tokens (empty when the terminator is absent), so that a script
+#' can pass them on to another program:
+#'
+#' ```r
+#' argitect("input=s", "Input file.", argv_str = "--input a.txt -- b c")
+#' #> input is "a.txt", .argitect_rest is c("b", "c")
+#' ```
+#'
+#' Set `argitect_options("end_of_options")` to `""` to disable the terminator,
+#' or to another string to use a different one. The `@` directives are read
+#' before this check, so a directive written after the terminator still runs.
+#'
+#' ## help and version
+#'
+#' `--help` and `--version` are added automatically. Defining `help` or
+#' `version` in the specification replaces the generated one. `--version`
+#' prints the version of the script (the `version` variable in `envir`, then
+#' `VERSION`) followed by the version of R it runs on.
 #'
 #' @return Invisibly, a list of the parsed argument objects. Parsed values are
 #'   also exported to `envir` as variables named after the first specification
@@ -499,7 +623,9 @@ argitect = function(..., help_head = NULL, help_foot = NULL,
 
 
 
+# ============================================================
 # Specification parsing
+# ============================================================
 
 # extract all argument names (first name and aliases) from a raw spec string
 spec_names = function(spec) {
@@ -593,7 +719,9 @@ parse_spec_template = function(template, tag = argitect_options("template_tag"))
 }
 
 
+# ============================================================
 # Short-flag detection
+# ============================================================
 
 add_short_flags = function(arguments) {
     # explicit single-letter aliases are already taken
@@ -628,7 +756,9 @@ add_short_flags = function(arguments) {
 }
 
 
+# ============================================================
 # Native command-line parser
+# ============================================================
 
 norm_key = function(x, ignore_case = FALSE) {
     x = gsub("[-_]", "", x)
@@ -1508,7 +1638,9 @@ assign_positional = function(arguments, positional, value_sep = ",") {
 }
 
 
+# ============================================================
 # Final validation (ranges + mandatory)
+# ============================================================
 
 # check that a default value matches the specification format
 check_default_type = function(d, mode, name) {
@@ -1692,7 +1824,9 @@ check_range = function(v, rng, type, name) {
 }
 
 
+# ============================================================
 # Export values
+# ============================================================
 
 export_to_env = function(arguments, envir = parent.frame()) {
     for(a in arguments) {
@@ -1821,7 +1955,9 @@ rewrite_deprecated = function(argv, deprecated, arguments) {
 }
 
 
+# ============================================================
 # Values from system environment variables
+# ============================================================
 #
 # A command-line argument that is not given on the command line (and no
 # configuration file was used) is looked up among the system environment

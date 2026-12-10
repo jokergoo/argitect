@@ -1,5 +1,7 @@
 
+# ============================================================
 # A single argument (option) — specification, parsing, validation, help
+# ============================================================
 
 ALL_MODES = c("i", "f", "s", "l")
 ALL_TYPES = c("$", "#", "@", "%")
@@ -347,7 +349,9 @@ SingleArgument$methods(
 )
 
 
+# ============================================================
 # Specification grammar
+# ============================================================
 
 # Parse one argument specification string, e.g. "number=i@{2,4}" or "verbose!"
 parse_spec = function(spec) {

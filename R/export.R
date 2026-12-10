@@ -1,5 +1,7 @@
 
+# ============================================================
 # "@" directives: import / export / template generation
+# ============================================================
 #
 # All of them have the form @name=file, where file is a path or "-"/"stdin"
 # (for reading) and "-"/"stdout" (for writing):
@@ -254,7 +256,9 @@ arg_meta = function(a, type = NULL) {
     NULL
 }
 
+# ------------------------------------------------------------
 # templates
+# ------------------------------------------------------------
 
 # one JSON Schema property for an argument
 schema_property = function(a) {

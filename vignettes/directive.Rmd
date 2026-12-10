@@ -88,7 +88,7 @@ all directives can be printed via:
 Rscript foo.R @show_directives
 ```
 
-```{r, echo = FALSE}
+```{r, echo = FALSE, eval = .Platform$OS.type != "windows"}
 run_code("show0", "@show_directives")
 ```
 
@@ -189,7 +189,7 @@ it can be specified as:
 ~\> Rscript foo.R @env
 ```
 
-```{r, echo = FALSE, eval = .Platform$OS.type != "windows"}
+```{r, echo = FALSE}
 f = tempfile()
 writeLines(c(
 'library(argitect)

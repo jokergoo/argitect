@@ -23,7 +23,10 @@ argitect(
 \arguments{
 \item{...}{Argument specifications. They can be given as
 specification-description pairs, or a single
-text template.}
+text template. In a template an argument is marked as \verb{<arg=i>} (the
+default) or explicitly as \verb{<.opt arg=i>}; both are equivalent. The
+delimiters come from \code{argitect_options("template_tag")}. See Details and
+vignettes.}
 
 \item{help_head}{Head of the help message shown by \code{--help}.}
 
@@ -33,7 +36,9 @@ text template.}
 values are exported. A list is also accepted and coerced to an
 environment.}
 
-\item{argv_str}{A string containing command-line arguments. Only for testing purposes.}
+\item{argv_str}{A string containing command-line arguments. It is split on
+whitespace, and single or double quotes group a value that contains spaces
+(\verb{--input 'my file.txt'}). Only for testing purposes.}
 
 \item{explain}{If \code{TRUE}, print an explanation of each argument
 specification (its format and simple examples) and return without
@@ -54,7 +59,14 @@ constraints. In a shell, \verb{;}, \code{|}, and whitespace are
 metacharacters, so a value that uses one of them as the separator has to be
 quoted, e.g. \verb{--arg tag=a,b 'count=1;2;3'}.}
 
-\item{default}{A named list of default values.}
+\item{default}{A named list of default values, in addition to the variables
+of \code{envir}. A plain value is put into \code{envir} as if the variable had been
+defined before the call (\code{list(genome = "hg19")} is the same as
+\code{genome = "hg19"} in the calling environment), while a function is called with the effective
+values of all arguments (a named list, as for a validator) and its result
+becomes the value when the argument is not given on the command line, which
+makes a default depend on another option. Options with a function get no
+static default, so the help message labels them \verb{[optional]}.}
 
 \item{validate}{A named list of validator functions, one per argument, used
 to check the validity of a value (allowed values, existing files, mutual
@@ -67,7 +79,7 @@ wildcard expanded to a file list). See the vignette \strong{"Validate and transf
 option values"} for details.}
 
 \item{deprecated}{A named list of deprecated option names, in the form
-\code{c(old = "new")}. Only the new option is declared in the specification,
+\code{list(old = "new")}. Only the new option is declared in the specification;
 the old name shares it. When \code{old} is given on the command line, a warning
 is emitted and the value is taken as \code{new}. The old name is not shown in
 the help message and never exported as a variable.}
@@ -83,7 +95,119 @@ of the Perl module \code{Getopt::Long} without any external dependency, and
 additionally supports many new features.
 }
 \details{
-See the main vignette "Parsing command-line arguments with argitect" for more details.
+There are two kinds of arguments. A \emph{switch} takes no value and is declared by
+its names followed by a marker: \code{!} makes it a logical switch (negatable with
+\code{--no-verbose}), \verb{?} is the same as \code{!}, and \code{+} makes it a counting switch
+(\code{-vvv} gives 3, \code{--no-verbose} resets it to 0). An option that takes a value
+is declared as \code{names?mode[type]}: the markers \code{!}, \verb{?} and \code{+} are written
+with the names, on the left of the value part, so \verb{?} makes the option
+optional and \code{+} makes it counting. The value part consists of an optional
+\emph{mode} (\code{i} integer, \code{f} numeric, \code{s} character, \code{l} logical) and an optional
+\emph{type} (\code{$} scalar, \verb{#} positional, \code{@} vector, \verb{\%} hash), optionally followed
+by a bracketed range or sub-argument list. The \code{i} mode also accepts extended
+integer notation: \verb{0x}/\verb{0X} hexadecimal, \verb{0b}/\verb{0B} binary, \code{0}/\verb{0o}/\verb{0O}
+octal (e.g. \code{0123}), and decimal. A vector or a positional argument of a
+numeric mode also expands a range: \verb{--tag 1-3} gives \verb{1, 2, 3}, \code{--tag -1-3}
+gives \verb{-1, 0, 1, 2, 3}, \code{--tag -1--3} gives \verb{-1, -2, -3} and \verb{--tag 5--2}
+gives \verb{5, 4, ..., -2} (both ends may be negative, and a range may run
+downwards). Spaces around the hyphen are allowed as well, so \code{"-1 - 3"} and
+\code{"4 - -1"} mean the same as \code{-1-3} and \code{4--1}, and one quoted value (or one
+environment variable / configuration entry) may hold several items separated
+by spaces: \verb{--foo '-1-3 6 10-8'} gives \verb{-1:3, 6, 10:8}. A range may also be
+written with two or more dots, \verb{1..4} or \verb{-3..-1}, which is easier to read
+than \code{-3--1} when both ends are negative (a single dot is not a range, so
+\code{1.5} stays a number), or with a colon, \code{1:4} or \code{-3:-1}. Both numeric modes (\code{i} and \code{f}) accept
+\code{Inf} and \code{-Inf} (in any case) as an unbounded limit; such a value is stored
+as a double, so e.g. a maximum count can be set to \code{Inf} while other values
+stay integers. A token such as \code{-Inf} is read as a value where a value is
+expected, i.e. after an option that takes a value or for a positional
+argument with a numeric mode, so \code{--x -Inf} and \verb{--tag a -Inf} give the
+value \code{-Inf}; at the position of a new option it is an option name, or a
+bundle of one-letter names such as \code{-I -n -f}, so a bare \code{-Inf} is reported
+as an unknown option.
+
+Examples are:
+\itemize{
+\item \code{"number=i"}: a single integer scalar.
+\item \code{"name=s"}: a single character scalar.
+\item \code{"length|size=i"}: an integer scalar with two names.
+\item \code{"tag=i@"}: an integer vector.
+\item \code{"tag=i@{2,}"}: an integer vector with at least two elements.
+\item \code{"param=s\%"}: name=value pairs with character values.
+\item \code{"input=s#"}: one positional argument.
+\item \code{"files=s#{}"}: one or more positional arguments.
+\item \code{"coord=i#{x,y}"}: two positional values, named \code{x} and \code{y} in that order.
+\item \code{"verbose!"}: a logical option, negatable with \code{--no-verbose}.
+\item \code{"verbose|v+"}: a counting option, \code{-vvv} gives 3.
+\item \code{"vcf?=s"}: an optional character scalar.
+}
+
+If a variable with the first name already exists in \code{envir} (and is not a
+function), it is used as the default value and the option becomes optional;
+the value is type checked against the specification. This looks at the R
+calling environment (the \code{envir} argument), not at the operating-system
+environment variables, which are only read when the \verb{@env} directive is given.
+The \verb{?} marker only says that the option does not have to be given: an existing variable is
+still used as the default, and when there is neither a variable nor a value
+on the command line the variable is \code{NULL}.
+Logical options always default to \code{FALSE} if it is not pre-set.
+\subsection{Defaults}{
+
+A variable that already exists in \code{envir} is used as the default value (see
+above). \code{default = list(...)} sets such values for the caller: a plain value
+is put into \code{envir} as if the variable had been defined before the call (so
+\code{default = list(genome = "hg19")} has the same effect as \code{genome = "hg19"}
+before the call, and it replaces a value that is already there), and it is
+then handled like any other default, i.e. type-checked, shown as
+\verb{[default: ...]} in the help message and overridden by the command line.
+
+A function in that list is a \emph{computed default}: it is called with the
+effective values of all the arguments (an \code{"option_values"} list, like the
+third argument of a validator, in which any name or alias of an argument can
+be used) and its result is used when the option is not given on the command
+line, so an option can default to a value derived from another one:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{argitect(
+    "foo=s", "Foo.", "bar=s", "Bar.", "xxx?=s", "XXX.",
+    default = list(
+        foo = "a",
+        xxx = function(values) \{
+            paste0(values[["foo"]], "-", values[["bar"]], "-xxx")
+        \}
+    ),
+    argv_str = "--bar b"
+)
+#> xxx is "a-b-xxx"
+}\if{html}{\out{</div>}}
+
+A value given on the command line (or by \verb{@env}/\verb{@import}) always wins over a
+computed default, and an option with a computed default is labelled
+\verb{[optional]} in the help message.
+}
+
+\subsection{Arguments after the terminator}{
+
+Everything after \code{argitect_options("end_of_options")} (\code{"--"} by default) is
+not parsed: it is exported to \code{envir} as \code{.argitect_rest}, a character vector that
+holds those tokens (empty when the terminator is absent), so that a script
+can pass them on to another program:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{argitect("input=s", "Input file.", argv_str = "--input a.txt -- b c")
+#> input is "a.txt", .argitect_rest is c("b", "c")
+}\if{html}{\out{</div>}}
+
+Set \code{argitect_options("end_of_options")} to \code{""} to disable the terminator,
+or to another string to use a different one. The \code{@} directives are read
+before this check, so a directive written after the terminator still runs.
+}
+
+\subsection{help and version}{
+
+\code{--help} and \code{--version} are added automatically. Defining \code{help} or
+\code{version} in the specification replaces the generated one. \code{--version}
+prints the version of the script (the \code{version} variable in \code{envir}, then
+\code{VERSION}) followed by the version of R it runs on.
+}
 }
 \examples{
 argitect(

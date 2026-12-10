@@ -118,7 +118,9 @@ test_that("transform_normalize_path()", {
     e = new.env()
     argitect("x=s?", "X.", envir = e, argv_str = paste("--x", d),
         transform = list(x = transform_normalize_path()))
-    expect_true(grepl("^/", e$x))
+    # an absolute path, whose form differs between the platforms
+    expect_true(grepl("^(/|[A-Za-z]:[/\\\\])", e$x))
+    expect_equal(e$x, normalizePath(d, mustWork = FALSE))
 })
 
 test_that("transform_chr_sort() sorts chromosomes in genomic order", {

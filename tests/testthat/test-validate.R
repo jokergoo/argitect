@@ -34,15 +34,18 @@ test_that("validate_file() and validate_dir()", {
         argv_str = "--input /no/such/file",
         validate = list(input = validate_file())), "does not exist")
 
+    # a file that exists on every platform, whose path contains no space
+    existing = tempfile(fileext = ".txt")
+    writeLines("x", existing)
     expect_error(argitect("input=s", "Input.", envir = new.env(),
-        argv_str = "--input /etc/hosts",
+        argv_str = paste("--input", existing),
         validate = list(input = validate_file(must_exist = FALSE, extensions = ".bam"))),
         "extension .bam")
 
     e = new.env()
-    argitect("input=s", "Input.", envir = e, argv_str = "--input /etc/hosts",
+    argitect("input=s", "Input.", envir = e, argv_str = paste("--input", existing),
         validate = list(input = validate_file()))
-    expect_equal(e$input, "/etc/hosts")
+    expect_equal(e$input, existing)
 
     d = file.path(tempdir(), "argitect_validate_dir")
     unlink(d, recursive = TRUE)

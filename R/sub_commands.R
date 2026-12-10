@@ -1,5 +1,7 @@
 
+# ============================================================
 # Sub-command dispatch
+# ============================================================
 
 #' Setting sub commands
 #'
@@ -14,7 +16,21 @@
 #'   testing purposes.
 #' @param options Options of the parent script, as a vector of
 #'   specification/description pairs like the specification of [`argitect()`],
-#'   Only scalar options are allowed (`name=s`, `name=i`, `name=f`, `name!`, ...).
+#'   e.g. `c("config=s?", "Configuration file.", "verbose!", "Print messages.")`.
+#'   In a help template an option may be declared as `<.opt config=s?>`
+#'   followed by its description, and then `options` can be left out; an option
+#'   declared in both places is not duplicated.
+#'   Only scalar options are allowed (`name=s`, `name=i`, `name=f`, `name!`, ...),
+#'   so that the position of the sub-command on the command line is unambiguous:
+#'   the parent options are everything before the first token that is not one of
+#'   them; `--help` and `--version` are always among them, so the parent help
+#'   always has an `Options` section. They may be given either before the command
+#'   (`main.R --config c.yml run --x 1`) or, after the terminator, at the end of
+#'   the command line (`main.R run --x 1 -- --config c.yml`); everything from the
+#'   terminator on belongs to the master script. Their values are exported to
+#'   the calling environment and passed to `before` and `after`. The parent help
+#'   shows them in the style of `argitect_options("help_style")`, like the help
+#'   of a sub-script, and the usage line shows both positions.
 #' @param before A function of one argument, called with the values of the
 #'   parent options just before the sub-script is run, which is the place to set
 #'   up the environment (`setwd()`, `Sys.setenv()`, `options()`, ...).
@@ -22,8 +38,77 @@
 #'   options after the sub-script has finished (also when it fails).
 #'
 #' @details
-#' 
-#' See vignette "Dispatching to sub-commands" for details.
+#' ## Options of the parent script
+#'
+#' A script that only dispatches sub-commands often needs a few options of its
+#' own, e.g. to configure the environment of the sub-scripts. They are given by
+#' `options`, which are parsed from the tokens **before** the sub-command:
+#'
+#' ```r
+#' sub_commands(
+#'     "run.R",  "Run the analysis.",
+#'     "plot.R", "Draw the plots.",
+#'     options = c("config=s?", "Configuration file.", "verbose!", "Print messages."),
+#'     before = function(values) {
+#'         if(!is.null(values$config)) Sys.setenv(PIPELINE_CONFIG = values$config)
+#'         if(isTRUE(values$verbose)) options(argitect.verbose = TRUE)
+#'     }
+#' )
+#' ```
+#'
+#' `Rscript main.R --config conf.yml --verbose run --in a.txt` then gives the
+#' sub-script `run.R` the arguments `--in a.txt`, while the parent script sees
+#' `config = "conf.yml"` and `verbose = TRUE`. The same options may be put at the
+#' end of the command line instead, after `--`:
+#'
+#' ```
+#' Rscript main.R run --in a.txt -- --config conf.yml --verbose
+#' ```
+#'
+#' which is convenient when the sub-script has many arguments. Since `--help` and
+#' `--version` are always there, the usage line always reads
+#'
+#' ```
+#' Usage: Rscript main.R [options] [command] [options for commands]
+#'        Rscript main.R [command] [options for commands] [-- [options]]
+#' ```
+#'
+#' and the `Options` section of the help message always lists the two of them
+#' (`-h` and `-v`), after the options given by `options`. The short names are
+#' given explicitly (`"help|h"` and `"version|v"`), so `-h` and `-v` always mean
+#' help and version, whatever the other options are called; an option such as
+#' `"verbose+"` therefore gets no short name of its own, and is counted with
+#' `--verbose --verbose` (or `--verbose=3`, or `-q3` with
+#' `"verbose|q+"`). Since the sub-script is sourced in
+#' the same session, whatever `before()` sets up (working directory, environment
+#' variables, options) is visible to it.
+#'
+#' ## Where the sub-scripts are looked up
+#'
+#' A relative path of a sub-script is first resolved against the working
+#' directory. When it does not exist there, it is looked up next to the main
+#' script, so that `Rscript path/to/main.R` and the wrapper written by
+#' `@wrapper` work from any directory. The wrapper itself calls the main script
+#' with the path it was given on the command line (not an absolute one).
+#'
+#' The specification can be one of the following:
+#'
+#' 1. A vector with length a multiple of two: `(script path, description, ...)`.
+#' 2. A vector with length a multiple of three:
+#'    `(command, script path, description, ...)`.
+#' 3. A single string template where commands are marked by the template tag
+#'    (default `<CODE>`, see `argitect_options("template_tag")`), e.g.
+#'    `<cmd=cmd1.R>  Description of cmd1.`, or explicitly as
+#'    `<.sub cmd=cmd1.R>` (both are equivalent), and an option of the parent
+#'    script as `<.opt config=s?>` followed by its description, which also
+#'    declares it, so that `options` can be omitted. An option
+#'    of the parent script (given by `options`) is marked as `<.opt config=s?>`
+#'    — the dot tells the option markers apart from the command markers, since
+#'    both are written as `<...>`, and the text after the marker is its
+#'    description. `<.options>` on a line of its own is replaced by the whole
+#'    option block, in the style of `argitect_options("help_style")`.
+#'
+#' For more details, please refer to the vignette.
 #'
 #' @return Invisible `NULL`.
 #'

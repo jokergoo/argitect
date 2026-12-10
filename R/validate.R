@@ -1,5 +1,7 @@
 
+# ============================================================
 # User-supplied validators for parsed values
+# ============================================================
 #
 # `argitect(validate = list(genome = validate_enum(c("hg19", "hg38"))))`
 # Each element is a function called as f(name, value) or f(name, value, values):
@@ -281,8 +283,79 @@ run_validators = function(validators, arguments) {
 #' @return A function to be used in the `validate` list of [`argitect()`].
 #'
 #' @details
+#' ## Names and aliases
+#'
+#' The names in the `validate` list may be any of the names of an argument, not
+#' only the first one: `validate = list(size = ...)` and
+#' `validate = list(length = ...)` are the same for
+#' `"length|size=i"`. The same holds for the `other` argument of the
+#' cross-argument validators, for the `"arg$key"` form, and for the names in the
+#' `transform` and `default` lists of [`argitect()`].
+#'
+#' The `values` argument of a validator, of a transform and of a computed
+#' default is a list of class `"option_values"`, named after the first name of
+#' each argument, in which **any** name of an argument can be used with `[[`,
+#' `[` or `$`: for `"vcf|v=s"`, `values[["vcf"]]`, `values[["v"]]` and
+#' `values$v` are the same value, while `names(values)` and `length(values)`
+#' report each argument once.
+#'
+#' ## Addressing a key of a hash
+#'
+#' A validator named `"arg$key"` is applied to one key of a hash, using the same
+#' syntax as the `"arg$key"` specifications that describe the keys:
+#'
+#' ```r
+#' argitect(
+#'     "arg=i%{a=i, b=i}", "Hash.",
+#'     validate = list(
+#'         "arg$a" = validate_range(c(1, 10)),
+#'         "arg$b" = validate_enum(c(1, 2, 3))
+#'     )
+#' )
+#' ```
+#'
+#' The message names the key, e.g. `Option '--arg$a' should be between 1 and
+#' 10`. This works for a declared key set and for a free hash (`arg=i%`), and for
+#' scalar, positional and vector sub-arguments; a key that is not given is
+#' skipped, like an argument that is not given. The name without `$`
+#' (`list(arg = ...)`) still addresses the whole hash, whose value is a list.
+#'
+#' ## Single option validator
 #' 
-#' See vignette "Validate and transform option values" for details.
+#' - `validate_enum()` checks that all values are in `all`;
+#' - `validate_range()` checks that they lie inside `range`;
+#' - `validate_pattern()` checks a regular expression; `validate_file()` and
+#' - `validate_dir()` check paths (existence, readability, extension) and can
+#'   create the directory; 
+#' - `validate_genomic_regions()` checks that the value looks like a genomic
+#'   region (`"chr1"`, `"chr1:1000"`, `"chr1:1000-2000"`, `"chr1:1000-"`,
+#'   `"chr1:-2000"`), without changing its storage (it stays a character).
+#' The file-format validators check the content rather than just the path:
+#' `validate_fasta()`, `validate_fastq()`, `validate_vcf()`, `validate_bam()`
+#' and `validate_gff()` look at the first records and at the header of the file,
+#' `validate_gzip()` looks at the magic bytes (so a file named `x.gz` that is
+#' plain text is refused), `validate_nonempty()` refuses empty files, and
+#' `validate_checksum()` compares an MD5 checksum that is looked up next to the
+#' file when `md5` is not given.
+#'
+#' - `validate_table()` checks that a table has the required columns with the
+#'   expected types (it reads the table with [read.table()], the arguments of
+#'   which can be given, e.g. `quote` or `comment.char`),;
+#' - `validate_bed()` checks the first records of a BED file
+#'   (at least three columns, numeric coordinates in order, and a valid strand).
+#' 
+#' ## Cross-argument validator
+#' 
+#' - `validate_group()` requires a group of options to be
+#'   given together (the group is the argument the validator is attached to plus
+#'   `names`, so `a = validate_group(c("a", "b", "c"))` and
+#'   `a = validate_group(c("b", "c"))` both make `a`, `b` and `c` go together);
+#' - `validate_exclude()` forbids giving them together;
+#' - `validate_dependencies()` requires `other` to be given whenever this one
+#'   is (but not the other way around); 
+#' - `validate_le()` and `validate_ge()`
+#'   compare this value with another argument; `validate_one_of()` requires at
+#'   least one of the named arguments to be set;
 #'
 #' @examples
 #' e = new.env()
@@ -724,7 +797,9 @@ read_bed_head = function(file, nlines) {
     utils::head(records, nlines)
 }
 
+# ============================================================
 # file-format validators for common bioinformatics formats
+# ============================================================
 
 # the first `n` bytes of a file as integers (integer(0) when it cannot be read)
 file_magic = function(path, n = 4) {

@@ -1,5 +1,7 @@
 
+# ============================================================
 # User-supplied transforms for parsed values
+# ============================================================
 #
 # `argitect(transform = list(input = transform_glob()))`
 # Each element is a function called as f(name, value) that returns the new
@@ -47,8 +49,8 @@ run_transforms = function(transforms, arguments) {
 }
 
 #' @param ... For `transform_compose()`, two or more transform functions (as
-#'   returned by the other `transform_*()` functions, or functions in the form of 
-#'   `function(name, value)`/`function(name, value, values)`).
+#'   returned by the other `transform_*()` functions, or functions of
+#'   `(name, value)`).
 #'
 #' @rdname transform
 #' @export
@@ -97,21 +99,89 @@ has_wildcard = function(x) {
 #'
 #' @details
 #' 
-#' See vignette "Validate and transform option values" for details.
+#' ## Range transform
+#' 
+#' - `transform_glob()` expands shell wildcards (`"*"`, `"?"`, `"[...]"`) into
+#'   the matching file names with [`Sys.glob()`]; values without a wildcard are
+#'   kept as they are (whether they exist is checked by [`validate_file()`]).
+#' - `transform_range()` expands `"1-7"` into `1, 2, ..., 7` and `"chr1-chr7"`
+#'   into `chr1, ..., chr7`. A reversed range (`"7-1"`)
+#'   and leading zeros (`"01-07"`) are accepted. For an integer or numeric vector
+#'   (`foo=i@`), the range is expanded during parsing, so `--foo 1-10` gives
+#'   `1:10` with or without `transform_range()`.
+#'
+#' ## Transforms that look at other arguments
+#'
+#' A transform is a function of `(name, value)`, or of `(name, value, values)`
+#' when it needs the values of the other arguments. The second form makes it
+#' possible to derive a default from the command line, e.g. an output file that
+#' should sit next to the input:
+#'
+#' ```r
+#' argitect(
+#'     "input=s",  "Input file.",
+#'     "output?=s", "Output file.",
+#'     transform = list(output = function(name, value, values) {
+#'         if(!is.null(value)) return(value)          # the command line wins
+#'         if(is.null(values[["input"]])) return(NULL)
+#'         file.path(dirname(values[["input"]]), "out.txt")
+#'     })
+#' )
+#' ```
+#'
+#' `--input /data/a.txt` without `--output` then gives
+#' `output = "/data/out.txt"`. The same works with `transform_compose()`; a
+#' transform that declares a third argument is called with the effective values
+#' of all arguments (their defaults included), the same way a validator is, and
+#' any name or alias of an argument can be used to look a value up.
+#'
+#' ## Text transform
+#' 
+#' - `transform_unit()` turns a value with a unit into a number, e.g. `"1.5G"`
+#'   into `1610612736` bytes (`to = "bytes"`, `base = 1024`) or `"30min"` into
+#'   `1800` seconds (`to = "seconds"`),
+#' - `transform_natural_sort()` sorts values so that `"s2"` comes before
+#'   `"s10"`,
+#' - `transform_add_prefix()` prepends `prefix` to the values that do not
+#'   start with it already (`ignore.case` makes the check case-insensitive),
+#' - `transform_upper()` and `transform_lower()` change the case,
+#' - `transform_trim()` removes surrounding whitespace,
+#' - `transform_replace()` substitutes a regular expression,
+#' - `transform_normalize_path()` turns paths into absolute ones (paths that
+#'   do not exist are returned unchanged); `transform_sort()` and
+#' - `transform_unique()` sort and deduplicate; 
+#' - `transform_chr_sort()` sorts
+#'   chromosomes in the conventional genomic order (`1, 2, ..., 10, X, Y, M`,
+#'   with the `prefix` allowed and stripped case-insensitively, and the remaining
+#'   names afterwards), where `prefix` is `"chr"` by default.
+#' 
+#' An argument can have more than one transform: `transform_compose()` chains
+#' them in the order given, e.g.
+#' 
+#' ```
+#' transform = list(
+#'     name = transform_compose(
+#'         transform_trim(), 
+#'         transform_upper()
+#'     )
+#' )
+#' ```
+#' 
+#' applies `transform_trim()` first and `transform_upper()` second. Several
+#' entries with the same name in the list (`list(name = f1, name = f2)`) are
+#' also applied in order, but `transform_compose()` is clearer.
 #'
 #' @examples
 #' # range expansion
 #' e = new.env()
-#' argitect(
-#'     "chr=s@", "Chromosomes.", 
+#' argitect("chr=s@", "Chromosomes.", 
 #'     envir = e, argv_str = "--chr 1-3 X",
 #'     transform = list(chr = transform_range()))
 #' e$chr
 #'
 #' # wildcard expansion (here against the current directory, no R script)
 #' e = new.env()
-#' argitect(
-#'     "input=s@", "Input files.", 
+#' argitect("input=s@", "Input files.", 
 #'     envir = e, argv_str = "--input *.R",
 #'     transform = list(input = transform_glob(must_match = FALSE)))
 #' e$input
@@ -158,6 +228,9 @@ regex_escape = function(x) {
 #'   (`"1.5G"`, `"10MB"`, `"512k"`) or `"seconds"` (`"30min"`, `"2h"`, `"1d"`).
 #' @param base For `transform_unit()`, the size of one `k` (default 1024, i.e.
 #'   `k` is a kibibyte).
+#' @param ignore.case For `transform_add_prefix()`, whether the prefix is
+#'   matched case-insensitively; the values that already start with it are then
+#'   rewritten with the prefix as it is given here (`"CHR1"` becomes `"chr1"`).
 #' @param prefix For `transform_add_prefix()`, `transform_range()` and
 #'   `transform_chr_sort()`, the prefix
 #'   of a chromosome name (or more general, the sequence name, default `"chr"`). It is matched case-insensitively
@@ -269,10 +342,6 @@ transform_natural_sort = function() {
     }
 }
 
-#' @param ignore.case For `transform_add_prefix()`, whether the prefix is
-#'   matched case-insensitively; the values that already start with it are then
-#'   rewritten with the prefix as it is given here (`"CHR1"` becomes `"chr1"`).
-#' 
 #' @rdname transform
 #' @export
 transform_add_prefix = function(prefix, ignore.case = FALSE) {

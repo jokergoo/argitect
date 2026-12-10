@@ -60,7 +60,11 @@ Supported options:
 For example \code{argitect_options("config" = c("ignore_case", "no_bundling"))}.
 \item \code{template_tag} The tag identifying specifications in a template, in the
 format "\verb{left_tag CODE right_tag}" (default \code{"<CODE>"}). Any pair of
-delimiters works, e.g. \code{"[CODE]"} or \code{"<<CODE>>"}.
+delimiters works, e.g. \code{"[CODE]"} or \code{"<<CODE>>"}; the delimiters are
+escaped, so regular expression metacharacters are fine, but a delimiter that
+also appears in the help text (brackets in \verb{[options]}, braces in \code{{{ ... }}})
+would be read as a code. The explicit marker forms (\verb{<.opt arg=i>},
+\verb{<.sub sub1.R>}) follow the same tag.
 \item \code{help_style} The style of the help message: \code{"one-column"} or
 \code{"two-column"}.
 \item \code{help_width} The width of the help message, as a vector of one or two
@@ -80,7 +84,10 @@ quoted.
 (default \code{"ARGITECT_"}), e.g. an argument \code{min_count} is read from
 \code{ARGITECT_MIN_COUNT}. The lookup is case-insensitive.
 \item \code{end_of_options} The token that terminates the parsing (default \code{"--"}).
-In \code{\link[=sub_commands]{sub_commands()}}, arguments after \code{"--"} are sent to the parent script.
+Everything after it is exported to \code{envir} as \code{.argitect_rest} (see \code{\link[=argitect]{argitect()}}).
+Set it to \code{""} to disable the
+terminator, or to another string (e.g. \code{"END"}) to use a different one,
+then the conventional \verb{--} then becomes an ordinary (invalid) option name.
 }
 
 \code{argitect_options(...)} should be put before calling \code{\link[=argitect]{argitect()}} or \code{\link[=sub_commands]{sub_commands()}}.
