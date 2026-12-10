@@ -1,5 +1,7 @@
 # argitect ![logo](https://github.com/user-attachments/assets/f57040dd-e8c6-422c-9261-b1482b530d34)
 
+[![R-CMD-check](https://github.com/jokergoo/argitect/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jokergoo/argitect/actions/workflows/R-CMD-check.yaml)
+
 “argitect” is a phonetic approximation of “architect”.
 
 The **argitect** package is a pure-R command-line argument parser that

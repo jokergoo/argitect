@@ -76,8 +76,7 @@ An invalid value is rejected, and a close one is suggested:
     ~\> Rscript foo.R --genome hg83
 
     Error:
-    ! Option '--genome' should be one of: hg19, hg38, mm10 (got 'hg83'). Did
-    you mean 'hg38'?
+    ! Option '--genome' should be one of: hg19, hg38, mm10 (got 'hg83'). Did you mean 'hg38'?
 
 ### Numeric ranges
 
@@ -247,8 +246,7 @@ cat("region =", region, "\n")
     ~\> Rscript foo.R --region chr1:200-100
 
     Error:
-    ! Option '--region' should be genomic regions like 'chr1:1-100' (invalid:
-    'chr1:200-100').
+    ! Option '--region' should be genomic regions like 'chr1:1-100' (invalid: 'chr1:200-100').
 
 ### Validate sub-arguments
 
@@ -634,16 +632,16 @@ argitect(
 print(input)
 ```
 
-    ~\> Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/*.R
+    ~\> Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/*.R
 
-    [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/foo.R"  
-    [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/main.R" 
-    [3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/pipe.R" 
-    [4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/pipe2.R"
-    [5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/step1.R"
-    [6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/step2.R"
-    [7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/sub1.R" 
-    [8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/sub2.R" 
+    [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/foo.R"  
+    [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/main.R" 
+    [3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/pipe.R" 
+    [4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/pipe2.R"
+    [5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/step1.R"
+    [6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/step2.R"
+    [7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/sub1.R" 
+    [8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/sub2.R" 
 
 ### Text normalisation
 

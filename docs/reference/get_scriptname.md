@@ -31,6 +31,6 @@ writeLines(c(
     'cat(get_scriptdir(),  "\n")'
 ), f)
 system(paste("Rscript", f), intern = TRUE)
-#> [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpfVCzFW/file363d51eb21ac.R "
-#> [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpfVCzFW "                   
+#> [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/Rtmp75PzIe/file58af2ea4296e.R "
+#> [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/Rtmp75PzIe "                   
 ```

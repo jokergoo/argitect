@@ -148,8 +148,7 @@ parameters and integrating into workflow frameworks.</code></pre>
 <p>An invalid value is rejected, and a close one is suggested:</p>
 <pre><code>~\&gt; Rscript foo.R --genome hg83</code></pre>
 <pre><code>Error:
-! Option '--genome' should be one of: hg19, hg38, mm10 (got 'hg83'). Did
-you mean 'hg38'?</code></pre>
+! Option '--genome' should be one of: hg19, hg38, mm10 (got 'hg83'). Did you mean 'hg38'?</code></pre>
 </div>
 <div class="section level3">
 <h3 id="numeric-ranges">Numeric ranges<a class="anchor" aria-label="anchor" href="#numeric-ranges"></a>
@@ -325,8 +324,7 @@ validates the value. The string is not converted.</p>
 <pre><code>region = chr1:1-100 chr2:200-300 </code></pre>
 <pre><code>~\&gt; Rscript foo.R --region chr1:200-100</code></pre>
 <pre><code>Error:
-! Option '--region' should be genomic regions like 'chr1:1-100' (invalid:
-'chr1:200-100').</code></pre>
+! Option '--region' should be genomic regions like 'chr1:1-100' (invalid: 'chr1:200-100').</code></pre>
 </div>
 <div class="section level3">
 <h3 id="validate-sub-arguments">Validate sub-arguments<a class="anchor" aria-label="anchor" href="#validate-sub-arguments"></a>
@@ -628,15 +626,15 @@ matching file names.</p>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">input</span><span class="op">)</span></span></code></pre></div>
-<pre><code>~\&gt; Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/*.R</code></pre>
-<pre><code>[1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/foo.R"  
-[2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/main.R" 
-[3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/pipe.R" 
-[4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/pipe2.R"
-[5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/step1.R"
-[6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/step2.R"
-[7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/sub1.R" 
-[8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe9836ed304e/argitect/extdata/sub2.R" </code></pre>
+<pre><code>~\&gt; Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/*.R</code></pre>
+<pre><code>[1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/foo.R"  
+[2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/main.R" 
+[3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/pipe.R" 
+[4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/pipe2.R"
+[5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/step1.R"
+[6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/step2.R"
+[7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/sub1.R" 
+[8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/sub2.R" </code></pre>
 </div>
 <div class="section level3">
 <h3 id="text-normalisation">Text normalisation<a class="anchor" aria-label="anchor" href="#text-normalisation"></a>

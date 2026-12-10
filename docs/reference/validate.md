@@ -210,6 +210,5 @@ try(argitect(
     envir = new.env(), argv_str = "--genome hg100",
     validate = list(genome = validate_enum(c("hg19", "hg38")))
 ))
-#> Error : Option '--genome' should be one of: hg19, hg38 (got 'hg100'). Did you
-#> mean 'hg19'?
+#> Error : Option '--genome' should be one of: hg19, hg38 (got 'hg100'). Did you mean 'hg19'?
 ```

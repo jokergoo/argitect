@@ -65,7 +65,7 @@ Then from command-line, standard input can be set via `-` or `stdin`:
 ~\> echo hello-world | Rscript pipe.R --input stdin
 ```
 
-```{r, echo = FALSE}
+```{r, echo = FALSE, eval = .Platform$OS.type != "windows"}
 f = system.file("extdata", "pipe.R", package = "argitect")
 cat(system(paste0("echo hello-world | Rscript '", f, "' --input -"), intern = TRUE), sep = "\n")
 ```
@@ -97,7 +97,7 @@ The file [`conf.yaml`](https://github.com/jokergoo/argitect/tree/main/vignettes)
 ~\> cat conf.yaml | Rscript pipe.R stdin
 ```
 
-```{r, echo = FALSE}
+```{r, echo = FALSE, eval = .Platform$OS.type != "windows"}
 f = system.file("extdata", "pipe2.R", package = "argitect")
 cat(system(paste0("cat conf.yaml | Rscript '", f, "' stdin"), intern = TRUE), sep = "\n")
 ```
@@ -149,7 +149,7 @@ And pipe these two steps:
 ~\> Rscript step1.R --output - | Rscript step2.R --input -
 ```
 
-```{r, echo = FALSE}
+```{r, echo = FALSE, eval = .Platform$OS.type != "windows"}
 f1 = system.file("extdata", "step1.R", package = "argitect")
 f2 = system.file("extdata", "step2.R", package = "argitect")
 cat(system(paste0("Rscript '", f1, "' --output - | Rscript '", f2, "' --input -"), intern = TRUE), sep = "\n")
