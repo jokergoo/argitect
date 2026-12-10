@@ -189,7 +189,7 @@ it can be specified as:
 ~\> Rscript foo.R @env
 ```
 
-```{r, echo = FALSE}
+```{r, echo = FALSE, eval = .Platform$OS.type != "windows"}
 f = tempfile()
 writeLines(c(
 'library(argitect)
