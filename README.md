@@ -1,7 +1,6 @@
 # argitect  <img width="300" alt="logo" src="https://github.com/user-attachments/assets/f57040dd-e8c6-422c-9261-b1482b530d34" align="right" />
 
 [![R-CMD-check](https://github.com/jokergoo/argitect/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jokergoo/argitect/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/jokergoo/argitect/graph/badge.svg)](https://app.codecov.io/gh/jokergoo/argitect)
 
 "argitect" is a phonetic approximation of "architect".
 
