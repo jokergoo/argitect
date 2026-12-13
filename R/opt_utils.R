@@ -1,7 +1,5 @@
 
-# ============================================================
 # Text helpers (cli-backed colors, glue-backed descriptions)
-# ============================================================
 
 red    = function(...) col_red(paste0(...))
 green  = function(...) col_green(paste0(...))

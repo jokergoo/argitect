@@ -1,7 +1,5 @@
 
-# ============================================================
 # Global options for argitect()
-# ============================================================
 
 # internal context: the environment where "{{ ... }}" chunks in templates and
 # descriptions are evaluated. argitect() and sub_commands() set it to their
@@ -141,9 +139,7 @@ argitect_options = setGlobalOptions(
 argitect.options = argitect_options
 
 
-# ============================================================
 # Script-name helpers
-# ============================================================
 
 #' File or directory name of the current script
 #'

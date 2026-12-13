@@ -632,16 +632,16 @@ argitect(
 print(input)
 ```
 
-    ~\> Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/*.R
+    ~\> Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/*.R
 
-    [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/foo.R"  
-    [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/main.R" 
-    [3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/pipe.R" 
-    [4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/pipe2.R"
-    [5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/step1.R"
-    [6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/step2.R"
-    [7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/sub1.R" 
-    [8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe981c0cc45c/argitect/extdata/sub2.R" 
+    [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/foo.R"  
+    [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/main.R" 
+    [3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/pipe.R" 
+    [4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/pipe2.R"
+    [5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/step1.R"
+    [6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/step2.R"
+    [7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/sub1.R" 
+    [8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/sub2.R" 
 
 ### Text normalisation
 

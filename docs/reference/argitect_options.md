@@ -84,7 +84,11 @@ Supported options:
 
 - `template_tag` The tag identifying specifications in a template, in
   the format "`left_tag CODE right_tag`" (default `"<CODE>"`). Any pair
-  of delimiters works, e.g. `"[CODE]"` or `"<<CODE>>"`.
+  of delimiters works, e.g. `"[CODE]"` or `"<<CODE>>"`; the delimiters
+  are escaped, so regular expression metacharacters are fine, but a
+  delimiter that also appears in the help text (brackets in `[options]`,
+  braces in `{{ ... }}`) would be read as a code. The explicit marker
+  forms (`<.opt arg=i>`, `<.sub sub1.R>`) follow the same tag.
 
 - `help_style` The style of the help message: `"one-column"` or
   `"two-column"`.
@@ -109,8 +113,11 @@ Supported options:
   `ARGITECT_MIN_COUNT`. The lookup is case-insensitive.
 
 - `end_of_options` The token that terminates the parsing (default
-  `"--"`). In [`sub_commands()`](sub_commands.md), arguments after
-  `"--"` are sent to the parent script.
+  `"--"`). Everything after it is exported to `envir` as
+  `.argitect_rest` (see [`argitect()`](argitect.md)). Set it to `""` to
+  disable the terminator, or to another string (e.g. `"END"`) to use a
+  different one, then the conventional `--` then becomes an ordinary
+  (invalid) option name.
 
 `argitect_options(...)` should be put before calling
 [`argitect()`](argitect.md) or [`sub_commands()`](sub_commands.md).

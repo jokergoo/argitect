@@ -85,8 +85,8 @@ for each argument, that are called after parsing and before validation.</p>
 
 <dl><dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>For <code>transform_compose()</code>, two or more transform functions (as
-returned by the other <code>transform_*()</code> functions, or functions in the form of
-<code>function(name, value)</code>/<code>function(name, value, values)</code>).</p></dd>
+returned by the other <code>transform_*()</code> functions, or functions of
+<code>(name, value)</code>).</p></dd>
 
 
 <dt id="arg-extensions">extensions<a class="anchor" aria-label="anchor" href="#arg-extensions"></a></dt>
@@ -143,8 +143,7 @@ to <code><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub()
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># range expansion</span></span></span>
 <span class="r-in"><span><span class="va">e</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="st">"chr=s@"</span>, <span class="st">"Chromosomes."</span>, </span></span>
+<span class="r-in"><span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span><span class="st">"chr=s@"</span>, <span class="st">"Chromosomes."</span>, </span></span>
 <span class="r-in"><span>    envir <span class="op">=</span> <span class="va">e</span>, argv_str <span class="op">=</span> <span class="st">"--chr 1-3 X"</span>,</span></span>
 <span class="r-in"><span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chr <span class="op">=</span> <span class="fu">transform_range</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">e</span><span class="op">$</span><span class="va">chr</span></span></span>
@@ -152,8 +151,7 @@ to <code><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub()
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># wildcard expansion (here against the current directory, no R script)</span></span></span>
 <span class="r-in"><span><span class="va">e</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="st">"input=s@"</span>, <span class="st">"Input files."</span>, </span></span>
+<span class="r-in"><span><span class="fu"><a href="argitect.html">argitect</a></span><span class="op">(</span><span class="st">"input=s@"</span>, <span class="st">"Input files."</span>, </span></span>
 <span class="r-in"><span>    envir <span class="op">=</span> <span class="va">e</span>, argv_str <span class="op">=</span> <span class="st">"--input *.R"</span>,</span></span>
 <span class="r-in"><span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>input <span class="op">=</span> <span class="fu">transform_glob</span><span class="op">(</span>must_match <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> Insufficient number of values for 'input': expected at least 1, got 0.</span>

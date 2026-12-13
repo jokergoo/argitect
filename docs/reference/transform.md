@@ -41,8 +41,8 @@ transform_chr_sort(prefix = "chr")
 - ...:
 
   For `transform_compose()`, two or more transform functions (as
-  returned by the other `transform_*()` functions, or functions in the
-  form of `function(name, value)`/`function(name, value, values)`).
+  returned by the other `transform_*()` functions, or functions of
+  `(name, value)`).
 
 - extensions:
 
@@ -103,8 +103,7 @@ See vignette "Validate and transform option values" for details.
 ``` r
 # range expansion
 e = new.env()
-argitect(
-    "chr=s@", "Chromosomes.", 
+argitect("chr=s@", "Chromosomes.", 
     envir = e, argv_str = "--chr 1-3 X",
     transform = list(chr = transform_range()))
 e$chr
@@ -112,8 +111,7 @@ e$chr
 
 # wildcard expansion (here against the current directory, no R script)
 e = new.env()
-argitect(
-    "input=s@", "Input files.", 
+argitect("input=s@", "Input files.", 
     envir = e, argv_str = "--input *.R",
     transform = list(input = transform_glob(must_match = FALSE)))
 #> Error: Insufficient number of values for 'input': expected at least 1, got 0.

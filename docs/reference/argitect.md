@@ -46,7 +46,9 @@ argitect(
 
 - argv_str:
 
-  A string containing command-line arguments. Only for testing purposes.
+  A string containing command-line arguments. It is split on whitespace,
+  and single or double quotes group a value that contains spaces
+  (`--input 'my file.txt'`). Only for testing purposes.
 
 - explain:
 
@@ -94,11 +96,12 @@ argitect(
 
 - deprecated:
 
-  A named list of deprecated option names, in the form `c(old = "new")`.
-  Only the new option is declared in the specification, the old name
-  shares it. When `old` is given on the command line, a warning is
-  emitted and the value is taken as `new`. The old name is not shown in
-  the help message and never exported as a variable.
+  A named list of deprecated option names, in the form
+  `list(old = "new")`. Only the new option is declared in the
+  specification; the old name shares it. When `old` is given on the
+  command line, a warning is emitted and the value is taken as `new`.
+  The old name is not shown in the help message and never exported as a
+  variable.
 
 ## Value
 

@@ -95,7 +95,9 @@ environment.</p></dd>
 
 
 <dt id="arg-argv-str">argv_str<a class="anchor" aria-label="anchor" href="#arg-argv-str"></a></dt>
-<dd><p>A string containing command-line arguments. Only for testing purposes.</p></dd>
+<dd><p>A string containing command-line arguments. It is split on
+whitespace, and single or double quotes group a value that contains spaces
+(<code>--input 'my file.txt'</code>). Only for testing purposes.</p></dd>
 
 
 <dt id="arg-explain">explain<a class="anchor" aria-label="anchor" href="#arg-explain"></a></dt>
@@ -145,7 +147,7 @@ option values"</strong> for details.</p></dd>
 
 <dt id="arg-deprecated">deprecated<a class="anchor" aria-label="anchor" href="#arg-deprecated"></a></dt>
 <dd><p>A named list of deprecated option names, in the form
-<code>c(old = "new")</code>. Only the new option is declared in the specification,
+<code>list(old = "new")</code>. Only the new option is declared in the specification;
 the old name shares it. When <code>old</code> is given on the command line, a warning
 is emitted and the value is taken as <code>new</code>. The old name is not shown in
 the help message and never exported as a variable.</p></dd>

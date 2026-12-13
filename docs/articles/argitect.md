@@ -66,11 +66,11 @@ specifications.
 This vignette mainly introduces the syntax of command-line option
 specifications. There are the other vignettes in this package:
 
-- [Customizing help messages](help.md)
-- [Validate and transform option values](validate.md)
-- [Import, export and template directives](directive.md)
-- [Dispatching to sub-commands](sub_commands.md)
-- [Reading from standard input](pipe.md)
+1.  [Customizing help messages](help.md)
+2.  [Validate and transform option values](validate.md)
+3.  [Import, export and template directives](directive.md)
+4.  [Dispatching to sub-commands](sub_commands.md)
+5.  [Reading from standard input](pipe.md)
 
 ## Specification
 
@@ -185,16 +185,16 @@ single-letter flags, the flags can be bundled specified.
 ``` r
 
 argitect(
-    "arg1|a!", "Arg1.",
-    "arg2|b!", "Arg2.",
-    "arg3|c!", "Arg3.",
+    "arg1|a", "Arg1.",
+    "arg2|b", "Arg2.",
+    "arg3|c", "Arg3.",
 )
 ```
 
     ~\> Rscript foo.R -abc  # same as -a -b -c
 
 Note if there is an option called `abc`, then the `abs` option has
-higher priority to match `-abc`.
+priority to match `-abc`.
 
 The logical option is by default always `FALSE` unless it has an
 explicite default value.
@@ -215,6 +215,7 @@ verbosity of printing messages.
 argitect(
     "verbose|v+", "Levels of verbosity."
 )
+cat("verbose =", verbose, "\n")
 ```
 
 There are several ways to specify values for the counting option from
@@ -246,6 +247,14 @@ integer, an integer value can be directly set on the command-line.
 `verbose|v+=i`, `verbose|v=i+` (the symbol `i` will be introduced in the
 next section) is identical to `verbose|v+`, but only for internal
 compatibility and not suggested to use.
+
+Following table summarizes the markers of logical and couting variables.
+
+| Marker | Meaning            |
+|--------|--------------------|
+| `!`    | logical, negatable |
+| `?`    | the same as `!`    |
+| `+`    | counting           |
 
 ### Name-value options
 
@@ -302,10 +311,6 @@ cat("gender =", gender, "\n")
     parameters and integrating into workflow frameworks.
 
     ~\> Rscript foo.R --num 10 --cutoff 0.05 --gender male
-
-    num = 10 
-    cutoff = 0.05 
-    gender = male 
 
 Specifying a wrong data mode for the option from command-line throws an
 error.
@@ -389,7 +394,7 @@ When the range includes negative values:
     ~\> Rscript foo.R --num -3..-1       # form -3 to -1
     ~\> Rscript foo.R --num "-3 - -1"    # form -3 to -1
 
-`Inf` and `-Inf` are allowed.
+`Inf` and `-Inf` are allowed
 
     ~/> Rscript foo.R --num Inf
     ~/> Rscript foo.R --num -Inf
@@ -421,8 +426,9 @@ The option name can be specified multiple times.
 
 The `%` type returns an R object as a list. Since the basic design of
 **argitect** is based on the Perl module **Getopt:Long** where `%` is a
-symbol for hash, we may also say that in the R package, `%` corresponds
-to a hash although from the R side, it is not a real hash object.
+symbol for hash, we may also say that in the R package, `%` also
+correspond to a hash although from the R side, it is not a real hash
+object.
 
 In the example, only specifying `i%` is not the typical use because each
 key-value pair requires a single scalar in the same mode. In this
@@ -487,7 +493,7 @@ modes.
 ``` r
 
 argitect(
-    "rgb=i#{3}",  "RGB",
+    "rgb=i#{3}", "RGB",
     "files=s#{}", "Path of the files."
 )
 cat("rgb =", rgb, "\n")
@@ -499,6 +505,26 @@ cat("files =", files, "\n")
     rgb = 255 0 0 
     files = a.txt b.txt 
 
+When a positional option with a variable number of values (`#{}`) is
+followed by one with a fixed number (`#` or `#{2}`), enough tokens are
+always kept back for the later one, so a variadic positional does not
+swallow the value of the positional that comes after it.
+
+``` r
+
+argitect(
+    "rgb=i#{}", "RGB of the colour.",
+    "file=s#",  "Path of the file."
+)
+cat("rgb =", rgb, "\n")
+cat("file =", file, "\n")
+```
+
+    ~/> Rscript foo.R 255 0 0 input.txt
+
+    rgb = 255 0 0 
+    file = input.txt 
+
 Last, `#{}` can be used in the same way as `@{}` by providing the option
 name. This functionality is mainly used when command-line arguments are
 provides in a configuration file or via environment variables, explained
@@ -509,7 +535,7 @@ in vignette [“Import, export and template directives”](directive.md).
 #### Ranges
 
 The third part `[range]` in the specification format controls the number
-of values for the option.
+or the set of the values for the option.
 
 For vectors `@`, the range can be an interval.
 
@@ -537,8 +563,11 @@ argitect(
 )
 ```
 
-In R, the elements in a vector can have names. Then, `@{}` allows to set
-a fixed full set of names, a partial fixed set of names and alias names:
+In R, the elements in a vector can have names. Then, for `@{}`, a list
+of names can be provided as names of keys.
+
+`@{}` allows to set a fixed full set of names, a partial fixed set of
+names and alias names
 
 ``` r
 
@@ -590,9 +619,8 @@ options, but the corresponding R vector has names.
     1 2 
 
 The setting of `%{}` is the same as `@{}`. As has been explained, `i%{}`
-is not the major way to use because it requires all its element are
-scalars in the same mode, but this is the base form of
-[sub-options](#sub-options).
+is not the major way because it requires all its element are scalars in
+the same mode, but this is the base form of [sub-options](#sub-options).
 
 ``` r
 
@@ -649,8 +677,7 @@ argitect(
 #### Sub-options
 
 For `%{a, b}`, it is possible to set different data modes and types for
-`a` and `b`, which we call them **sub-options**. See the following
-example:
+`a` and `b`, which we call them sub-options. See the following example.
 
 ``` r
 
@@ -705,7 +732,7 @@ argitect(
 )
 ```
 
-Then there are several ways on the command-line.
+Then there are several ways.
 
     ~/> Rscript foo.R --arg1 a=1 b c c c
     ~/> Rscript foo.R --arg1 a=1 no-b ccc
@@ -735,8 +762,8 @@ argitect(
 
     ~/> Rscript foo.R --arg1 a=1 0.01
 
-Till now, we demonstrated key-value as single scalars. Sub-options also
-allow vectors of values.
+Till now, we demonstrated key-value as single scalars. Sub-options allow
+vectors of values.
 
 ``` r
 
@@ -749,8 +776,6 @@ argitect(
     ~/> Rscript foo.R --arg a=1-3 b=a,b,c
     ~/> Rscript foo.R --arg a="1 2 3" b="a b c"
 
-And with ranges:
-
 ``` r
 
 argitect(
@@ -758,10 +783,10 @@ argitect(
 )
 ```
 
-The inner brackets can be other types as long they are properly pairs,
-such as `arg=%{a=i@[2,3]}`, `arg=%{a=i@(2,3)}`, `arg=%{a=i@<2,3>}`.
+The inner brackets can be other types as long they are properly pairs
+`arg=%{a=i@[2,3]`, `arg=%{a=i@(2,3)`, `arg=%{a=i@<2,3>`.
 
-Positional sub-options as a vector:
+Positional sub options.
 
 ``` r
 
@@ -787,25 +812,7 @@ Now to summarize, The syntax for sub-arguments is
 
     [mode]%{name[|alias...][marker]=[mode][type][range]}
 
-## Option names
-
-In the specification, there is a main name and optionally alias names,
-e.g.:
-
-    length|size|amount=i
-
-The format of the main name must be a valid R object name, but not
-starting with `.` and `_`. Multi-words can also be the main option name
-if words are connected by `_`:
-
-    number_of_people=i
-
-Then on command-line, both ways are ok for specify it:
-
-    ~/> Rscript foo.R --number_of_people 10
-    ~/> Rscript foo.R --number-of-people 10
-
-## Where do the command-line values go
+## Where do the arguments go
 
 Options with values from command-line arguments will be imported into an
 environment as R variables. By default it is the environment where
@@ -839,22 +846,36 @@ optional on the command-line.
     [1] 0.05
     [1] TRUE
 
-## Default values
+### Arguments after the terminator
 
-A pre-defined variable with the same name as the option is regarded as
-the default of that option. The format of the default value of an option
-should be compatible to the corresponding specification.
+Everything after `argitect_options("end_of_options")` (`"--"` by
+default) is not parsed: it is exported to the environment as
+`.argitect_rest`, a character vector that holds those tokens (empty when
+there is no terminator). This is the conventional way to pass arguments
+on to another program.
 
 ``` r
 
-cutoff = "a"
-argitect("cutoff=f", "Cutoff.")
+argitect(
+    "input=s", "Input file."
+)
+cat("input =", input, "\n")
+cat("rest  =", paste(.argitect_rest, collapse = " "), "\n")
 ```
 
-    ~/> Rscript foo.R
+    ~/> Rscript foo.R --input a.txt -- --threads 4 -x
 
-    Error:
-    ! The default of 'cutoff' should be numeric.
+    input = a.txt 
+    rest  = --threads 4 -x 
+
+Set `argitect_options("end_of_options")` to `""` to disable the
+terminator, or to another string (e.g. `"++"`) to use a different one.
+
+## Default values
+
+Note the format of the default value of an option should be compatible
+to the corresponding specification. We will introduce it in later
+sections.
 
 Several ways to specify the optional option.
 
@@ -865,7 +886,7 @@ Several ways to specify the optional option.
 ``` r
 
 foo = 1L
-argitect("foo=i", "Foo.")
+argitect("foo=i", "Foo")
 ```
 
 Adding a `?` marker has the identical effect.
@@ -873,7 +894,7 @@ Adding a `?` marker has the identical effect.
 ``` r
 
 foo = 1L
-argitect("foo?=i", "Foo.")
+argitect("foo?=i", "Foo")
 ```
 
 2.  the variable `foo` is not defined, then in the specification in
@@ -882,28 +903,44 @@ argitect("foo?=i", "Foo.")
 
 ``` r
 
-argitect("foo?=i", "Foo.")
+argitect("foo?=i", "Foo")
 ```
 
 Then if `foo` is not specified, it has a value of `NULL`.
 
-Creating `foo` = NULL`before`argitect()`has the same effect as`foo?=i\`.
-
-3.  the `default` argument of [`argitect()`](../reference/argitect.md)
-    sets the default values without touching the calling environment. It
-    has higher priority than creating `foo` object.
+3.  create the `foo` object but with `NULL` value. This has the same
+    effect as scenario 2.
 
 ``` r
 
-argitect("foo=i", "Foo.",
+foo = NULL
+argitect("foo=i", "Foo")
+# or 
+argitect("foo?=i", "Foo")
+```
+
+4.  the `default` argument of [`argitect()`](../reference/argitect.md)
+    sets the default values directly in the argument list. A plain value
+    is put into the calling environment as if the variable had been
+    defined before the call, so `list(foo = 1L)` has the same effect as
+    `foo = 1L`, with a higher priority than the variable that is already
+    there; it is then handled like any other default: type-checked,
+    shown as `[default: ...]` in the help message and overridden by the
+    command line.
+
+``` r
+
+argitect("foo=i", "Foo",
     default = list(
         foo = 1L
     )
 )
 ```
 
-`default` also allows a function which will be executed based on values
-of other options.
+A function in `default` is a **computed default**. It is called with the
+values of all the arguments (a named list, as for a validator) and its
+result is used when the option is not given on the command line, so one
+option can default to a value that is derived from another one.
 
 ``` r
 
@@ -914,7 +951,7 @@ argitect(
     default = list(
         genome = "hg38",
         output = function(values) {
-            paste0(values[["genome"]], "-", basename(values[["input"]]))
+            paste0(values[["genome"]], ":", basename(values[["input"]]))
         }
     )
 )
@@ -923,64 +960,17 @@ cat("output =", output, "\n")
 
     ~/> Rscript foo.R --input /data/a.bam
 
-    output = hg38-a.bam 
+    output = hg38:a.bam 
 
-## Deprecated options
-
-`deprecated` argument allows a named vector of deprecated option names,
-in the form c(old = “new”). Only the new option is declared in the
-specification, the old name shares it. When old is given on the command
-line, a warning is printed and the value is taken as new. The old name
-is not shown in the help message and never exported as a variable.
-
-``` r
-
-argitect(
-    "length=i", "Length",
-    deprecated = list(
-        size = "length"
-    )
-)
-```
-
-    ~/> Rscript foo.R --help
-
-    Usage: Rscript foo.R [options]
-
-    Options:
-      --length, -l integer
-        Length 
-      --help, -h
-        Print help message and exit. 
-      --version, -v
-        Print version information and exit. 
-
-    Type `Rscript foo.R @show` to show a list of directives for reading, exporting
-    parameters and integrating into workflow frameworks.
-
-    ~/> Rscript foo.R --size 4
+A value given on the command line (or by `@env` or `@import`) always
+wins over a computed default, and an option with a computed default is
+labelled `[optional]` in the help message.
 
 ## Summary
-
-### Logical and counting options
-
-The markers:
-
-| Marker | Meaning            |
-|--------|--------------------|
-| `!`    | logical, negatable |
-| `?`    | the same as `!`    |
-| `+`    | counting           |
-
-### Name-value options
-
-The marker:
 
 | Marker | Meaning         |
 |--------|-----------------|
 | `?`    | optional option |
-
-Data modes:
 
 | Mode | Meaning |
 |----|----|
@@ -989,16 +979,12 @@ Data modes:
 | `s` | character |
 | `l` | logical, mostly internal, use `!` marker instead, see the previous sub-section |
 
-Data types:
-
 | Type | Meaning                              |
 |------|--------------------------------------|
 | `$`  | scalar (the default, can be ommited) |
 | `#`  | positional                           |
 | `@`  | vector                               |
 | `%`  | hash (named list)                    |
-
-Ranges:
 
 | Range | Meaning |
 |----|----|
@@ -1036,13 +1022,14 @@ Following are the examples:
 | `files=s#{2,4}` | `Rscript foo.R a.txt b.txt` | `c("a.txt","b.txt")` |
 | `pair=s#{a,b}` | `Rscript foo.R 1 2` | `c(a = "1", b = "2")` |
 
-Sub-options and examples:
-
 [TABLE]
 
 ## Global options
 
-There are several global options available in `argitect_options`.
+``` r
+
+argitect_options("help_width" = c(100, 45))
+```
 
 | Option | Default | Meaning |
 |----|----|----|
@@ -1054,44 +1041,7 @@ There are several global options available in `argitect_options`.
 | `template_tag` | `"<CODE>"` | placeholder of the help template |
 | `end_of_options` | `"--"` | token that stops the parsing (`""` disables it) |
 
-## Session info
-
-``` r
-
-sessionInfo()
-```
-
-    R version 4.6.0 (2026-04-24)
-    Platform: aarch64-apple-darwin23
-    Running under: macOS 27.2.1
-
-    Matrix products: default
-    BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib 
-    LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
-
-    locale:
-    [1] en_GB.UTF-8/en_GB.UTF-8/en_GB.UTF-8/C/en_GB.UTF-8/en_GB.UTF-8
-
-    time zone: Asia/Shanghai
-    tzcode source: internal
-
-    attached base packages:
-    [1] stats     graphics  grDevices utils     datasets  methods   base     
-
-    other attached packages:
-    [1] argitect_0.2.0 knitr_1.52    
-
-    loaded via a namespace (and not attached):
-     [1] vctrs_0.7.3         cli_3.6.6           rlang_1.3.0        
-     [4] xfun_0.62           otel_0.3.0          textshaping_1.0.5  
-     [7] jsonlite_2.0.0      glue_1.8.1          htmltools_0.5.9    
-    [10] GlobalOptions_0.1.4 ragg_1.5.2          sass_0.4.10        
-    [13] rmarkdown_2.32      evaluate_1.0.5      jquerylib_0.1.4    
-    [16] fastmap_1.2.0       yaml_2.3.12         lifecycle_1.0.5    
-    [19] compiler_4.6.0      fs_2.1.0            htmlwidgets_1.6.4  
-    [22] systemfonts_1.3.2   digest_0.6.39       R6_2.6.1           
-    [25] pillar_1.11.1       bslib_0.12.0        tools_4.6.0        
-    [28] pkgdown_2.2.1       cachem_1.1.0        desc_1.4.3         
+## What’s next
 
 \
 \
