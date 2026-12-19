@@ -54,6 +54,7 @@ cat("genome =", genome, "\n")
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --genome, -g character {hg19|hg38|mm10}
         Reference genome. 
@@ -99,6 +100,7 @@ cat("thread =", threads, "\n")
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --threads, -t integer [1-64]
         Number of threads. 
@@ -313,6 +315,7 @@ cat("bam =", bam, "\n")
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --vcf character
         VCF file.
@@ -427,6 +430,7 @@ Dependencies are added to the help message.
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --index, -i character
         Index file.
@@ -632,16 +636,18 @@ argitect(
 print(input)
 ```
 
-    ~\> Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/*.R
+    ~\> Rscript foo.R --input /private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/*.R
 
-    [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/foo.R"  
-    [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/main.R" 
-    [3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/pipe.R" 
-    [4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/pipe2.R"
-    [5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/step1.R"
-    [6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/step2.R"
-    [7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/sub1.R" 
-    [8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpmNXSv7/temp_libpathe985bd25efc/argitect/extdata/sub2.R" 
+     [1] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/foo.R"             
+     [2] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/main.R"            
+     [3] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/pipe.R"            
+     [4] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/pipe2.R"           
+     [5] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/step1_simplified.R"
+     [6] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/step1.R"           
+     [7] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/step2_simplified.R"
+     [8] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/step2.R"           
+     [9] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/sub1.R"            
+    [10] "/private/var/folders/kk/3mz0fbm96576_s8wg9xr5fmr0000gn/T/RtmpiD42Ym/temp_libpath1459b23c5ed81/argitect/extdata/sub2.R"            
 
 ### Text normalisation
 
@@ -876,7 +882,7 @@ sessionInfo()
 
     R version 4.6.0 (2026-04-24)
     Platform: aarch64-apple-darwin23
-    Running under: macOS 27.2.1
+    Running under: macOS 27.3
 
     Matrix products: default
     BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib 
@@ -895,14 +901,14 @@ sessionInfo()
     [1] argitect_0.2.0 knitr_1.52    
 
     loaded via a namespace (and not attached):
-     [1] vctrs_0.7.3         cli_3.6.6           rlang_1.3.0        
-     [4] xfun_0.62           otel_0.3.0          textshaping_1.0.5  
+     [1] vctrs_0.7.4         cli_3.6.6           rlang_1.3.0        
+     [4] xfun_0.63           otel_0.3.0          textshaping_1.1.0  
      [7] jsonlite_2.0.0      glue_1.8.1          htmltools_0.5.9    
-    [10] GlobalOptions_0.1.4 ragg_1.5.2          sass_0.4.10        
+    [10] GlobalOptions_0.1.4 ragg_1.6.0          sass_0.5.0         
     [13] rmarkdown_2.32      evaluate_1.0.5      jquerylib_0.1.4    
     [16] fastmap_1.2.0       yaml_2.3.12         lifecycle_1.0.5    
     [19] compiler_4.6.0      fs_2.1.0            htmlwidgets_1.6.4  
-    [22] systemfonts_1.3.2   digest_0.6.39       R6_2.6.1           
+    [22] systemfonts_1.3.6   digest_0.6.39       R6_2.6.1           
     [25] pillar_1.11.1       bslib_0.12.0        tools_4.6.0        
     [28] pkgdown_2.2.1       cachem_1.1.0        desc_1.4.3         
 

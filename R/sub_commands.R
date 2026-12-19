@@ -548,6 +548,8 @@ print_help_msg_sub_commands = function(spec_info, file = stdout(), script_name =
                    " [command] [options for commands] [-- [options]]\n")
         cat(bold(usage), file = file)
         cat("\n", file = file)
+        cat(format_text(vanilla_hint(script_name), prefix = NULL), file = file)
+        cat("\n", file = file)
 
         # the parent-level options come first, in the style of help_style
         if(length(parent_arguments)) {

@@ -63,7 +63,7 @@
       <h1>Parsing command-line arguments with argitect</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-13</h4>
+            <h4 data-toc-skip class="date">2026-12-19</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/argitect.Rmd" class="external-link"><code>vignettes/argitect.Rmd</code></a></small>
       <div class="d-none name"><code>argitect.Rmd</code></div>
@@ -126,6 +126,7 @@ specifications.</p>
 <pre><code>~\&gt; Rscript foo.R --help</code></pre>
 <pre><code>Usage: Rscript foo.R [options]
 
+To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
 Options:
   --number, -n integer
     Number of items. 
@@ -201,6 +202,7 @@ odd-numbered positions in <code><a href="../reference/argitect.html">argitect()<
 <pre><code>~\&gt; Rscript foo.R --help</code></pre>
 <pre><code>Usage: Rscript foo.R [options]
 
+To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
 Options:
   --verbose, --no-verbose
     Print messages.
@@ -372,6 +374,7 @@ compatibility. A typical example is as follows:</p>
 <pre><code>~\&gt; Rscript foo.R --help</code></pre>
 <pre><code>Usage: Rscript foo.R [options]
 
+To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
 Options:
   --num, -n integer
     Numbers. 
@@ -1248,10 +1251,6 @@ previous sub-section</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level2">
-<h2 id="whats-next">What’s next<a class="anchor" aria-label="anchor" href="#whats-next"></a>
-</h2>
 <p><br><br><br><br><br><br></p>
 <script>
 var elements = document.getElementsByTagName("pre");

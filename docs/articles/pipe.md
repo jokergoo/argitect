@@ -116,6 +116,45 @@ And pipe these two steps:
     3          4.7         3.2          1.3         0.2  setosa
     4          4.6         3.1          1.5         0.2  setosa
 
+To simplify serialization and unserialization the binary data to/from
+standard input/output, there are two helper functions
+[`read_stdin()`](../reference/write_stdout.md) and
+[`write_stdout ()`](../reference/write_stdout.md). The two scripts can
+be simplified as:
+
+``` r
+
+# step1.R
+library(argitect)
+
+argitect("output=s", "Output file.")
+
+if(output == "-") {
+    write_stdout(iris[1:4, ])
+}
+```
+
+``` r
+
+# step2.R
+library(argitect)
+
+argitect("input=s", "Input file.")
+
+if(input == "-") {
+    df = read_stdin()
+}
+print(df)
+```
+
+    ~\> Rscript step1.R --output - | Rscript step2.R --input -
+
+      Sepal.Length Sepal.Width Petal.Length Petal.Width Species
+    1          5.1         3.5          1.4         0.2  setosa
+    2          4.9         3.0          1.4         0.2  setosa
+    3          4.7         3.2          1.3         0.2  setosa
+    4          4.6         3.1          1.5         0.2  setosa
+
 \
 \
 \

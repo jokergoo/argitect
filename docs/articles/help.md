@@ -20,6 +20,7 @@ argitect(
 
     Usage: Rscript foo.R [options] [file]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number, -n integer
         Number of items. Number of items. Number of items. Number of items. Number
@@ -65,6 +66,7 @@ argitect(
 
     Usage: Rscript foo.R [options] [file...]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number, -n [integer, ...]
         Number of items. Number of items. Number of items. Number of items. Number
@@ -98,6 +100,7 @@ argitect(
 
     Usage: Rscript foo.R [options] [file...]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number1 [integer, 2-3]
         Number of items. Number of items. Number of items. Number of items. Number
@@ -132,6 +135,7 @@ argitect(
 
     Usage: Rscript foo.R [options] [file]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number1 [foo=integer, bar=integer]
         Number of items. Number of items. Number of items. Number of items. Number
@@ -171,6 +175,7 @@ argitect(
 
     Usage: Rscript foo.R [options] [file]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number, -n integer
         Number of items. Number of items. Number of items. Number of items. Number
@@ -214,6 +219,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number, -n [integer, ...]    Number of items. Number of items. Number of items.
                                      Number of items. Number of items. Number of items. 
@@ -243,6 +249,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number, --size,                      Number of items. Number of items. Number of
                 --count,                     items. Number of items. Number of items.
@@ -285,6 +292,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number, -a, -b, -c, -d, -e, -f, -g, -h,    Number of items. Number of items.
                 -i, -j, -k, -l, -m, -n integer     Number of items. Number of items.
@@ -327,6 +335,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
       --number, -n integer
         Number of items. Number of items. Number of items. Number of items. Number
         of items. Number of items. 
@@ -370,6 +379,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --arg, -a {foo=integer, bar=integer}
         This is a hash option. This is a hash option. This is a hash option. This is
@@ -406,6 +416,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --arg, -a {foo=[integer, 2-3], bar=[numeric, 1-2]}
         This is a hash option. This is a hash option. This is a hash option. This is
@@ -443,6 +454,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --arg, -a {foo=[integer, 2-3],    This is a hash option. This is a hash option.
                  bar=[numeric, 1-2]}    This is a hash option. This is a hash option.
@@ -580,6 +592,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number, -n integer
         Number of items. Number of items. Number of items. Number of items. Number
@@ -625,6 +638,7 @@ argitect(
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --size, -s integer
         Size. 
@@ -648,7 +662,7 @@ sessionInfo()
 
     R version 4.6.0 (2026-04-24)
     Platform: aarch64-apple-darwin23
-    Running under: macOS 27.2.1
+    Running under: macOS 27.3
 
     Matrix products: default
     BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib 
@@ -668,11 +682,11 @@ sessionInfo()
 
     loaded via a namespace (and not attached):
      [1] digest_0.6.39       desc_1.4.3          R6_2.6.1           
-     [4] GlobalOptions_0.1.4 fastmap_1.2.0       xfun_0.62          
+     [4] GlobalOptions_0.1.4 fastmap_1.2.0       xfun_0.63          
      [7] cachem_1.1.0        htmltools_0.5.9     rmarkdown_2.32     
-    [10] lifecycle_1.0.5     cli_3.6.6           sass_0.4.10        
-    [13] pkgdown_2.2.1       textshaping_1.0.5   jquerylib_0.1.4    
-    [16] systemfonts_1.3.2   compiler_4.6.0      tools_4.6.0        
-    [19] ragg_1.5.2          bslib_0.12.0        evaluate_1.0.5     
+    [10] lifecycle_1.0.5     cli_3.6.6           sass_0.5.0         
+    [13] pkgdown_2.2.1       textshaping_1.1.0   jquerylib_0.1.4    
+    [16] systemfonts_1.3.6   compiler_4.6.0      tools_4.6.0        
+    [19] ragg_1.6.0          bslib_0.12.0        evaluate_1.0.5     
     [22] yaml_2.3.12         otel_0.3.0          jsonlite_2.0.0     
     [25] rlang_1.3.0         fs_2.1.0            htmlwidgets_1.6.4  

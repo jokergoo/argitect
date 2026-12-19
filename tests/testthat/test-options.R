@@ -215,9 +215,11 @@ test_that("@template_cwl and @wrapper write a workflow tool and a wrapper", {
     wr = spec("@wrapper=stdout")
     if(.Platform$OS.type == "windows") {
         expect_match(wr, "@echo off", fixed = TRUE)
+        expect_match(wr, "Rscript --vanilla", fixed = TRUE)
         expect_match(wr, "%*", fixed = TRUE)
     } else {
         expect_match(wr, "#!/usr/bin/env bash", fixed = TRUE)
+        expect_match(wr, "exec Rscript --vanilla", fixed = TRUE)
         expect_match(wr, "\"$@\"", fixed = TRUE)
     }
 })

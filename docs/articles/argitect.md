@@ -46,6 +46,7 @@ specifications.
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --number, -n integer
         Number of items. 
@@ -113,6 +114,7 @@ Then from command-line,
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --verbose, --no-verbose
         Print messages.
@@ -295,6 +297,7 @@ cat("gender =", gender, "\n")
 
     Usage: Rscript foo.R [options]
 
+    To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.
     Options:
       --num, -n integer
         Numbers. 
@@ -1040,8 +1043,6 @@ argitect_options("help_width" = c(100, 45))
 | `env_prefix` | `"ARGITECT_"` | prefix of the environment variables |
 | `template_tag` | `"<CODE>"` | placeholder of the help template |
 | `end_of_options` | `"--"` | token that stops the parsing (`""` disables it) |
-
-## What’s next
 
 \
 \

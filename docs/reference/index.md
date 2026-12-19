@@ -46,3 +46,6 @@
   [`validate_nonempty()`](validate.md)
   [`validate_checksum()`](validate.md) : Validators for parsed argument
   values
+
+- [`write_stdout()`](write_stdout.md) [`read_stdin()`](write_stdout.md)
+  : Write and read R objects on standard input and output

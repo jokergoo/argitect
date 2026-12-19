@@ -32,4 +32,5 @@ Collate:
     'export.R'
     'print.R'
     'sub_commands.R'
-Config/roxygen2/version: 8.1.1
+    'io.R'
+Config/roxygen2/version: 8.1.2

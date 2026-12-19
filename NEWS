@@ -3,6 +3,8 @@
 
 - `argitect()`: add `validate` and `transform`.
 - Add directives and templates.
+- Add `write_stdout()` and `read_stdin()` to pass R objects between R
+  processes through standard input and output.
 
 
 ## 0.1.0

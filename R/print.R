@@ -481,6 +481,12 @@ SingleArgument$methods(
 # Full help message
 # ============================================================
 
+vanilla_hint = function(script_name, prefix = NULL) {
+    cmd = if(is.null(prefix)) paste0("Rscript ", script_name) else prefix
+    cmd = sub("^Rscript ", "Rscript --vanilla ", cmd)
+    paste0("To avoid loading user and site profiles, run with `", cmd, "`.")
+}
+
 print_help_msg = function(arguments, file = stdout(), script_name = NULL, head = NULL, foot = NULL,
     template = NULL, style = c("one-column", "two-column"),
     opt_group = NULL, opt_group_desc = NULL) {
@@ -537,6 +543,8 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
         } else {
             cat(bold(paste0("Usage: ", prefix, usage_pre, " [options]", usage_post, "\n")), file = file)
         }
+        cat("\n", file = file)
+        cat(format_text(vanilla_hint(script_name, prefix), prefix = NULL), file = file)
         cat("\n", file = file)
 
         for(ig in seq_along(opt_group)) {

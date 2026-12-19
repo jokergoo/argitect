@@ -155,6 +155,42 @@ f2 = system.file("extdata", "step2.R", package = "argitect")
 cat(system(paste0("Rscript '", f1, "' --output - | Rscript '", f2, "' --input -"), intern = TRUE), sep = "\n")
 ```
 
+To simplify serialization and unserialization the binary data to/from standard
+input/output, there are two helper functions `read_stdin()` and `write_stdout
+()`. The two scripts can be simplified as:
+
+```r
+# step1.R
+library(argitect)
+
+argitect("output=s", "Output file.")
+
+if(output == "-") {
+    write_stdout(iris[1:4, ])
+}
+```
+
+```r
+# step2.R
+library(argitect)
+
+argitect("input=s", "Input file.")
+
+if(input == "-") {
+    df = read_stdin()
+}
+print(df)
+```
+
+```
+~\> Rscript step1.R --output - | Rscript step2.R --input -
+```
+
+```{r, echo = FALSE, eval = .Platform$OS.type != "windows"}
+f1 = system.file("extdata", "step1_simplified.R", package = "argitect")
+f2 = system.file("extdata", "step2_simplified.R", package = "argitect")
+cat(system(paste0("Rscript '", f1, "' --output - | Rscript '", f2, "' --input -"), intern = TRUE), sep = "\n")
+```
 
 <br>
 <br>

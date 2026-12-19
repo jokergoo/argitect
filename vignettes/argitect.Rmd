@@ -1102,8 +1102,6 @@ argitect_options("help_width" = c(100, 45))
 | `end_of_options` | `"--"` | token that stops the parsing (`""` disables it) |
 
 
-## What's next
-
 
 <br>
 <br>

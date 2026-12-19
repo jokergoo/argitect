@@ -21,6 +21,7 @@ test_that("one-column help message matches the expected format", {
     expected = c(
         "Usage: Rscript foo.R [options]",
         "",
+        "To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.",
         "Options:",
         "  --number, -n integer",
         "    Number of items.",
@@ -52,6 +53,7 @@ test_that("two-column help message matches the expected format", {
     expected = c(
         "Usage: Rscript foo.R [options]",
         "",
+        "To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.",
         "Options:",
         "  --number, -n integer       Number of items.",
         "  --cutoff, -c numeric       Cutoff.",
@@ -83,6 +85,7 @@ test_that("help head/foot and option groups are printed", {
         "",
         "Usage: Rscript foo.R [options]",
         "",
+        "To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.",
         "  --number, -n integer",
         "    Number.",
         "",
@@ -152,6 +155,7 @@ test_that("sub-command help matches the expected format", {
         "Usage: Rscript foo.R [options] [command] [options for commands]",
         "       Rscript foo.R [command] [options for commands] [-- [options]]",
         "",
+        "To avoid loading user and site profiles, run with `Rscript --vanilla foo.R`.",
         "Options:",
         "  --help, -h",
         "    Print help message and exit.",
