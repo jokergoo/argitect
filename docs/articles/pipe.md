@@ -2,6 +2,8 @@
 
 ------------------------------------------------------------------------
 
+## In text mode
+
 Reading from standard input from upstream command is basically to deal
 with special flags. In the following example, the argument `input`
 expects a file or a flag representing standard input.
@@ -60,6 +62,8 @@ is in the same folder as this document.
     verbose: false
     tag: [x, yy, z]
 
+## In binary mode
+
 If the input stream is in binary mode, simply add an open mode in
 [`file()`](https://rdrr.io/r/base/connections.html), then it will create
 a connection receiving binary data from standard input.
@@ -116,6 +120,8 @@ And pipe these two steps:
     3          4.7         3.2          1.3         0.2  setosa
     4          4.6         3.1          1.5         0.2  setosa
 
+## read_stdin() and write_stdout()
+
 To simplify serialization and unserialization the binary data to/from
 standard input/output, there are two helper functions
 [`read_stdin()`](../reference/write_stdout.md) and
@@ -154,6 +160,14 @@ print(df)
     2          4.9         3.0          1.4         0.2  setosa
     3          4.7         3.2          1.3         0.2  setosa
     4          4.6         3.1          1.5         0.2  setosa
+
+    library(argitect)
+    ln = read_stdin(mode = "text")
+    print(ln)
+
+    ~\> cat conf.yaml | Rscript foo.R
+
+    [1] "number: 7"       "cutoff: 0.5"     "verbose: false"  "tag: [x, yy, z]"
 
 \
 \

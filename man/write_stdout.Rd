@@ -7,10 +7,14 @@
 \usage{
 write_stdout(x)
 
-read_stdin()
+read_stdin(mode = c("binary", "text"), encoding = getOption("encoding"))
 }
 \arguments{
 \item{x}{An R object.}
+
+\item{mode}{If the reading mode is \code{"test"}, \code{readLines()} is internally used.}
+
+\item{encoding}{Encoding of the text to read.}
 }
 \value{
 \code{write_stdout()} returns \code{NULL}, invisibly.
@@ -30,9 +34,6 @@ connection is text-only, it first looks for \code{powershell.exe} (or
 output in binary mode. If PowerShell is not available, the object is
 serialized in ASCII form and written directly to \code{stdout()} in text
 mode.
-
-Do not write other text to standard output while the serialized object is
-being streamed to another process.
 }
 \examples{
 \dontrun{

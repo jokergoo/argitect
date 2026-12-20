@@ -1,7 +1,5 @@
 
-# ============================================================
 # User-supplied transforms for parsed values
-# ============================================================
 #
 # `argitect(transform = list(input = transform_glob()))`
 # Each element is a function called as f(name, value) that returns the new
@@ -98,7 +96,7 @@ has_wildcard = function(x) {
 #' @return A function to be used in the `transform` list of [`argitect()`].
 #'
 #' @details
-#' See vignette "Validate and transform option values" for details.
+#' See vignette **"Validate and transform option values"** for details.
 #'
 #' @examples
 #' # range expansion

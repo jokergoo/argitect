@@ -1,7 +1,5 @@
 
-# ============================================================
 # Help messages
-# ============================================================
 
 # human-readable name of a mode
 mode_label = function(mode) {
@@ -477,9 +475,7 @@ SingleArgument$methods(
 )
 
 
-# ============================================================
 # Full help message
-# ============================================================
 
 vanilla_hint = function(script_name, prefix = NULL) {
     cmd = if(is.null(prefix)) paste0("Rscript ", script_name) else prefix
@@ -739,9 +735,7 @@ print_help_msg = function(arguments, file = stdout(), script_name = NULL, head =
 }
 
 
-# ============================================================
 # Specification explanation (argitect(explain = TRUE))
-# ============================================================
 
 # sample R literal for a single hash sub-argument
 sub_r_storage = function(sub, parent_mode) {

@@ -46,9 +46,7 @@ argitect(
 
 - argv_str:
 
-  A string containing command-line arguments. It is split on whitespace,
-  and single or double quotes group a value that contains spaces
-  (`--input 'my file.txt'`). Only for testing purposes.
+  A string containing command-line arguments. Only for testing purposes.
 
 - explain:
 
@@ -111,8 +109,8 @@ name.
 
 ## Details
 
-See the main vignette "Parsing command-line arguments with argitect" for
-more details.
+See the main vignette **"Parsing command-line arguments with argitect"**
+for more details.
 
 ## Examples
 

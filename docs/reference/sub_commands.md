@@ -46,10 +46,7 @@ sub_commands(
 - before:
 
   A function of one argument, called with the values of the parent
-  options just before the sub-script is run, which is the place to set
-  up the environment ([`setwd()`](https://rdrr.io/r/base/getwd.html),
-  [`Sys.setenv()`](https://rdrr.io/r/base/Sys.setenv.html),
-  [`options()`](https://rdrr.io/r/base/options.html), ...).
+  options just before the sub-script is run.
 
 - after:
 
@@ -62,7 +59,7 @@ Invisible `NULL`.
 
 ## Details
 
-See vignette "Dispatching to sub-commands" for details.
+See vignette **"Dispatching to sub-commands"** for details.
 
 ## Examples
 

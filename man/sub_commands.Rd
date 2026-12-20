@@ -29,8 +29,7 @@ pairs like the specification of \code{\link[=argitect]{argitect()}}, Only scalar
 (\code{name=s}, \code{name=i}, \code{name=f}, \verb{name!}, ...).}
 
 \item{before}{A function of one argument, called with the values of the
-parent options just before the sub-script is run, which is the place to set
-up the environment (\code{setwd()}, \code{Sys.setenv()}, \code{options()}, ...).}
+parent options just before the sub-script is run.}
 
 \item{after}{A function of one argument, called with the values of the parent
 options after the sub-script has finished (also when it fails).}
@@ -44,7 +43,7 @@ argument. The remaining command-line arguments are passed to the selected
 script.
 }
 \details{
-See vignette "Dispatching to sub-commands" for details.
+See vignette \strong{"Dispatching to sub-commands"} for details.
 }
 \examples{
 d = tempfile("argitect_sub_")

@@ -15,9 +15,7 @@
 #' @param envir Environment where default values are looked up and parsed
 #'   values are exported. A list is also accepted and coerced to an
 #'   environment.
-#' @param argv_str A string containing command-line arguments. It is split on
-#'   whitespace, and single or double quotes group a value that contains spaces
-#'   (`--input 'my file.txt'`). Only for testing purposes.
+#' @param argv_str A string containing command-line arguments. Only for testing purposes.
 #' @param explain If `TRUE`, print an explanation of each argument
 #'   specification (its format and simple examples) and return without
 #'   parsing any command-line arguments.
@@ -49,7 +47,7 @@
 #'   quoted, e.g. `--arg tag=a,b 'count=1;2;3'`.
 #'
 #' @details
-#' See the main vignette "Parsing command-line arguments with argitect" for more details.
+#' See the main vignette **"Parsing command-line arguments with argitect"** for more details.
 #'
 #' @return Invisibly, a list of the parsed argument objects. Parsed values are
 #'   also exported to `envir` as variables named after the first specification

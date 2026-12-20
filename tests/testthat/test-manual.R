@@ -735,7 +735,7 @@ test_that("transform", {
 	if(exists("foo")) rm("foo")
 	d = system.file("extdata", package = "argitect")
 	argitect("foo=s@", "foo", transform = list(foo = transform_glob()), argv_str = paste0("--foo ", d, "/*.R"))
-	expect_equal(dir(d), basename(foo))
+	expect_equal(sort(dir(d)), sort(basename(foo)))
 
 	if(exists("foo")) rm("foo")
 	argitect("foo=s@", "foo", transform = list(foo = transform_unique()), argv_str = "--foo a a b b")
@@ -792,5 +792,4 @@ test_that("transform", {
 	expect_equal(foo, c("chr1", "chr2", "chr3", "chr10", "chr11", "chr12", "chrX", "chrM"))
 
 })
-
 

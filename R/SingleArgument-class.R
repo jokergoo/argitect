@@ -1,7 +1,5 @@
 
-# ============================================================
 # A single argument (option) — specification, parsing, validation, help
-# ============================================================
 
 ALL_MODES = c("i", "f", "s", "l")
 ALL_TYPES = c("$", "#", "@", "%")

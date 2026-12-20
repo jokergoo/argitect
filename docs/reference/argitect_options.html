@@ -113,11 +113,7 @@ option list (when setting).</p>
 </ul><p>For example <code>argitect_options("config" = c("ignore_case", "no_bundling"))</code>.</p></li>
 <li><p><code>template_tag</code> The tag identifying specifications in a template, in the
 format "<code>left_tag CODE right_tag</code>" (default <code>"&lt;CODE&gt;"</code>). Any pair of
-delimiters works, e.g. <code>"[CODE]"</code> or <code>"&lt;&lt;CODE&gt;&gt;"</code>; the delimiters are
-escaped, so regular expression metacharacters are fine, but a delimiter that
-also appears in the help text (brackets in <code>[options]</code>, braces in <code>{{ ... }}</code>)
-would be read as a code. The explicit marker forms (<code>&lt;.opt arg=i&gt;</code>,
-<code>&lt;.sub sub1.R&gt;</code>) follow the same tag.</p></li>
+delimiters works, e.g. <code>"[CODE]"</code> or <code>"&lt;&lt;CODE&gt;&gt;"</code>.</p></li>
 <li><p><code>help_style</code> The style of the help message: <code>"one-column"</code> or
 <code>"two-column"</code>.</p></li>
 <li><p><code>help_width</code> The width of the help message, as a vector of one or two
@@ -135,7 +131,7 @@ metacharacters, so a value using one of them as the separator must be
 quoted.</p></li>
 <li><p><code>env_prefix</code> The prefix of the environment variable of an argument
 (default <code>"ARGITECT_"</code>), e.g. an argument <code>min_count</code> is read from
-<code>ARGITECT_MIN_COUNT</code>. The lookup is case-insensitive.</p></li>
+<code>ARGITECT_MIN_COUNT</code>. The lookup is <strong>case-insensitive</strong>.</p></li>
 <li><p><code>end_of_options</code> The token that terminates the parsing (default <code>"--"</code>).
 Everything after it is exported to <code>envir</code> as <code>.argitect_rest</code> (see <code><a href="argitect.html">argitect()</a></code>).
 Set it to <code>""</code> to disable the

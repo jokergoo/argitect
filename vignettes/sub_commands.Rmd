@@ -137,7 +137,7 @@ the first line of the parent R script, then `Rscript` is not necessary to be exp
 Also `.R` suffix of the parent script can be removed to pretend as a linux utility program.
 
 ```r
-#!/usr/bin/env Rscript
+#!/usr/bin/env Rscript --vanilla
 library(argitect)
 
 sub_commands(
@@ -179,7 +179,9 @@ Then, similarly, `main2.sh` can be run as:
 ./main2.sh sub1 --foo 1
 ```
 
-
+```
+Rscript --vanilla main sub ...
+```
 
 ## Specification
 

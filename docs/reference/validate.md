@@ -187,7 +187,7 @@ A function to be used in the `validate` list of
 
 ## Details
 
-See vignette "Validate and transform option values" for details.
+See vignette **"Validate and transform option values"** for details.
 
 ## Examples
 

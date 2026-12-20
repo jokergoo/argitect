@@ -1,7 +1,5 @@
 
-# ============================================================
 # User-supplied validators for parsed values
-# ============================================================
 #
 # `argitect(validate = list(genome = validate_enum(c("hg19", "hg38"))))`
 # Each element is a function called as f(name, value) or f(name, value, values):
@@ -283,7 +281,7 @@ run_validators = function(validators, arguments) {
 #' @return A function to be used in the `validate` list of [`argitect()`].
 #'
 #' @details
-#' See vignette "Validate and transform option values" for details.
+#' See vignette **"Validate and transform option values"** for details.
 #'
 #' @examples
 #' e = new.env()

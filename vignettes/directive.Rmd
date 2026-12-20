@@ -332,25 +332,6 @@ run_code("template_spec", "@template_snakemake=stdout")
 run_code("template_spec", "@template_nextflow=stdout")
 ```
 
-## The wrapper directive
-
-The `@wrapper` directive generates a simple helper shell script, then the explicite call of `Rscript` can be ommited.
-
-```
-$/> Rscript foo.R @wrapper=foo.sh
-$/> Rscript foo.R @wrapper           # print to the terminal
-```
-
-```{r, echo = FALSE}
-run_code("template_spec", "@wrapper")
-```
-
-Then the script can be run as:
-
-```
-./foo.sh ...
-# instead of Rscript foo.R ...
-```
 
 <br>
 <br>

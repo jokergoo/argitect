@@ -84,11 +84,7 @@ Supported options:
 
 - `template_tag` The tag identifying specifications in a template, in
   the format "`left_tag CODE right_tag`" (default `"<CODE>"`). Any pair
-  of delimiters works, e.g. `"[CODE]"` or `"<<CODE>>"`; the delimiters
-  are escaped, so regular expression metacharacters are fine, but a
-  delimiter that also appears in the help text (brackets in `[options]`,
-  braces in `{{ ... }}`) would be read as a code. The explicit marker
-  forms (`<.opt arg=i>`, `<.sub sub1.R>`) follow the same tag.
+  of delimiters works, e.g. `"[CODE]"` or `"<<CODE>>"`.
 
 - `help_style` The style of the help message: `"one-column"` or
   `"two-column"`.
@@ -110,7 +106,7 @@ Supported options:
 
 - `env_prefix` The prefix of the environment variable of an argument
   (default `"ARGITECT_"`), e.g. an argument `min_count` is read from
-  `ARGITECT_MIN_COUNT`. The lookup is case-insensitive.
+  `ARGITECT_MIN_COUNT`. The lookup is **case-insensitive**.
 
 - `end_of_options` The token that terminates the parsing (default
   `"--"`). Everything after it is exported to `envir` as

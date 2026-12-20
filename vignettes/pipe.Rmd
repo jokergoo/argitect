@@ -41,6 +41,7 @@ nav[data-toggle="toc"] .nav .nav {
 
 ------------------------------------------------------------------------
 
+## In text mode
 
 Reading from standard input from upstream command is basically to deal with special flags.
 In the following example, the argument `input` expects a file or a flag representing standard input.
@@ -102,6 +103,8 @@ f = system.file("extdata", "pipe2.R", package = "argitect")
 cat(system(paste0("cat conf.yaml | Rscript '", f, "' stdin"), intern = TRUE), sep = "\n")
 ```
 
+## In binary mode
+
 If the input stream is in binary mode, simply add an open mode in `file()`, then it will create a connection receiving binary data from standard input.
 
 ```r
@@ -155,6 +158,8 @@ f2 = system.file("extdata", "step2.R", package = "argitect")
 cat(system(paste0("Rscript '", f1, "' --output - | Rscript '", f2, "' --input -"), intern = TRUE), sep = "\n")
 ```
 
+## read_stdin() and write_stdout()
+
 To simplify serialization and unserialization the binary data to/from standard
 input/output, there are two helper functions `read_stdin()` and `write_stdout
 ()`. The two scripts can be simplified as:
@@ -191,6 +196,24 @@ f1 = system.file("extdata", "step1_simplified.R", package = "argitect")
 f2 = system.file("extdata", "step2_simplified.R", package = "argitect")
 cat(system(paste0("Rscript '", f1, "' --output - | Rscript '", f2, "' --input -"), intern = TRUE), sep = "\n")
 ```
+
+
+```
+library(argitect)
+ln = read_stdin(mode = "text")
+print(ln)
+```
+
+```
+~\> cat conf.yaml | Rscript foo.R
+```
+
+```{r, echo = FALSE, eval = .Platform$OS.type != "windows"}
+f = normalizePath(system.file("extdata", "stdin_text.R", package = "argitect"))
+cat(system(paste0("cat conf.yaml | Rscript '", f, "'"), intern = TRUE), sep = "\n")
+```
+
+
 
 <br>
 <br>

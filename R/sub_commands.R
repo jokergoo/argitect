@@ -1,7 +1,5 @@
 
-# ============================================================
 # Sub-command dispatch
-# ============================================================
 
 #' Setting sub commands
 #'
@@ -18,13 +16,12 @@
 #'   pairs like the specification of [`argitect()`], Only scalar options are allowed 
 #'   (`name=s`, `name=i`, `name=f`, `name!`, ...).
 #' @param before A function of one argument, called with the values of the
-#'   parent options just before the sub-script is run, which is the place to set
-#'   up the environment (`setwd()`, `Sys.setenv()`, `options()`, ...).
+#'   parent options just before the sub-script is run.
 #' @param after A function of one argument, called with the values of the parent
 #'   options after the sub-script has finished (also when it fails).
 #'
 #' @details
-#' See vignette "Dispatching to sub-commands" for details.
+#' See vignette **"Dispatching to sub-commands"** for details.
 #'
 #' @return Invisible `NULL`.
 #'

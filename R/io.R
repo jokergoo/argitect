@@ -21,9 +21,6 @@
 #' serialized in ASCII form and written directly to \code{stdout()} in text
 #' mode.
 #'
-#' Do not write other text to standard output while the serialized object is
-#' being streamed to another process.
-#'
 #' @examples
 #' \dontrun{
 #' # step1.R
@@ -45,8 +42,12 @@ write_stdout = function(x) {
         if(!is.null(ps)) {
             # PowerShell copies its standard input to standard output in
             # binary mode, so the binary serialization can be streamed.
+            # Use the executable name (resolved through PATH) rather than
+            # the full path: pipe() runs cmd.exe /c, and a command starting
+            # with a quoted path can have its outer quotes stripped by
+            # cmd.exe, corrupting the quoting of the -Command argument.
             cmd = paste(
-                shQuote(ps, type = "cmd"),
+                sub("^.*[/\\\\]", "", ps),
                 "-NoProfile -NonInteractive -Command",
                 shQuote(
                     "[Console]::OpenStandardInput().CopyTo([Console]::OpenStandardOutput())",
@@ -55,45 +56,56 @@ write_stdout = function(x) {
             )
             con = pipe(cmd, "wb")
             on.exit(close(con), add = TRUE)
-            writeBin(serialize(x, NULL), con)
+            serialize(x, con)
         } else {
             # stdout() is a text connection on Windows. Write the ASCII
             # serialization directly to stdout in text mode. No external tool
             # is involved.
-            saveRDS(x, file = stdout(), ascii = TRUE)
+            serialize(x, stdout(), ascii = TRUE)
             flush(stdout())
         }
     } else {
         con = pipe("cat", "wb")
         on.exit(close(con), add = TRUE)
-        writeBin(serialize(x, NULL), con)
+        serialize(x, con)
     }
     invisible(NULL)
 }
 
 #' @rdname write_stdout
+#' @param mode If the reading mode is `"test"`, `readLines()` is internally used.
+#' @param encoding Encoding of the text to read.
 #' @export
-read_stdin = function() {
-    con = file("stdin", "rb")
-    on.exit(close(con), add = TRUE)
+read_stdin = function(mode = c("binary", "text"), encoding = getOption("encoding")) {
 
-    chunks = list()
-    repeat {
-        chunk = readBin(con, what = "raw", n = 1024L * 1024L)
-        if(!length(chunk)) break
-        chunks[[length(chunks) + 1L]] = chunk
+    mode = match.arg(mode)[1]
+
+    if(mode == "binary") {
+        con = file("stdin", "rb")
+        on.exit(close(con), add = TRUE)
+
+        chunks = list()
+        repeat {
+            chunk = readBin(con, what = "raw", n = 1024L * 1024L)
+            if(!length(chunk)) break
+            chunks[[length(chunks) + 1L]] = chunk
+        }
+        raw = if(length(chunks)) do.call(c, chunks) else raw(0)
+
+        # R's ASCII serialization starts with "A\n" and, when stdout is a text
+        # connection on Windows, may contain CRLF. Carriage returns are not part of
+        # the ASCII serialization itself, so removing them restores the payload.
+        if(length(raw) >= 2L && raw[1L] == as.raw(0x41) &&
+            (raw[2L] == as.raw(0x0a) || raw[2L] == as.raw(0x0d))) {
+            raw = raw[raw != as.raw(0x0d)]
+        }
+
+        unserialize(raw)
+    } else {
+        con = file("stdin", encoding = encoding)
+        on.exit(close(con), add = TRUE)
+        x = readLines(con, warn = FALSE)
     }
-    raw = if(length(chunks)) do.call(c, chunks) else raw(0)
-
-    # R's ASCII serialization starts with "A\n" and, when stdout is a text
-    # connection on Windows, may contain CRLF. Carriage returns are not part of
-    # the ASCII serialization itself, so removing them restores the payload.
-    if(length(raw) >= 2L && raw[1L] == as.raw(0x41) &&
-        (raw[2L] == as.raw(0x0a) || raw[2L] == as.raw(0x0d))) {
-        raw = raw[raw != as.raw(0x0d)]
-    }
-
-    unserialize(raw)
 }
 
 # first PowerShell executable available on Windows, or NULL

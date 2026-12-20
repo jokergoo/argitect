@@ -168,7 +168,7 @@ the file exist? are two options mutually exclusive?) rather than on its
 type.
 }
 \details{
-See vignette "Validate and transform option values" for details.
+See vignette \strong{"Validate and transform option values"} for details.
 }
 \examples{
 e = new.env()

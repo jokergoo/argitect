@@ -63,7 +63,7 @@
       <h1>Reading from standard input</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-19</h4>
+            <h4 data-toc-skip class="date">2026-12-20</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/pipe.Rmd" class="external-link"><code>vignettes/pipe.Rmd</code></a></small>
       <div class="d-none name"><code>pipe.Rmd</code></div>
@@ -86,6 +86,9 @@ nav[data-toggle="toc"] .nav .nav {
 }
 </style>
 <hr>
+<div class="section level2">
+<h2 id="in-text-mode">In text mode<a class="anchor" aria-label="anchor" href="#in-text-mode"></a>
+</h2>
 <p>Reading from standard input from upstream command is basically to
 deal with special flags. In the following example, the argument
 <code>input</code> expects a file or a flag representing standard
@@ -131,6 +134,10 @@ is in the same folder as this document.</p>
 cutoff: 0.5
 verbose: false
 tag: [x, yy, z]</code></pre>
+</div>
+<div class="section level2">
+<h2 id="in-binary-mode">In binary mode<a class="anchor" aria-label="anchor" href="#in-binary-mode"></a>
+</h2>
 <p>If the input stream is in binary mode, simply add an open mode in
 <code><a href="https://rdrr.io/r/base/connections.html" class="external-link">file()</a></code>, then it will create a connection receiving binary
 data from standard input.</p>
@@ -173,6 +180,10 @@ output.</p>
 2          4.9         3.0          1.4         0.2  setosa
 3          4.7         3.2          1.3         0.2  setosa
 4          4.6         3.1          1.5         0.2  setosa</code></pre>
+</div>
+<div class="section level2">
+<h2 id="read_stdin-and-write_stdout">read_stdin() and write_stdout()<a class="anchor" aria-label="anchor" href="#read_stdin-and-write_stdout"></a>
+</h2>
 <p>To simplify serialization and unserialization the binary data to/from
 standard input/output, there are two helper functions
 <code><a href="../reference/write_stdout.html">read_stdin()</a></code> and <code><a href="../reference/write_stdout.html">write_stdout ()</a></code>. The two
@@ -202,6 +213,11 @@ scripts can be simplified as:</p>
 2          4.9         3.0          1.4         0.2  setosa
 3          4.7         3.2          1.3         0.2  setosa
 4          4.6         3.1          1.5         0.2  setosa</code></pre>
+<pre><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jokergoo/argitect" class="external-link">argitect</a></span><span class="op">)</span></span>
+<span><span class="va">ln</span> <span class="op">=</span> <span class="fu"><a href="../reference/write_stdout.html">read_stdin</a></span><span class="op">(</span>mode <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">ln</span><span class="op">)</span></span></code></pre>
+<pre><code>~\&gt; cat conf.yaml | Rscript foo.R</code></pre>
+<pre><code>[1] "number: 7"       "cutoff: 0.5"     "verbose: false"  "tag: [x, yy, z]"</code></pre>
 <p><br><br><br><br><br><br><br></p>
 <script>
 var elements = document.getElementsByTagName("pre");
@@ -229,7 +245,9 @@ for(var i = 0; i < elements.length; i ++ ) {
     elements[i].style.color = "white";
     elements[i].style.background = "hsl(70, 0%, 15%)";
 }
-</script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+</script>
+</div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>
 

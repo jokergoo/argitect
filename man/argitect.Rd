@@ -33,9 +33,7 @@ text template.}
 values are exported. A list is also accepted and coerced to an
 environment.}
 
-\item{argv_str}{A string containing command-line arguments. It is split on
-whitespace, and single or double quotes group a value that contains spaces
-(\verb{--input 'my file.txt'}). Only for testing purposes.}
+\item{argv_str}{A string containing command-line arguments. Only for testing purposes.}
 
 \item{explain}{If \code{TRUE}, print an explanation of each argument
 specification (its format and simple examples) and return without
@@ -85,7 +83,7 @@ of the Perl module \code{Getopt::Long} without any external dependency, and
 additionally supports many new features.
 }
 \details{
-See the main vignette "Parsing command-line arguments with argitect" for more details.
+See the main vignette \strong{"Parsing command-line arguments with argitect"} for more details.
 }
 \examples{
 argitect(

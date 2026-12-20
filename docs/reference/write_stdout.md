@@ -10,7 +10,7 @@ object.
 ``` r
 write_stdout(x)
 
-read_stdin()
+read_stdin(mode = c("binary", "text"), encoding = getOption("encoding"))
 ```
 
 ## Arguments
@@ -18,6 +18,16 @@ read_stdin()
 - x:
 
   An R object.
+
+- mode:
+
+  If the reading mode is `"test"`,
+  [`readLines()`](https://rdrr.io/r/base/readLines.html) is internally
+  used.
+
+- encoding:
+
+  Encoding of the text to read.
 
 ## Value
 
@@ -33,9 +43,6 @@ uses PowerShell to copy standard input to standard output in binary
 mode. If PowerShell is not available, the object is serialized in ASCII
 form and written directly to
 [`stdout()`](https://rdrr.io/r/base/showConnections.html) in text mode.
-
-Do not write other text to standard output while the serialized object
-is being streamed to another process.
 
 ## Examples
 

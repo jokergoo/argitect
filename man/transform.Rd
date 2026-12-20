@@ -84,7 +84,7 @@ A function to be used in the \code{transform} list of \code{\link[=argitect]{arg
 for each argument, that are called after parsing and before validation.
 }
 \details{
-See vignette "Validate and transform option values" for details.
+See vignette \strong{"Validate and transform option values"} for details.
 }
 \examples{
 # range expansion
