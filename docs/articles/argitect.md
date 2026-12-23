@@ -971,8 +971,7 @@ labelled `[optional]` in the help message.
 
 ## Shell wrapper and vanilla mode
 
-The `@wrapper` directive generates a simple helper shell script, then
-the explicite call of `Rscript` can be ommited.
+The `@wrapper` directive generates a simple helper shell script.
 
     $/> Rscript foo.R @wrapper=foo.sh
     $/> Rscript foo.R @wrapper           # print to the terminal
@@ -985,6 +984,10 @@ Then the script can be run as:
 
     ./foo.sh ...
     # instead of Rscript foo.R ...
+
+This feature is helpful when submitting a computatino task to high
+performance cluster because most of the job submission systems only
+allows jobs presented as shell scripts.
 
 Instead of generating a shell script, a \[shebang\]
 (<https://en.wikipedia.org/wiki/Shebang_(Unix)>) line can be added to

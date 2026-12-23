@@ -1029,6 +1029,9 @@ Then the script can be run as:
 # instead of Rscript foo.R ...
 ```
 
+This feature is helpful when submitting a computatino task to high performance cluster because most of the 
+job submission systems only allows jobs presented as shell scripts.
+
 Instead of generating a shell script, a [shebang]
 (https://en.wikipedia.org/wiki/Shebang_(Unix)) line can be added to the first
 line of the R script to make it executable.

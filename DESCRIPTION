@@ -2,7 +2,7 @@ Package: argitect
 Type: Package
 Title: Native Command-Line Argument Parsing with Rich Help Messages
 Version: 0.2.0
-Date: 2026-11-24
+Date: 2026-12-23
 Authors@R: person("Zuguang", "Gu", email = "guzuguang@suat-sz.edu.cn", role = c("aut", "cre"),
                   comment = c('ORCID'="0000-0002-7395-8709"))
 Description: A pure-R command-line argument parser that reimplements the

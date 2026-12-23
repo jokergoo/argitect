@@ -63,7 +63,7 @@
       <h1>Parsing command-line arguments with argitect</h1>
                         <h4 data-toc-skip class="author">Zuguang Gu (<a href="mailto:guzuguang@suat-sz.edu.cn" class="email">guzuguang@suat-sz.edu.cn</a>)</h4>
             
-            <h4 data-toc-skip class="date">2026-12-20</h4>
+            <h4 data-toc-skip class="date">2026-12-23</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jokergoo/argitect/blob/HEAD/vignettes/argitect.Rmd" class="external-link"><code>vignettes/argitect.Rmd</code></a></small>
       <div class="d-none name"><code>argitect.Rmd</code></div>
@@ -900,8 +900,7 @@ message.</p>
 <h2 id="shell-wrapper-and-vanilla-mode">Shell wrapper and vanilla mode<a class="anchor" aria-label="anchor" href="#shell-wrapper-and-vanilla-mode"></a>
 </h2>
 <p>The <code>@wrapper</code> directive generates a simple helper shell
-script, then the explicite call of <code>Rscript</code> can be
-ommited.</p>
+script.</p>
 <pre><code>$/&gt; Rscript foo.R @wrapper=foo.sh
 $/&gt; Rscript foo.R @wrapper           # print to the terminal</code></pre>
 <pre><code>#!/usr/bin/env bash
@@ -910,6 +909,9 @@ exec Rscript --vanilla "script.R" "$@"</code></pre>
 <p>Then the script can be run as:</p>
 <pre><code>./foo.sh ...
 # instead of Rscript foo.R ...</code></pre>
+<p>This feature is helpful when submitting a computatino task to high
+performance cluster because most of the job submission systems only
+allows jobs presented as shell scripts.</p>
 <p>Instead of generating a shell script, a [shebang] (<a href="https://en.wikipedia.org/wiki/Shebang_(Unix)" class="external-link uri">https://en.wikipedia.org/wiki/Shebang_(Unix)</a>) line can
 be added to the first line of the R script to make it executable.</p>
 <div class="sourceCode" id="cb108"><pre class="downlit sourceCode r">
