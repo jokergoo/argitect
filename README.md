@@ -1,5 +1,7 @@
 # argitect  <img width="300" alt="logo" src="https://github.com/user-attachments/assets/f57040dd-e8c6-422c-9261-b1482b530d34" align="right" />
 
+[![CRAN](https://www.r-pkg.org/badges/version/argitect)](https://cran.r-project.org/web/packages/argitect/index.html)
+[![CRAN](https://cranlogs.r-pkg.org/badges/grand-total/argitect)](https://cran.r-project.org/web/packages/argitect/index.html)
 [![R-CMD-check](https://github.com/jokergoo/argitect/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jokergoo/argitect/actions/workflows/R-CMD-check.yaml)
 
 
